@@ -62,16 +62,17 @@ export default function Sidebar({
         {/* Pitwall Brand Header */}
         <div className={`h-16 px-5 border-b flex items-center justify-between ${isLight ? 'border-slate-200' : 'border-white/[0.08]'}`}>
           <div className="flex items-center gap-2.5 cursor-pointer group" onClick={() => onSelectTab && onSelectTab('home')}>
-            <div className="w-8 h-8 rounded-lg bg-[#E10600] flex items-center justify-center shadow-md shadow-red-900/30 group-hover:scale-105 transition-transform">
-              <svg viewBox="0 0 28 28" className="w-5 h-5 fill-white" xmlns="http://www.w3.org/2000/svg">
-                <path d="M3 21L11 5h5L8 21H3zm10 0l8-16h5l-8 16h-5z" />
+            <div className="w-8 h-8 rounded-lg bg-[#0F131C] border border-white/15 flex items-center justify-center shadow-md group-hover:border-[#E10600] transition-colors">
+              <svg viewBox="0 0 32 32" className="w-5 h-5" xmlns="http://www.w3.org/2000/svg">
+                <path d="M5 24V8h11.5c4.2 0 7 2.4 7 6.2 0 3.8-2.8 6.2-7 6.2H10.5V24H5zm5.5-8.2h5.4c1.6 0 2.6-.7 2.6-1.9s-1-1.9-2.6-1.9h-5.4v3.8z" fill="#FFFFFF" />
+                <path d="M16 24l4.5-6h6.5L22.5 24H16z" fill="#E10600" />
+                <circle cx="26" cy="9" r="2.2" fill="#00F0FF" />
               </svg>
             </div>
-            <div className="flex items-center gap-1">
-              <span className={`font-black italic text-xl tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                PITWALL
+            <div className="flex items-baseline gap-1">
+              <span className={`font-black tracking-tight text-lg ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                PIT<span className="text-[#E10600]">WALL</span>
               </span>
-              <span className="w-1.5 h-1.5 rounded-full bg-[#E10600] mb-2" />
             </div>
           </div>
 

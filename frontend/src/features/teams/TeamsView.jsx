@@ -135,8 +135,6 @@ export default function TeamsView() {
                   <div>
                     <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
                       <CountryFlag value={team.nationality} className="text-[11px]" />
-                      <span>•</span>
-                      <span>{team.chassis}</span>
                       {team.championships > 0 && (
                         <>
                           <span>•</span>
@@ -241,17 +239,17 @@ export default function TeamsView() {
                 large
               />
               <div className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-3">
-                {selectedTeam.chassis} • {selectedTeam.power_unit}
+                {selectedTeam.power_unit}
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
               <div>
                 <div className="font-mono uppercase text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                  <Wrench className="w-3 h-3" /> Chassis & Power Unit
+                  <Wrench className="w-3 h-3" /> Power Unit
                 </div>
                 <div className="font-bold text-slate-900 dark:text-white mt-1">
-                  {selectedTeam.chassis} / {selectedTeam.power_unit}
+                  {selectedTeam.power_unit}
                 </div>
               </div>
               <div>

@@ -71,16 +71,16 @@ export default function HomeView({ onNavigate }) {
   const top3Drivers = drivers2026.slice(0, 3);
   const top3Teams = constructors2026.slice(0, 3);
   const champ = cal2026?.wdc_champion || {
-    name: 'Kimi Antonelli',
+    name: 'Andrea Kimi Antonelli',
     driver_code: 'ANT',
     constructor_name: 'Mercedes',
-    points: 418,
-    wins: 7,
+    points: 442,
+    wins: 10,
   };
   const wccChamp = cal2026?.wcc_champion || {
     constructor_name: 'Mercedes',
-    points: 734,
-    wins: 10,
+    points: 736,
+    wins: 13,
   };
 
   const selectedProfile = selectedDriver

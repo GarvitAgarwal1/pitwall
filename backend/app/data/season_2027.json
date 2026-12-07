@@ -76,7 +76,7 @@
       "power_unit": "Mercedes-AMG M18 E Performance",
       "color": "#FF8000",
       "team_principal": "Andrea Stella",
-      "championships": 9,
+      "championships": 10,
       "drivers": [
         {"driver_id": "norris", "driver_number": 4, "driver_code": "NOR", "given_name": "Lando", "family_name": "Norris", "nationality": "British", "role": "Lead Driver"},
         {"driver_id": "piastri", "driver_number": 81, "driver_code": "PIA", "given_name": "Oscar", "family_name": "Piastri", "nationality": "Australian", "role": "Race Driver"}

@@ -177,19 +177,19 @@ class ReplayEngine:
         real_drivers = await self.openf1.get_drivers(session_key=session_key)
         grid = real_drivers if real_drivers else DEFAULT_GRID
 
-        # Order grid using 2026 finale order when replaying 202623
+        # Order grid using 2026 finale 22-car grid when replaying 202623
         if session_key == 202623 and not real_drivers:
-            s26 = load_season_2026().get("driver_standings", [])
+            s26 = load_season_2026().get("driver_standings", [])[:22]
             if s26:
                 grid = [
                     {
-                        "driver_number": d["driver_number"],
+                        "driver_number": d.get("driver_number") or (90 + idx),
                         "driver_code": d["driver_code"],
                         "driver_name": f"{d['given_name']} {d['family_name']}",
                         "team_name": d["constructor_name"],
                         "team_colour": self._team_hex(d["constructor_id"]),
                     }
-                    for d in s26
+                    for idx, d in enumerate(s26, start=1)
                 ]
 
         real_laps = await self.openf1.get_laps(session_key=session_key)
