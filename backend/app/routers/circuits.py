@@ -29,6 +29,9 @@ CIRCUIT_SPECS: Dict[str, Dict[str, Any]] = {
     "interlagos": {"length_km": 4.309, "turns": 15, "lap_record_time": "1:10.540", "lap_record_driver": "Valtteri Bottas", "lap_record_year": 2018},
     "red_bull_ring": {"length_km": 4.318, "turns": 10, "lap_record_time": "1:05.619", "lap_record_driver": "Carlos Sainz", "lap_record_year": 2020},
     "marina_bay": {"length_km": 4.940, "turns": 19, "lap_record_time": "1:34.486", "lap_record_driver": "Daniel Ricciardo", "lap_record_year": 2024},
+    "portimao": {"length_km": 4.653, "turns": 15, "lap_record_time": "1:18.750", "lap_record_driver": "Lewis Hamilton", "lap_record_year": 2020},
+    "madring": {"length_km": 5.474, "turns": 20, "lap_record_time": "1:24.112", "lap_record_driver": "Charles Leclerc", "lap_record_year": 2026},
+    "istanbul": {"length_km": 5.338, "turns": 14, "lap_record_time": "1:24.770", "lap_record_driver": "Juan Pablo Montoya", "lap_record_year": 2005},
 }
 
 FALLBACK_CIRCUITS: List[Dict[str, Any]] = [
@@ -97,7 +100,7 @@ async def get_circuit_history(
         "jeddah", "albert_park", "suzuka", "shanghai", "miami", "imola", "monaco",
         "villeneuve", "catalunya", "red_bull_ring", "silverstone", "hungaroring",
         "spa", "zandvoort", "monza", "baku", "marina_bay", "americas", "rodriguez",
-        "interlagos", "vegas", "losail", "yas_marina"
+        "interlagos", "vegas", "losail", "yas_marina", "portimao", "madring", "istanbul"
     }
 
     raw_clean = clean_id.replace("_", "").replace("-", "")

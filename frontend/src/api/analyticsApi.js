@@ -1,0 +1,15 @@
+import http from './http';
+
+export const analyticsApi = {
+  getRacePace: (season = 2026, round = 23, cleanAirOnly = true) =>
+    http.get(`/analytics/pace/${season}/${round}`, { params: { clean_air_only: cleanAirOnly } }),
+
+  getTelemetryCompare: (season = 2026, round = 23, d1 = 12, d2 = 3, lap = 15) =>
+    http.get('/analytics/telemetry-compare', { params: { season, round, d1, d2, lap } }),
+
+  getHeadToHead: (season = 2026, d1 = 'antonelli', d2 = 'russell') =>
+    http.get('/analytics/h2h', { params: { season, d1, d2 } }),
+
+  getSeasonExplorer: (season = 2026, era = 'all') =>
+    http.get(`/analytics/season-explorer/${season}`, { params: { era } }),
+};

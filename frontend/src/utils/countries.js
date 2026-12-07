@@ -1,0 +1,106 @@
+/**
+ * Maps F1 nationalities (Ergast/Jolpica strings) and country names
+ * to normalized Country Display Name and ISO 3166-1 alpha-2 code.
+ */
+const NATIONALITY_AND_COUNTRY_MAP = {
+  // Nationalities
+  italian: { name: 'Italy', code: 'IT' },
+  british: { name: 'United Kingdom', code: 'GB' },
+  dutch: { name: 'Netherlands', code: 'NL' },
+  monegasque: { name: 'Monaco', code: 'MC' },
+  australian: { name: 'Australia', code: 'AU' },
+  spanish: { name: 'Spain', code: 'ES' },
+  thai: { name: 'Thailand', code: 'TH' },
+  french: { name: 'France', code: 'FR' },
+  'new zealander': { name: 'New Zealand', code: 'NZ' },
+  argentine: { name: 'Argentina', code: 'AR' },
+  german: { name: 'Germany', code: 'DE' },
+  japanese: { name: 'Japan', code: 'JP' },
+  canadian: { name: 'Canada', code: 'CA' },
+  brazilian: { name: 'Brazil', code: 'BR' },
+  mexican: { name: 'Mexico', code: 'MX' },
+  finnish: { name: 'Finland', code: 'FI' },
+  austrian: { name: 'Austria', code: 'AT' },
+  american: { name: 'United States', code: 'US' },
+  swiss: { name: 'Switzerland', code: 'CH' },
+  belgian: { name: 'Belgium', code: 'BE' },
+  danish: { name: 'Denmark', code: 'DK' },
+  chinese: { name: 'China', code: 'CN' },
+  swedish: { name: 'Sweden', code: 'SE' },
+  polish: { name: 'Poland', code: 'PL' },
+  russian: { name: 'Russia', code: 'RU' },
+  indian: { name: 'India', code: 'IN' },
+  'south african': { name: 'South Africa', code: 'ZA' },
+  colombian: { name: 'Colombia', code: 'CO' },
+  venezuelan: { name: 'Venezuela', code: 'VE' },
+  portuguese: { name: 'Portugal', code: 'PT' },
+  irish: { name: 'Ireland', code: 'IE' },
+  hungarian: { name: 'Hungary', code: 'HU' },
+  czech: { name: 'Czechia', code: 'CZ' },
+  indonesian: { name: 'Indonesia', code: 'ID' },
+  malaysian: { name: 'Malaysia', code: 'MY' },
+  israeli: { name: 'Israel', code: 'IL' },
+  rhodesian: { name: 'Zimbabwe', code: 'ZW' },
+  uruguayan: { name: 'Uruguay', code: 'UY' },
+  chilean: { name: 'Chile', code: 'CL' },
+  liechtensteiner: { name: 'Liechtenstein', code: 'LI' },
+  monacan: { name: 'Monaco', code: 'MC' },
+  east_german: { name: 'Germany', code: 'DE' },
+  'east german': { name: 'Germany', code: 'DE' },
+
+  // Country Names
+  italy: { name: 'Italy', code: 'IT' },
+  'united kingdom': { name: 'United Kingdom', code: 'GB' },
+  uk: { name: 'United Kingdom', code: 'GB' },
+  'great britain': { name: 'United Kingdom', code: 'GB' },
+  netherlands: { name: 'Netherlands', code: 'NL' },
+  monaco: { name: 'Monaco', code: 'MC' },
+  australia: { name: 'Australia', code: 'AU' },
+  spain: { name: 'Spain', code: 'ES' },
+  thailand: { name: 'Thailand', code: 'TH' },
+  france: { name: 'France', code: 'FR' },
+  'new zealand': { name: 'New Zealand', code: 'NZ' },
+  argentina: { name: 'Argentina', code: 'AR' },
+  germany: { name: 'Germany', code: 'DE' },
+  japan: { name: 'Japan', code: 'JP' },
+  canada: { name: 'Canada', code: 'CA' },
+  brazil: { name: 'Brazil', code: 'BR' },
+  mexico: { name: 'Mexico', code: 'MX' },
+  finland: { name: 'Finland', code: 'FI' },
+  austria: { name: 'Austria', code: 'AT' },
+  usa: { name: 'United States', code: 'US' },
+  'united states': { name: 'United States', code: 'US' },
+  switzerland: { name: 'Switzerland', code: 'CH' },
+  belgium: { name: 'Belgium', code: 'BE' },
+  denmark: { name: 'Denmark', code: 'DK' },
+  china: { name: 'China', code: 'CN' },
+  bahrain: { name: 'Bahrain', code: 'BH' },
+  'saudi arabia': { name: 'Saudi Arabia', code: 'SA' },
+  singapore: { name: 'Singapore', code: 'SG' },
+  azerbaijan: { name: 'Azerbaijan', code: 'AZ' },
+  hungary: { name: 'Hungary', code: 'HU' },
+  qatar: { name: 'Qatar', code: 'QA' },
+  uae: { name: 'United Arab Emirates', code: 'AE' },
+  'united arab emirates': { name: 'United Arab Emirates', code: 'AE' },
+  portugal: { name: 'Portugal', code: 'PT' },
+  turkey: { name: 'Turkey', code: 'TR' },
+  russia: { name: 'Russia', code: 'RU' },
+  malaysia: { name: 'Malaysia', code: 'MY' },
+  india: { name: 'India', code: 'IN' },
+  korea: { name: 'South Korea', code: 'KR' },
+  'south korea': { name: 'South Korea', code: 'KR' },
+  'south africa': { name: 'South Africa', code: 'ZA' },
+  sweden: { name: 'Sweden', code: 'SE' },
+  morocco: { name: 'Morocco', code: 'MA' },
+};
+
+export function getCountryInfo(nationalityOrCountry) {
+  if (!nationalityOrCountry) {
+    return { name: 'Unknown', code: null };
+  }
+  const key = String(nationalityOrCountry).trim().toLowerCase();
+  if (NATIONALITY_AND_COUNTRY_MAP[key]) {
+    return NATIONALITY_AND_COUNTRY_MAP[key];
+  }
+  return { name: String(nationalityOrCountry).trim(), code: null };
+}

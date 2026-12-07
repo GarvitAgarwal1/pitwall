@@ -79,7 +79,8 @@ async def get_pit_window(
 
     driver_code = matching_driver["driver_code"] if matching_driver else f"D{driver_number}"
     current_pos = matching_driver["position"] if matching_driver else 3
-    rejoin_pos = min(20, current_pos + 4)
+    grid_size = max(20, len(live_state.get("drivers", [])) or 22)
+    rejoin_pos = min(grid_size, current_pos + 4)
 
     explanation = (
         f"Tyre degradation currently measured at {result['degradation_rate']:.3f}s/lap on {eff_compound.upper()}. "

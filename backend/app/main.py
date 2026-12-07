@@ -1,8 +1,4 @@
-"""PitWall FastAPI Application Main Entrypoint.
-
-Formula 1 Strategy & Telemetry Dashboard backend exposing 24 REST API endpoints,
-live telemetry simulation, historical Jolpica records, and race strategy algorithms.
-"""
+"""PitWall FastAPI Application Main Entrypoint."""
 
 from contextlib import asynccontextmanager
 import logging
@@ -10,11 +6,17 @@ from typing import AsyncGenerator
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.v1 import api_v1_router
+from app.api.v1.endpoints.analytics import router as analytics_router
+from app.api.v1.endpoints.calendar import router as calendar_router
+from app.api.v1.endpoints.replay import router as replay_router
+from app.api.v1.endpoints.teams import router as teams_router
 from app.clients.jolpica import jolpica_client
 from app.clients.openf1 import openf1_client
 from app.clients.rss import rss_client
-from app.config import settings
-from app.database import init_db
+from app.core.config import settings
+from app.core.database import init_db
+from app.core.logging import RequestTimingMiddleware, configure_logging
 from app.routers import (
     circuits_router,
     drivers_router,
@@ -29,45 +31,38 @@ from app.routers import (
 )
 from app.schemas.common import HealthResponse, RootResponse
 
+configure_logging()
 logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    """Application lifespan manager: initialize database on startup and cleanly close clients."""
-    # Startup
-    logger.info("Starting PitWall API service...")
+    """Application lifespan manager: verify DB on startup and close HTTP clients on shutdown."""
+    logger.info("Starting %s API service v%s...", settings.APP_NAME, settings.APP_VERSION)
     try:
         await init_db()
     except Exception as exc:
-        logger.warning(f"Database startup warning: {exc}")
+        logger.warning("Database startup warning: %s", exc)
 
     yield
 
-    # Shutdown
-    logger.info("Shutting down PitWall API service...")
-    try:
-        await openf1_client.close()
-    except Exception:
-        pass
-    try:
-        await jolpica_client.close()
-    except Exception:
-        pass
-    try:
-        await rss_client.close()
-    except Exception:
-        pass
+    logger.info("Shutting down %s API service...", settings.APP_NAME)
+    for client in (openf1_client, jolpica_client, rss_client):
+        try:
+            await client.close()
+        except Exception:
+            pass
 
 
 app = FastAPI(
-    title="PitWall API",
-    version="1.0.0",
-    description="Formula 1 Strategy & Telemetry Dashboard REST API",
+    title=f"{settings.APP_NAME} API",
+    version=settings.APP_VERSION,
+    description="Formula 1 Strategy, Multi-Era Analytics & Telemetry Platform REST API",
     lifespan=lifespan,
 )
 
-# CORS Middleware
+# Middleware
+app.add_middleware(RequestTimingMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
@@ -76,27 +71,43 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Root and Health Check Endpoints
+
 @app.get("/", response_model=RootResponse, tags=["system"])
 async def root() -> RootResponse:
     """Service root welcome endpoint."""
-    return RootResponse(message="Welcome to PitWall API", status="online")
+    return RootResponse(message="Welcome to PitWall API", status="online", api_version="v1")
 
 
 @app.get("/health", response_model=HealthResponse, tags=["system"])
 async def health_check() -> HealthResponse:
-    """Service health check endpoint."""
-    return HealthResponse(status="ok", app="PitWall")
+    """Legacy root health check endpoint."""
+    return HealthResponse(
+        status="ok",
+        app=settings.APP_NAME,
+        version=settings.APP_VERSION,
+        current_season=settings.CURRENT_SEASON,
+        upcoming_season=settings.UPCOMING_SEASON,
+    )
 
 
-# Register all routers with /api prefix
-app.include_router(standings_router, prefix="/api")
-app.include_router(races_router, prefix="/api")
-app.include_router(telemetry_router, prefix="/api")
-app.include_router(drivers_router, prefix="/api")
-app.include_router(strategy_router, prefix="/api")
-app.include_router(live_router, prefix="/api")
-app.include_router(circuits_router, prefix="/api")
-app.include_router(news_router, prefix="/api")
-app.include_router(stats_router, prefix="/api")
-app.include_router(enrichment_router, prefix="/api")
+# API v1 routes
+app.include_router(api_v1_router, prefix="/api/v1")
+
+# Legacy /api router aliases
+for router in (
+    standings_router,
+    races_router,
+    telemetry_router,
+    drivers_router,
+    strategy_router,
+    live_router,
+    circuits_router,
+    news_router,
+    stats_router,
+    enrichment_router,
+    analytics_router,
+    replay_router,
+    teams_router,
+    calendar_router,
+):
+    app.include_router(router, prefix="/api")

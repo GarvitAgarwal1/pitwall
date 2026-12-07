@@ -288,6 +288,30 @@ class OpenF1Client:
         params = {"session_key": session_key, "driver_number": driver_number}
         return await self._request("team_radio", params=params, ttl=86400)
 
+    async def get_location(
+        self,
+        session_key: int,
+        driver_number: Optional[int] = None,
+        date_start: Optional[Union[str, datetime]] = None,
+        date_end: Optional[Union[str, datetime]] = None,
+    ) -> List[Dict[str, Any]]:
+        """Query car GPS/track coordinates (x, y, z) for TrackMap visualization."""
+        params: Dict[str, Any] = {
+            "session_key": session_key,
+            "driver_number": driver_number,
+        }
+        if date_start is not None:
+            params["date>="] = (
+                date_start.isoformat()
+                if isinstance(date_start, datetime)
+                else str(date_start)
+            )
+        if date_end is not None:
+            params["date<="] = (
+                date_end.isoformat() if isinstance(date_end, datetime) else str(date_end)
+            )
+        return await self._request("location", params=params, ttl=3600)
+
 
 # Singleton OpenF1 client instance
 openf1_client = OpenF1Client()

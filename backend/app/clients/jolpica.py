@@ -131,6 +131,31 @@ class JolpicaClient:
         path = f"{season}/{round_num}/qualifying"
         return await self._request(path, ttl=86400)
 
+    async def get_sprint_results(self, season: str, round_num: int) -> Dict[str, Any]:
+        """Fetch sprint classification results for a grand prix round."""
+        path = f"{season}/{round_num}/sprint"
+        return await self._request(path, ttl=86400)
+
+    async def get_season_results(self, season: str, limit: int = 500) -> List[Dict[str, Any]]:
+        """Fetch all race results across an entire season for analytics progression curves."""
+        path = f"{season}/results"
+        data = await self._request(path, params={"limit": limit}, ttl=86400)
+        return data.get("RaceTable", {}).get("Races", [])
+
+    async def get_season_position_results(
+        self, season: str, position: int = 1, limit: int = 100
+    ) -> List[Dict[str, Any]]:
+        """Fetch finishing position results (e.g. P1, P2, P3) across all rounds of a season."""
+        path = f"{season}/results/{position}"
+        data = await self._request(path, params={"limit": limit}, ttl=86400)
+        return data.get("RaceTable", {}).get("Races", [])
+
+    async def get_season_qualifying(self, season: str, limit: int = 500) -> List[Dict[str, Any]]:
+        """Fetch all qualifying results across a season for H2H analytics."""
+        path = f"{season}/qualifying"
+        data = await self._request(path, params={"limit": limit}, ttl=86400)
+        return data.get("RaceTable", {}).get("Races", [])
+
     async def get_laps(
         self,
         season: str,
@@ -220,7 +245,7 @@ class JolpicaClient:
         """
         bio = await self.get_driver(driver_id)
         standings_data = await self._request(
-            f"drivers/{driver_id}/driverStandings", params={"limit": 100}, ttl=86400
+            f"drivers/{driver_id}/driverStandings", ttl=86400
         )
         wins_data = await self._request(
             f"drivers/{driver_id}/results/1", params={"limit": 100}, ttl=86400

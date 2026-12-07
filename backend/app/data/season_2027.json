@@ -1,0 +1,224 @@
+{
+  "season": 2027,
+  "status": "PRE_SEASON",
+  "total_rounds": 24,
+  "pre_season_testing": {
+    "title": "2027 Pre-Season Official Testing",
+    "circuit_id": "bahrain",
+    "circuit_name": "Bahrain International Circuit",
+    "locality": "Sakhir",
+    "country": "Bahrain",
+    "start_date": "2027-02-24",
+    "end_date": "2027-02-27",
+    "sessions": [
+      {"day": 1, "name": "Test Day 1", "start_utc": "2027-02-24T07:00:00Z", "end_utc": "2027-02-24T16:00:00Z"},
+      {"day": 2, "name": "Test Day 2", "start_utc": "2027-02-25T07:00:00Z", "end_utc": "2027-02-25T16:00:00Z"},
+      {"day": 3, "name": "Test Day 3", "start_utc": "2027-02-26T07:00:00Z", "end_utc": "2027-02-26T16:00:00Z"},
+      {"day": 4, "name": "Test Day 4", "start_utc": "2027-02-27T07:00:00Z", "end_utc": "2027-02-27T16:00:00Z"}
+    ]
+  },
+  "teams": [
+    {
+      "constructor_id": "mercedes",
+      "constructor_name": "Mercedes",
+      "full_name": "Mercedes-AMG PETRONAS Formula One Team",
+      "nationality": "German",
+      "base": "Brackley, United Kingdom",
+      "chassis": "W18",
+      "power_unit": "Mercedes-AMG M18 E Performance",
+      "color": "#27F4D2",
+      "team_principal": "Toto Wolff",
+      "championships": 9,
+      "drivers": [
+        {"driver_id": "antonelli", "driver_number": 12, "driver_code": "ANT", "given_name": "Kimi", "family_name": "Antonelli", "nationality": "Italian", "role": "2026 World Champion"},
+        {"driver_id": "russell", "driver_number": 63, "driver_code": "RUS", "given_name": "George", "family_name": "Russell", "nationality": "British", "role": "Lead Driver"}
+      ]
+    },
+    {
+      "constructor_id": "ferrari",
+      "constructor_name": "Ferrari",
+      "full_name": "Scuderia Ferrari HP",
+      "nationality": "Italian",
+      "base": "Maranello, Italy",
+      "chassis": "SF-27",
+      "power_unit": "Ferrari 067/2",
+      "color": "#E8002D",
+      "team_principal": "Frédéric Vasseur",
+      "championships": 16,
+      "drivers": [
+        {"driver_id": "leclerc", "driver_number": 16, "driver_code": "LEC", "given_name": "Charles", "family_name": "Leclerc", "nationality": "Monegasque", "role": "Lead Driver"},
+        {"driver_id": "hamilton", "driver_number": 44, "driver_code": "HAM", "given_name": "Lewis", "family_name": "Hamilton", "nationality": "British", "role": "7x World Champion"}
+      ]
+    },
+    {
+      "constructor_id": "red_bull",
+      "constructor_name": "Red Bull Racing",
+      "full_name": "Oracle Red Bull Racing",
+      "nationality": "Austrian",
+      "base": "Milton Keynes, United Kingdom",
+      "chassis": "RB23",
+      "power_unit": "Red Bull Ford DM02",
+      "color": "#3671C6",
+      "team_principal": "Christian Horner",
+      "championships": 6,
+      "drivers": [
+        {"driver_id": "max_verstappen", "driver_number": 3, "driver_code": "VER", "given_name": "Max", "family_name": "Verstappen", "nationality": "Dutch", "role": "4x World Champion"},
+        {"driver_id": "hadjar", "driver_number": 6, "driver_code": "HAD", "given_name": "Isack", "family_name": "Hadjar", "nationality": "French", "role": "Race Driver"}
+      ]
+    },
+    {
+      "constructor_id": "mclaren",
+      "constructor_name": "McLaren",
+      "full_name": "McLaren Formula 1 Team",
+      "nationality": "British",
+      "base": "Woking, United Kingdom",
+      "chassis": "MCL41",
+      "power_unit": "Mercedes-AMG M18 E Performance",
+      "color": "#FF8000",
+      "team_principal": "Andrea Stella",
+      "championships": 9,
+      "drivers": [
+        {"driver_id": "norris", "driver_number": 4, "driver_code": "NOR", "given_name": "Lando", "family_name": "Norris", "nationality": "British", "role": "Lead Driver"},
+        {"driver_id": "piastri", "driver_number": 81, "driver_code": "PIA", "given_name": "Oscar", "family_name": "Piastri", "nationality": "Australian", "role": "Race Driver"}
+      ]
+    },
+    {
+      "constructor_id": "aston_martin",
+      "constructor_name": "Aston Martin",
+      "full_name": "Aston Martin Aramco Formula One Team",
+      "nationality": "British",
+      "base": "Silverstone, United Kingdom",
+      "chassis": "AMR27",
+      "power_unit": "Honda RA627H",
+      "color": "#229971",
+      "team_principal": "Andy Cowell",
+      "championships": 0,
+      "drivers": [
+        {"driver_id": "alonso", "driver_number": 14, "driver_code": "ALO", "given_name": "Fernando", "family_name": "Alonso", "nationality": "Spanish", "role": "2x World Champion"},
+        {"driver_id": "stroll", "driver_number": 18, "driver_code": "STR", "given_name": "Lance", "family_name": "Stroll", "nationality": "Canadian", "role": "Race Driver"}
+      ]
+    },
+    {
+      "constructor_id": "alpine",
+      "constructor_name": "Alpine",
+      "full_name": "BWT Alpine Formula One Team",
+      "nationality": "French",
+      "base": "Enstone, United Kingdom",
+      "chassis": "A527",
+      "power_unit": "Mercedes-AMG M18 E Performance",
+      "color": "#0093CC",
+      "team_principal": "Oliver Oakes",
+      "championships": 2,
+      "drivers": [
+        {"driver_id": "gasly", "driver_number": 10, "driver_code": "GAS", "given_name": "Pierre", "family_name": "Gasly", "nationality": "French", "role": "Lead Driver"},
+        {"driver_id": "colapinto", "driver_number": 43, "driver_code": "COL", "given_name": "Franco", "family_name": "Colapinto", "nationality": "Argentine", "role": "Race Driver"}
+      ]
+    },
+    {
+      "constructor_id": "williams",
+      "constructor_name": "Williams",
+      "full_name": "Atlassian Williams Racing",
+      "nationality": "British",
+      "base": "Grove, United Kingdom",
+      "chassis": "FW49",
+      "power_unit": "Mercedes-AMG M18 E Performance",
+      "color": "#64C4FF",
+      "team_principal": "James Vowles",
+      "championships": 9,
+      "drivers": [
+        {"driver_id": "albon", "driver_number": 23, "driver_code": "ALB", "given_name": "Alexander", "family_name": "Albon", "nationality": "Thai", "role": "Lead Driver"},
+        {"driver_id": "sainz", "driver_number": 55, "driver_code": "SAI", "given_name": "Carlos", "family_name": "Sainz", "nationality": "Spanish", "role": "Race Driver"}
+      ]
+    },
+    {
+      "constructor_id": "rb",
+      "constructor_name": "Racing Bulls",
+      "full_name": "Visa Cash App Racing Bulls F1 Team",
+      "nationality": "Italian",
+      "base": "Faenza, Italy",
+      "chassis": "VCARB 04",
+      "power_unit": "Red Bull Ford DM02",
+      "color": "#6692FF",
+      "team_principal": "Laurent Mekies",
+      "championships": 0,
+      "drivers": [
+        {"driver_id": "lawson", "driver_number": 30, "driver_code": "LAW", "given_name": "Liam", "family_name": "Lawson", "nationality": "New Zealander", "role": "Lead Driver"},
+        {"driver_id": "lindblad", "driver_number": 41, "driver_code": "LIN", "given_name": "Arvid", "family_name": "Lindblad", "nationality": "British", "role": "Rookie"}
+      ]
+    },
+    {
+      "constructor_id": "haas",
+      "constructor_name": "Haas",
+      "full_name": "MoneyGram Haas F1 Team",
+      "nationality": "American",
+      "base": "Kannapolis, United States",
+      "chassis": "VF-27",
+      "power_unit": "Ferrari 067/2",
+      "color": "#B6BABD",
+      "team_principal": "Ayao Komatsu",
+      "championships": 0,
+      "drivers": [
+        {"driver_id": "bearman", "driver_number": 87, "driver_code": "BEA", "given_name": "Oliver", "family_name": "Bearman", "nationality": "British", "role": "Lead Driver"},
+        {"driver_id": "camara", "driver_number": 50, "driver_code": "CAM", "given_name": "Rafael", "family_name": "Câmara", "nationality": "Brazilian", "role": "Rookie"}
+      ]
+    },
+    {
+      "constructor_id": "audi",
+      "constructor_name": "Audi",
+      "full_name": "Audi Revolut F1 Team",
+      "nationality": "German",
+      "base": "Hinwil / Neuburg",
+      "chassis": "R27",
+      "power_unit": "Audi AFR 27 Hybrid",
+      "color": "#F50537",
+      "team_principal": "Mattia Binotto",
+      "championships": 0,
+      "drivers": [
+        {"driver_id": "hulkenberg", "driver_number": 27, "driver_code": "HUL", "given_name": "Nico", "family_name": "Hülkenberg", "nationality": "German", "role": "Lead Driver"},
+        {"driver_id": "bortoleto", "driver_number": 5, "driver_code": "BOR", "given_name": "Gabriel", "family_name": "Bortoleto", "nationality": "Brazilian", "role": "Race Driver"}
+      ]
+    },
+    {
+      "constructor_id": "cadillac",
+      "constructor_name": "Cadillac",
+      "full_name": "Cadillac Formula 1 Team",
+      "nationality": "American",
+      "base": "Fishers, United States / Silverstone",
+      "chassis": "MAC-27",
+      "power_unit": "Ferrari 067/2",
+      "color": "#D4AF37",
+      "team_principal": "Graeme Lowdon",
+      "championships": 0,
+      "drivers": [
+        {"driver_id": "perez", "driver_number": 11, "driver_code": "PER", "given_name": "Sergio", "family_name": "Pérez", "nationality": "Mexican", "role": "Lead Driver"},
+        {"driver_id": "bottas", "driver_number": 77, "driver_code": "BOT", "given_name": "Valtteri", "family_name": "Bottas", "nationality": "Finnish", "role": "Race Driver"}
+      ]
+    }
+  ],
+  "races": [
+    {"round": 1, "race_name": "Bahrain Grand Prix", "circuit_id": "bahrain", "circuit_name": "Bahrain International Circuit", "locality": "Sakhir", "country": "Bahrain", "date": "2027-03-14", "start_date": "2027-03-12", "time": "15:00:00Z", "is_sprint": false, "is_completed": false},
+    {"round": 2, "race_name": "Saudi Arabian Grand Prix", "circuit_id": "jeddah", "circuit_name": "Jeddah Corniche Circuit", "locality": "Jeddah", "country": "Saudi Arabia", "date": "2027-03-21", "start_date": "2027-03-19", "time": "17:00:00Z", "is_sprint": false, "is_completed": false},
+    {"round": 3, "race_name": "Australian Grand Prix", "circuit_id": "albert_park", "circuit_name": "Albert Park Circuit", "locality": "Melbourne", "country": "Australia", "date": "2027-04-04", "start_date": "2027-04-02", "time": "05:00:00Z", "is_sprint": false, "is_completed": false},
+    {"round": 4, "race_name": "Japanese Grand Prix", "circuit_id": "suzuka", "circuit_name": "Suzuka International Racing Course", "locality": "Suzuka", "country": "Japan", "date": "2027-04-11", "start_date": "2027-04-09", "time": "05:00:00Z", "is_sprint": false, "is_completed": false},
+    {"round": 5, "race_name": "Chinese Grand Prix", "circuit_id": "shanghai", "circuit_name": "Shanghai International Circuit", "locality": "Shanghai", "country": "China", "date": "2027-04-25", "start_date": "2027-04-23", "time": "07:00:00Z", "sprint_date": "2027-04-24", "is_sprint": true, "is_completed": false},
+    {"round": 6, "race_name": "Miami Grand Prix", "circuit_id": "miami", "circuit_name": "Miami International Autodrome", "locality": "Miami", "country": "USA", "date": "2027-05-09", "start_date": "2027-05-07", "time": "20:00:00Z", "sprint_date": "2027-05-08", "is_sprint": true, "is_completed": false},
+    {"round": 7, "race_name": "Canadian Grand Prix", "circuit_id": "villeneuve", "circuit_name": "Circuit Gilles Villeneuve", "locality": "Montreal", "country": "Canada", "date": "2027-05-23", "start_date": "2027-05-21", "time": "18:00:00Z", "is_sprint": false, "is_completed": false},
+    {"round": 8, "race_name": "Monaco Grand Prix", "circuit_id": "monaco", "circuit_name": "Circuit de Monaco", "locality": "Monte Carlo", "country": "Monaco", "date": "2027-06-06", "start_date": "2027-06-04", "time": "13:00:00Z", "is_sprint": false, "is_completed": false},
+    {"round": 9, "race_name": "Portuguese Grand Prix", "circuit_id": "portimao", "circuit_name": "Autódromo Internacional do Algarve", "locality": "Portimão", "country": "Portugal", "date": "2027-06-20", "start_date": "2027-06-18", "time": "14:00:00Z", "is_sprint": false, "is_completed": false},
+    {"round": 10, "race_name": "Austrian Grand Prix", "circuit_id": "red_bull_ring", "circuit_name": "Red Bull Ring", "locality": "Spielberg", "country": "Austria", "date": "2027-06-27", "start_date": "2027-06-25", "time": "13:00:00Z", "sprint_date": "2027-06-26", "is_sprint": true, "is_completed": false},
+    {"round": 11, "race_name": "British Grand Prix", "circuit_id": "silverstone", "circuit_name": "Silverstone Circuit", "locality": "Silverstone", "country": "United Kingdom", "date": "2027-07-04", "start_date": "2027-07-02", "time": "14:00:00Z", "is_sprint": false, "is_completed": false},
+    {"round": 12, "race_name": "Belgian Grand Prix", "circuit_id": "spa", "circuit_name": "Circuit de Spa-Francorchamps", "locality": "Stavelot", "country": "Belgium", "date": "2027-07-18", "start_date": "2027-07-16", "time": "13:00:00Z", "sprint_date": "2027-07-17", "is_sprint": true, "is_completed": false},
+    {"round": 13, "race_name": "Hungarian Grand Prix", "circuit_id": "hungaroring", "circuit_name": "Hungaroring", "locality": "Budapest", "country": "Hungary", "date": "2027-08-01", "start_date": "2027-07-30", "time": "13:00:00Z", "is_sprint": false, "is_completed": false},
+    {"round": 14, "race_name": "Italian Grand Prix", "circuit_id": "monza", "circuit_name": "Autodromo Nazionale Monza", "locality": "Monza", "country": "Italy", "date": "2027-09-05", "start_date": "2027-09-03", "time": "13:00:00Z", "is_sprint": false, "is_completed": false},
+    {"round": 15, "race_name": "Spanish Grand Prix (Madrid)", "circuit_id": "madring", "circuit_name": "Madring Street Circuit", "locality": "Madrid", "country": "Spain", "date": "2027-09-12", "start_date": "2027-09-10", "time": "13:00:00Z", "is_sprint": false, "is_completed": false},
+    {"round": 16, "race_name": "Azerbaijan Grand Prix", "circuit_id": "baku", "circuit_name": "Baku City Circuit", "locality": "Baku", "country": "Azerbaijan", "date": "2027-09-26", "start_date": "2027-09-24", "time": "11:00:00Z", "is_sprint": false, "is_completed": false},
+    {"round": 17, "race_name": "Turkish Grand Prix", "circuit_id": "istanbul", "circuit_name": "Intercity Istanbul Park", "locality": "Istanbul", "country": "Turkey", "date": "2027-10-03", "start_date": "2027-10-01", "time": "12:00:00Z", "is_sprint": false, "is_completed": false},
+    {"round": 18, "race_name": "Singapore Grand Prix", "circuit_id": "marina_bay", "circuit_name": "Marina Bay Street Circuit", "locality": "Singapore", "country": "Singapore", "date": "2027-10-17", "start_date": "2027-10-15", "time": "12:00:00Z", "is_sprint": false, "is_completed": false},
+    {"round": 19, "race_name": "United States Grand Prix", "circuit_id": "americas", "circuit_name": "Circuit of the Americas", "locality": "Austin", "country": "USA", "date": "2027-10-31", "start_date": "2027-10-29", "time": "19:00:00Z", "sprint_date": "2027-10-30", "is_sprint": true, "is_completed": false},
+    {"round": 20, "race_name": "Mexico City Grand Prix", "circuit_id": "rodriguez", "circuit_name": "Autódromo Hermanos Rodríguez", "locality": "Mexico City", "country": "Mexico", "date": "2027-11-07", "start_date": "2027-11-05", "time": "20:00:00Z", "is_sprint": false, "is_completed": false},
+    {"round": 21, "race_name": "São Paulo Grand Prix", "circuit_id": "interlagos", "circuit_name": "Autódromo José Carlos Pace", "locality": "São Paulo", "country": "Brazil", "date": "2027-11-14", "start_date": "2027-11-12", "time": "17:00:00Z", "sprint_date": "2027-11-13", "is_sprint": true, "is_completed": false},
+    {"round": 22, "race_name": "Las Vegas Grand Prix", "circuit_id": "vegas", "circuit_name": "Las Vegas Strip Circuit", "locality": "Las Vegas", "country": "USA", "date": "2027-11-27", "start_date": "2027-11-25", "time": "04:00:00Z", "is_sprint": false, "is_completed": false},
+    {"round": 23, "race_name": "Qatar Grand Prix", "circuit_id": "losail", "circuit_name": "Lusail International Circuit", "locality": "Lusail", "country": "Qatar", "date": "2027-12-05", "start_date": "2027-12-03", "time": "16:00:00Z", "is_sprint": false, "is_completed": false},
+    {"round": 24, "race_name": "Abu Dhabi Grand Prix", "circuit_id": "yas_marina", "circuit_name": "Yas Marina Circuit", "locality": "Abu Dhabi", "country": "UAE", "date": "2027-12-12", "start_date": "2027-12-10", "time": "13:00:00Z", "is_sprint": false, "is_completed": false}
+  ]
+}

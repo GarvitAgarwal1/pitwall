@@ -4,17 +4,27 @@
  */
 
 export const TEAM_COLORS = {
-  // Official 2024 / 2025 Constructor Hex Codes
+  // Official 2026 / 2027 Constructor Hex Codes (11 Teams)
   redbull: '#3671C6',
-  ferrari: '#E80020',
+  ferrari: '#E8002D',
   mercedes: '#27F4D2',
   mclaren: '#FF8000',
   astonmartin: '#229971',
   alpine: '#0093CC',
   williams: '#64C4FF',
   rb: '#6692FF',
-  sauber: '#52E252',
+  sauber: '#F50537',
+  audi: '#F50537',
+  cadillac: '#D4AF37',
   haas: '#B6BABD',
+
+  // Historical Constructors
+  lotus: '#1B4D3E',
+  brabham: '#1E3A8A',
+  benetton: '#00A8E8',
+  tyrrell: '#1D4ED8',
+  brawn: '#CEFF00',
+  renault: '#FACC15',
 
   // Fallbacks
   default: '#64748B',
@@ -30,10 +40,12 @@ const TEAM_ALIASES = {
 
   'ferrari': TEAM_COLORS.ferrari,
   'scuderia ferrari': TEAM_COLORS.ferrari,
+  'scuderia ferrari hp': TEAM_COLORS.ferrari,
 
   'mercedes': TEAM_COLORS.mercedes,
   'mercedes-amg': TEAM_COLORS.mercedes,
   'mercedes amg': TEAM_COLORS.mercedes,
+  'mercedes-amg petronas': TEAM_COLORS.mercedes,
 
   'mclaren': TEAM_COLORS.mclaren,
   'mclaren f1 team': TEAM_COLORS.mclaren,
@@ -50,17 +62,31 @@ const TEAM_ALIASES = {
 
   'rb': TEAM_COLORS.rb,
   'racing bulls': TEAM_COLORS.rb,
+  'rb (racing bulls)': TEAM_COLORS.rb,
   'alphatauri': TEAM_COLORS.rb,
   'visa cash app rb': TEAM_COLORS.rb,
 
-  'sauber': TEAM_COLORS.sauber,
-  'kick sauber': TEAM_COLORS.sauber,
-  'stake f1 team kick sauber': TEAM_COLORS.sauber,
-  'alfa romeo': TEAM_COLORS.sauber,
+  'sauber': TEAM_COLORS.audi,
+  'kick sauber': TEAM_COLORS.audi,
+  'audi': TEAM_COLORS.audi,
+  'audi f1 team': TEAM_COLORS.audi,
+  'audi revolut f1 team': TEAM_COLORS.audi,
+
+  'cadillac': TEAM_COLORS.cadillac,
+  'cadillac f1 team': TEAM_COLORS.cadillac,
+  'cadillac formula 1 team': TEAM_COLORS.cadillac,
 
   'haas': TEAM_COLORS.haas,
   'haas f1 team': TEAM_COLORS.haas,
   'moneygram haas f1 team': TEAM_COLORS.haas,
+
+  'team lotus': TEAM_COLORS.lotus,
+  'lotus': TEAM_COLORS.lotus,
+  'brabham': TEAM_COLORS.brabham,
+  'benetton': TEAM_COLORS.benetton,
+  'tyrrell': TEAM_COLORS.tyrrell,
+  'brawn gp': TEAM_COLORS.brawn,
+  'renault': TEAM_COLORS.renault,
 };
 
 /**

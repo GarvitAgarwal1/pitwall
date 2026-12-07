@@ -80,16 +80,46 @@ export function formatSectorTime(seconds) {
  * @param {boolean} includeUnit - Whether to append "km/h"
  * @returns {string}
  */
-export function formatSpeed(kmh, includeUnit = true) {
+export function formatSpeed(kmh, includeUnit = true, unit = 'km/h') {
   if (kmh === null || kmh === undefined || kmh === '') {
-    return includeUnit ? '-- km/h' : '--';
+    return includeUnit ? `-- ${unit}` : '--';
   }
   const num = typeof kmh === 'number' ? kmh : parseFloat(kmh);
   if (isNaN(num)) {
-    return includeUnit ? '-- km/h' : '--';
+    return includeUnit ? `-- ${unit}` : '--';
   }
-  const rounded = Math.round(num);
-  return includeUnit ? `${rounded} km/h` : `${rounded}`;
+  const converted = unit === 'mph' ? num * 0.621371 : num;
+  const rounded = Math.round(converted);
+  return includeUnit ? `${rounded} ${unit}` : `${rounded}`;
+}
+
+export function formatTemp(celsius, unit = 'C') {
+  if (celsius === null || celsius === undefined || isNaN(Number(celsius))) {
+    return `--°${unit}`;
+  }
+  const val = Number(celsius);
+  const converted = unit === 'F' ? (val * 9) / 5 + 32 : val;
+  return `${converted.toFixed(1)}°${unit}`;
+}
+
+export function formatSessionInTimezone(dateStr, timeStr = '13:00:00Z', timeZone = 'UTC') {
+  if (!dateStr) return 'TBD';
+  try {
+    const cleanTime = timeStr || '13:00:00Z';
+    const iso = cleanTime.includes('T') ? cleanTime : `${dateStr}T${cleanTime}`;
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return dateStr;
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZoneName: 'short',
+      timeZone,
+    }).format(d);
+  } catch {
+    return `${dateStr} ${timeStr || ''}`.trim();
+  }
 }
 
 /**

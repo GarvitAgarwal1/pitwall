@@ -202,6 +202,10 @@ async def get_driver_career(
                     )
 
             if seasons or wins_count > 0:
+                if not seasons and clean_id in KNOWN_DRIVER_PROFILES:
+                    known = KNOWN_DRIVER_PROFILES[clean_id]
+                    championships = known["championships"]
+                    seasons = [DriverSeasonSummary(**s) for s in known["seasons"]]
                 return DriverCareerResponse(
                     driver_id=clean_id,
                     driver_number=driver_num,

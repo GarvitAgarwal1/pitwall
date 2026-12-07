@@ -1,147 +1,95 @@
-import React, { useState, useEffect } from 'react';
-import { Menu, Sun, Moon, Sliders, Flag, ShieldCheck, Zap } from 'lucide-react';
-import { formatCountdown } from '../../utils/formatters';
+import React from 'react';
+import { Menu, Sun, Moon, Sliders, PanelLeft } from 'lucide-react';
 
-/**
- * TopHeader
- * Sleek responsive telemetry header with live race countdown, theme switch,
- * and adaptive title display.
- */
 export default function TopHeader({
   activeTab = 'home',
   onToggleSidebar,
-  connectionStatus = 'LIVE',
+  isDesktopHidden = false,
+  onToggleDesktopHide,
   theme = 'dark',
   onToggleTheme,
   onNavigate,
-  nextRace = {
-    name: 'São Paulo Grand Prix',
-    circuit: 'Interlagos',
-    date: '2026-11-15T17:00:00Z',
-  },
 }) {
-  const [timeLeft, setTimeLeft] = useState({
-    days: '01',
-    hours: '04',
-    minutes: '32',
-    seconds: '18',
-  });
-
-  useEffect(() => {
-    function updateCountdown() {
-      if (!nextRace?.date) return;
-      const targetTime = new Date(nextRace.date).getTime();
-      const now = Date.now();
-      const diffSecs = Math.max(0, Math.floor((targetTime - now) / 1000));
-      if (diffSecs > 0) {
-        setTimeLeft(formatCountdown(diffSecs));
-      } else {
-        const fallbackSecs = 1 * 86400 + 4 * 3600 + 32 * 60 + (60 - (Math.floor(now / 1000) % 60));
-        setTimeLeft(formatCountdown(fallbackSecs));
-      }
-    }
-
-    updateCountdown();
-    const interval = setInterval(updateCountdown, 1000);
-    return () => clearInterval(interval);
-  }, [nextRace?.date]);
-
   const viewTitles = {
-    home: { short: '2026 Hub', full: '2026 Season Championship Hub' },
-    live: { short: 'Live Timing', full: 'Live Timing Tower & Race Control' },
-    stats: { short: 'Archive', full: 'Historical Archive (1950–Present)' },
-    analysis: { short: 'Analysis', full: 'Post-Race Strategy & Telemetry' },
-    telemetry: { short: 'Telemetry', full: 'Dual-Car Telemetry Comparison' },
-    strategy: { short: 'Strategy', full: 'Pit Window Predictor & Undercut' },
-    guide: { short: 'F1 Guide', full: '2026 Technical Regulations & Aero' },
-    news: { short: 'News Feed', full: 'Motorsport RSS Live Wire' },
-    circuits: { short: 'Circuits', full: 'Grand Prix Technical Track Maps' },
-    settings: { short: 'Settings', full: 'Dashboard & Telemetry Preferences' },
+    home: 'Command Center',
+    analytics: 'Analytics Suite',
+    live: 'Live Timing',
+    replay: 'Replay Studio',
+    standings: 'World Standings',
+    calendar: 'Race Calendar',
+    teams: 'Constructors & Grid',
+    circuits: 'Circuits Atlas',
+    strategy: 'Strategy Lab',
+    news: 'Motorsport News',
+    guide: 'Regulations Guide',
+    settings: 'Settings',
   };
 
-  const titleMeta = viewTitles[activeTab] || { short: 'PitWall F1', full: 'Formula 1 Strategy & Timing' };
+  const title = viewTitles[activeTab] || 'Pitwall';
   const isLight = theme === 'light';
 
   return (
-    <header className={`h-14 sm:h-16 px-3 sm:px-5 lg:px-6 backdrop-blur-md border-b sticky top-0 z-30 flex items-center justify-between gap-3 transition-colors ${
-      isLight
-        ? 'bg-white/95 border-slate-200 text-slate-900 shadow-sm'
-        : 'bg-[#0E1118]/90 border-[#2A3245] text-[#F8FAFC]'
-    }`}>
-      {/* Left: Mobile Menu Toggle & Brand / Title */}
-      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+    <header
+      className={`h-14 sm:h-16 border-b px-4 sm:px-6 lg:px-10 flex items-center justify-between sticky top-0 z-30 backdrop-blur-md transition-colors ${
+        isLight
+          ? 'bg-white/90 border-slate-200 text-slate-900'
+          : 'bg-[#090B10]/90 border-white/[0.08] text-white'
+      }`}
+    >
+      {/* Left: Hamburger + Clean Page Title */}
+      <div className="flex items-center gap-3 min-w-0">
+        {/* Mobile Drawer Trigger */}
         <button
+          type="button"
           onClick={onToggleSidebar}
-          className={`lg:hidden p-1.5 sm:p-2 rounded-lg border transition-colors shrink-0 ${
+          className={`lg:hidden p-2 rounded-lg transition-all duration-200 active:scale-95 ${
             isLight
-              ? 'text-slate-600 hover:text-slate-900 bg-slate-100 border-slate-200'
-              : 'text-[#94A3B8] hover:text-white bg-[#151922] border-[#2A3245]'
+              ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
           }`}
-          aria-label="Toggle Navigation"
+          aria-label="Open menu"
         >
-          <Menu className="w-4 h-4 sm:w-5 sm:h-5" />
+          <Menu className="w-5 h-5" />
         </button>
 
-        {/* Mobile PitWall Logo */}
-        <div
-          className="lg:hidden flex items-center gap-1.5 cursor-pointer shrink-0"
-          onClick={() => onNavigate && onNavigate('home')}
+        {/* Unified Smooth Desktop Menu Toggle */}
+        <button
+          type="button"
+          onClick={onToggleDesktopHide}
+          className={`hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-lg border transition-all duration-300 ease-out active:scale-95 ${
+            isLight
+              ? 'border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              : 'border-white/10 text-slate-300 hover:bg-white/[0.08] hover:text-white'
+          }`}
+          title={isDesktopHidden ? 'Show side menu' : 'Hide side menu'}
+          aria-label={isDesktopHidden ? 'Show side menu' : 'Hide side menu'}
         >
-          <div className="w-7 h-7 rounded-lg bg-[#E10600] flex items-center justify-center shadow-md shadow-red-900/40">
-            <svg viewBox="0 0 28 28" className="w-4 h-4 fill-white" xmlns="http://www.w3.org/2000/svg">
-              <path d="M3 21L11 5h5L8 21H3zm10 0l8-16h5l-8 16h-5z" />
-            </svg>
-          </div>
-        </div>
+          <PanelLeft
+            className={`w-4 h-4 transition-transform duration-300 ease-out ${
+              isDesktopHidden ? 'rotate-180 text-[#E10600]' : ''
+            }`}
+          />
+        </button>
 
-        {/* Dynamic Title */}
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h1 className={`text-xs sm:text-sm lg:text-base font-black italic tracking-tight uppercase truncate ${
-              isLight ? 'text-slate-900' : 'text-white'
-            }`}>
-              <span className="md:hidden">{titleMeta.short}</span>
-              <span className="hidden md:inline">{titleMeta.full}</span>
-            </h1>
-            <span className="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-[#E10600]" />
-          </div>
-          <p className={`hidden lg:block text-[11px] font-mono tracking-tight truncate ${
-            isLight ? 'text-slate-500' : 'text-[#64748B]'
-          }`}>
-            FIA Official Timing Telemetry • Active Season 2026
-          </p>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="lg:hidden font-black italic text-base tracking-tight text-[#E10600] uppercase shrink-0">
+            PITWALL
+          </span>
+          <span className="lg:hidden text-slate-500">/</span>
+          <h1 className="text-sm sm:text-base font-display font-bold tracking-wider uppercase truncate">
+            {title}
+          </h1>
         </div>
       </div>
 
-      {/* Right: Next GP Countdown Pill, Theme Toggle, & Settings */}
-      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-        {/* Next Race Countdown Pill (Sleek Digital Timing Badge) */}
-        <div className={`hidden sm:flex items-center gap-2 px-3 py-1 border rounded-full text-xs font-mono transition-all ${
-          isLight
-            ? 'bg-slate-100 border-slate-200 text-slate-800'
-            : 'bg-[#151922] border-[#2A3245] text-white shadow-inner'
-        }`}>
-          <div className="flex items-center gap-1.5 text-[#E10600]">
-            <Flag className="w-3.5 h-3.5" />
-            <span className="font-bold uppercase tracking-wider text-[10px] hidden xl:inline text-[#64748B]">
-              NEXT GP:
-            </span>
-          </div>
-          <span className="font-bold tracking-tight hidden lg:inline text-xs">
-            {nextRace?.name?.replace('Grand Prix', 'GP') || 'Interlagos'}
-          </span>
-          <span className="text-[#E10600] font-black tabular-nums tracking-wider text-xs">
-            {timeLeft.days}d {timeLeft.hours}h {timeLeft.minutes}m
-          </span>
-        </div>
-
-        {/* Theme Mode Toggle (Sun/Moon) */}
+      {/* Right: Clean Theme Switch & Settings */}
+      <div className="flex items-center gap-2 shrink-0">
         <button
           onClick={() => onToggleTheme && onToggleTheme(theme === 'dark' ? 'light' : 'dark')}
-          className={`p-1.5 sm:p-2 rounded-lg border transition-colors ${
+          className={`p-2 rounded-lg transition-colors ${
             isLight
-              ? 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200 hover:text-slate-900'
-              : 'bg-[#151922] border-[#2A3245] text-[#94A3B8] hover:text-white hover:border-[#64748B]'
+              ? 'text-slate-700 hover:bg-slate-100'
+              : 'text-slate-300 hover:bg-white/[0.08] hover:text-white'
           }`}
           title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`}
           aria-label="Toggle Theme"
@@ -153,29 +101,20 @@ export default function TopHeader({
           )}
         </button>
 
-        {/* Quick Settings Shortcut */}
         <button
           onClick={() => onNavigate && onNavigate('settings')}
-          className={`p-1.5 sm:p-2 rounded-lg border transition-colors ${
-            isLight
-              ? 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200 hover:text-slate-900'
-              : 'bg-[#151922] border-[#2A3245] text-[#94A3B8] hover:text-white hover:border-[#64748B]'
+          className={`p-2 rounded-lg transition-colors ${
+            activeTab === 'settings'
+              ? 'text-[#E10600] bg-[#E10600]/10'
+              : isLight
+                ? 'text-slate-700 hover:bg-slate-100'
+                : 'text-slate-300 hover:bg-white/[0.08] hover:text-white'
           }`}
-          title="Open Settings"
+          title="Settings & Preferences"
           aria-label="Settings"
         >
           <Sliders className="w-4 h-4" />
         </button>
-
-        {/* Live Status Pill */}
-        <div className={`hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono ${
-          isLight
-            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-            : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-        }`}>
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="font-bold tracking-wider">{connectionStatus}</span>
-        </div>
       </div>
     </header>
   );

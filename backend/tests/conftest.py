@@ -58,7 +58,7 @@ def memory_cache() -> InMemoryCache:
 
 @pytest.fixture
 def dual_cache(memory_cache) -> DualModeCache:
-    dmc = DualModeCache(redis_url="redis://localhost:6379/15")
+    dmc = DualModeCache(redis_url="redis://localhost:6379/15", backend_preference="memory")
     dmc._redis_available = False
     dmc._in_memory = memory_cache
     return dmc

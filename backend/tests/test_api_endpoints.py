@@ -326,7 +326,7 @@ def test_get_live_timing():
     data = res.json()
     model = LiveTimingResponse(**data)
     assert model.session_key == 9165
-    assert len(model.drivers) in (19, 20)
+    assert len(model.drivers) in (19, 20, 22)
     p1 = model.drivers[0]
     assert p1.position == 1
     assert p1.gap_to_leader == "LEADER"

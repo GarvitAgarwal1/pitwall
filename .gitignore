@@ -1,13 +1,26 @@
 # Python
 __pycache__/
 *.py[cod]
+*$py.class
+.env
 *.env
+!.env.example
 venv/
 env/
 .venv/
 *.db
+*.db-wal
+*.db-shm
+*.sqlite
 *.sqlite3
+backend/data/*.db*
 .pytest_cache/
+.coverage
+htmlcov/
+
+# Generated test reports
+backend/tests/adversarial_verification_report.json
+tests/e2e/e2e_report.json
 
 # Node / Vite
 node_modules/
