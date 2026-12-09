@@ -4,6 +4,16 @@ from typing import List, Optional
 from pydantic import BaseModel, Field
 
 
+class CircuitWinnerItem(BaseModel):
+    year: int
+    driver_name: str
+    constructor_name: str
+    time: str
+    laps: int
+    fastest_lap: Optional[str] = None
+    fastest_lap_driver: Optional[str] = None
+
+
 class CircuitInfo(BaseModel):
     circuit_id: str
     circuit_name: str
@@ -13,21 +23,25 @@ class CircuitInfo(BaseModel):
     long: float
     length_km: float
     turns: int
+    laps: Optional[int] = None
+    race_distance_km: Optional[float] = None
+    drs_zones: Optional[int] = None
+    first_grand_prix: Optional[int] = None
     lap_record_time: Optional[str] = None
     lap_record_driver: Optional[str] = None
     lap_record_year: Optional[int] = None
+    map_image: Optional[str] = None
+    years_hosted: List[int] = Field(default_factory=list)
+    is_current_season: bool = False
+    round_current: Optional[int] = None
+    past_winners: List[CircuitWinnerItem] = Field(default_factory=list)
 
 
 class CircuitsListResponse(BaseModel):
+    archive_start_year: int = 2005
+    archive_end_year: int = 2027
+    current_season: int = 2027
     circuits: List[CircuitInfo]
-
-
-class CircuitWinnerItem(BaseModel):
-    year: int
-    driver_name: str
-    constructor_name: str
-    time: str
-    laps: int
 
 
 class CircuitPoleItem(BaseModel):

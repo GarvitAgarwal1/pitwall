@@ -48,7 +48,7 @@ export default function AppShell({
 
   return (
     <div
-      className={`min-h-screen flex flex-col antialiased transition-colors duration-200 ${
+      className={`min-h-screen flex flex-col lg:flex-row antialiased transition-colors duration-200 ${
         isLight
           ? 'bg-[#F8FAFC] text-[#0F172A]'
           : 'bg-[#090B10] text-[#F8FAFC]'
@@ -67,7 +67,7 @@ export default function AppShell({
         theme={theme}
       />
 
-      <div className={`${desktopHidden ? 'lg:pl-0' : 'lg:pl-60'} flex flex-col flex-1 min-w-0 transition-[padding] duration-300 ease-out`}>
+      <div className="flex flex-col flex-1 min-w-0">
         <TopHeader
           activeTab={activeTab}
           onToggleSidebar={toggleSidebar}
@@ -78,7 +78,7 @@ export default function AppShell({
           onNavigate={onSelectTab}
         />
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-10 py-6 sm:py-8 pb-24 lg:pb-12 overflow-x-hidden max-w-[1160px] w-full mx-auto">
+        <main className="flex-1 px-4 sm:px-6 lg:px-10 py-6 sm:py-8 pb-24 lg:pb-12 overflow-x-clip max-w-[1160px] w-full mx-auto">
           {children}
         </main>
       </div>

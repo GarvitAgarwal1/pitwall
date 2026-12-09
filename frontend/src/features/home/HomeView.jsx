@@ -9,6 +9,7 @@ import {
   EyeOff,
   Flag,
   Layers,
+  MapPin,
   Play,
   Shield,
   Trophy,
@@ -18,9 +19,9 @@ import { calendarApi, standingsApi } from '../../api/domainApis';
 import { usePreferences } from '../../store/preferences';
 import { formatCountdown, formatSessionInTimezone } from '../../utils/formatters';
 import { getTeamColor } from '../../utils/theme';
-import { getDriverProfile } from '../../utils/drivers';
+import { getCurrentCarImage } from '../../utils/drivers';
+import CountryFlag from '../../components/common/CountryFlag';
 import { StatCard } from '../../components/ui/Primitives';
-import Modal from '../../components/common/Modal';
 
 export default function HomeView({ onNavigate }) {
   const { timezone, spoilerFree } = usePreferences();
@@ -28,7 +29,7 @@ export default function HomeView({ onNavigate }) {
   const [cal2026, setCal2026] = useState(null);
   const [drivers2026, setDrivers2026] = useState([]);
   const [constructors2026, setConstructors2026] = useState([]);
-  const [selectedDriver, setSelectedDriver] = useState(null);
+  const [carImgErr, setCarImgErr] = useState(false);
   const [testingCountdown, setTestingCountdown] = useState({
     days: '00',
     hours: '00',
@@ -78,83 +79,111 @@ export default function HomeView({ onNavigate }) {
     wins: 10,
   };
   const wccChamp = cal2026?.wcc_champion || {
+    constructor_id: 'mercedes',
     constructor_name: 'Mercedes',
     points: 736,
     wins: 13,
   };
-
-  const selectedProfile = selectedDriver
-    ? getDriverProfile(selectedDriver.driver_code || selectedDriver.given_name)
-    : null;
+  const champCarUrl = getCurrentCarImage(wccChamp.constructor_id || 'mercedes');
+  const wccColor = getTeamColor(wccChamp.constructor_name);
 
   return (
     <div className="space-y-10">
-      {/* 1. Open Hero & 2027 Countdown Strip (Zero heavy container boxes) */}
-      <section className="pb-8 border-b border-slate-200 dark:border-white/[0.08]">
-        <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-8">
+      {/* 1. Dynamic Pitwall Hero Stage */}
+      <section className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#0D111A] p-6 sm:p-8 shadow-sm dark:shadow-none">
+        <div
+          className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full opacity-20 blur-3xl"
+          style={{ background: 'radial-gradient(circle, #E10600 0%, transparent 70%)' }}
+        />
+
+        <div className="relative flex flex-col xl:flex-row xl:items-center justify-between gap-8">
           <div className="max-w-2xl space-y-4">
             <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#E10600] font-bold">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#E10600]" />
-              Off-Season Intelligence • 1950–2027 Archive
+              <span className="w-2 h-2 rounded-full bg-[#E10600] animate-pulse" />
+              Command Center • 1950–2027 Archive
             </div>
             <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-black tracking-tight text-slate-900 dark:text-white leading-[1.08]">
               2026 Wrapped. Next Grid: <span className="text-[#E10600]">2027</span>.
             </h1>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
-              Full telemetry from the 11-team, 22-car grid—sprint pace degradation, lap-by-lap replay, strategy simulation, and complete Championship history back to 1950.
+              Explore live telemetry, race pace degradation, full Championship standings from 1950 to 2026, interactive circuit maps, and the 2027 11-team grid.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => onNavigate('analytics')}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#E10600] hover:bg-[#c80500] text-white font-semibold text-xs uppercase tracking-wider transition-colors"
+                className="group inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#E10600] hover:bg-[#c80500] text-white font-semibold text-xs uppercase tracking-wider transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-red-600/25 active:scale-95"
               >
-                <BarChart3 className="w-4 h-4" />
+                <BarChart3 className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
                 Analytics Suite
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('replay')}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-300 dark:border-white/15 hover:border-slate-500 dark:hover:border-white/30 text-slate-800 dark:text-slate-100 font-semibold text-xs uppercase tracking-wider transition-colors"
+                className="group inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-white/[0.03] hover:border-slate-500 dark:hover:border-white/30 text-slate-800 dark:text-slate-100 font-semibold text-xs uppercase tracking-wider transition-all duration-300 hover:-translate-y-0.5 active:scale-95"
               >
-                <Play className="w-3.5 h-3.5 text-[#E10600]" />
+                <Play className="w-3.5 h-3.5 text-[#E10600] transition-transform duration-300 group-hover:scale-110" />
                 Session Replay
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('strategy')}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-300 dark:border-white/15 hover:border-slate-500 dark:hover:border-white/30 text-slate-800 dark:text-slate-100 font-semibold text-xs uppercase tracking-wider transition-colors"
+                className="group inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-white/[0.03] hover:border-slate-500 dark:hover:border-white/30 text-slate-800 dark:text-slate-100 font-semibold text-xs uppercase tracking-wider transition-all duration-300 hover:-translate-y-0.5 active:scale-95"
               >
-                <Layers className="w-3.5 h-3.5 text-cyan-600 dark:text-[#00F0FF]" />
+                <Layers className="w-3.5 h-3.5 text-cyan-600 dark:text-[#00F0FF] transition-transform duration-300 group-hover:scale-110" />
                 Strategy Lab
               </button>
             </div>
           </div>
 
-          {/* Flat High-Contrast 2027 Countdowns */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-5 xl:min-w-[300px] shrink-0">
-            <div className="border-l-2 border-cyan-500 dark:border-[#00F0FF] pl-4">
-              <div className="flex items-center justify-between gap-4 text-[11px] font-mono uppercase tracking-wider">
-                <span className="text-cyan-700 dark:text-[#00F0FF] font-bold">2027 Pre-Season Testing</span>
+          {/* Segmented 2027 Countdown Clocks */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-4 xl:w-[330px] min-w-0 shrink-0">
+            <div className="hover-lift rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-white/[0.03] p-4 border-l-[3px] border-l-cyan-500 dark:border-l-[#00F0FF]">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-mono uppercase tracking-wider">
+                <span className="text-cyan-700 dark:text-[#00F0FF] font-bold">2027 Testing</span>
                 <span className="text-slate-500 dark:text-slate-400">Bahrain</span>
               </div>
-              <div className="text-xl sm:text-2xl font-black font-mono tabular-nums text-slate-900 dark:text-white mt-1">
-                {testingCountdown.days}d : {testingCountdown.hours}h : {testingCountdown.minutes}m : {testingCountdown.seconds}s
+              <div className="grid grid-cols-4 gap-2 mt-2 text-center font-mono">
+                {[
+                  { val: testingCountdown.days, unit: 'D' },
+                  { val: testingCountdown.hours, unit: 'H' },
+                  { val: testingCountdown.minutes, unit: 'M' },
+                  { val: testingCountdown.seconds, unit: 'S' },
+                ].map((seg) => (
+                  <div key={seg.unit} className="rounded-lg bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 py-1.5">
+                    <div className="text-lg font-black tabular-nums text-slate-900 dark:text-white leading-none">
+                      {seg.val}
+                    </div>
+                    <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-0.5">{seg.unit}</div>
+                  </div>
+                ))}
               </div>
-              <div className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-2">
                 {formatSessionInTimezone('2027-02-24', '07:00:00Z', timezone)}
               </div>
             </div>
 
-            <div className="border-l-2 border-[#E10600] pl-4">
-              <div className="flex items-center justify-between gap-4 text-[11px] font-mono uppercase tracking-wider">
-                <span className="text-[#E10600] font-bold">Round 1 • Lights Out</span>
+            <div className="hover-lift rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-white/[0.03] p-4 border-l-[3px] border-l-[#E10600]">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-mono uppercase tracking-wider">
+                <span className="text-[#C80500] dark:text-[#E10600] font-bold">Round 1 • Lights Out</span>
                 <span className="text-slate-500 dark:text-slate-400">Mar 14</span>
               </div>
-              <div className="text-xl sm:text-2xl font-black font-mono tabular-nums text-slate-900 dark:text-white mt-1">
-                {r1Countdown.days}d : {r1Countdown.hours}h : {r1Countdown.minutes}m : {r1Countdown.seconds}s
+              <div className="grid grid-cols-4 gap-2 mt-2 text-center font-mono">
+                {[
+                  { val: r1Countdown.days, unit: 'D' },
+                  { val: r1Countdown.hours, unit: 'H' },
+                  { val: r1Countdown.minutes, unit: 'M' },
+                  { val: r1Countdown.seconds, unit: 'S' },
+                ].map((seg) => (
+                  <div key={seg.unit} className="rounded-lg bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 py-1.5">
+                    <div className="text-lg font-black tabular-nums text-slate-900 dark:text-white leading-none">
+                      {seg.val}
+                    </div>
+                    <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-0.5">{seg.unit}</div>
+                  </div>
+                ))}
               </div>
-              <div className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-2">
                 {formatSessionInTimezone('2027-03-14', '15:00:00Z', timezone)}
               </div>
             </div>
@@ -194,15 +223,15 @@ export default function HomeView({ onNavigate }) {
         />
       </section>
 
-      {/* 3. 2026 Final Standings Snapshot (Clean Hairline Tables, Clickable Driver Rows) */}
-      <section className="space-y-5">
+      {/* 3. Champion Car 3D Showcase + Final Standings Snapshot */}
+      <section className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-black tracking-tight text-slate-900 dark:text-white">
+            <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
               2026 Final Championship Snapshot
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-              Select any driver row to inspect career dossier & telemetry profile
+              Hover cards for 3D livery motion or explore complete historical standings
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -219,39 +248,71 @@ export default function HomeView({ onNavigate }) {
             <button
               type="button"
               onClick={() => onNavigate('standings')}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#E10600] hover:underline"
+              className="group inline-flex items-center gap-1.5 text-xs font-semibold text-[#E10600] hover:underline"
             >
-              Full 1950–2026 Standings <ArrowRight className="w-3.5 h-3.5" />
+              Full Standings <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 pt-2">
+        {/* Constructors Champion 3D Car Banner */}
+        {!hideWinners && champCarUrl && !carImgErr && (
+          <button
+            type="button"
+            onClick={() => onNavigate('teams')}
+            className="group hover-lift w-full text-left rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-5 sm:p-6 shadow-sm dark:shadow-none flex flex-col md:flex-row items-center justify-between gap-6 overflow-hidden"
+            style={{
+              backgroundImage: `radial-gradient(circle at 90% 50%, ${wccColor}22 0%, transparent 60%)`,
+            }}
+          >
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#C80500] dark:text-[#00F0FF] font-bold">
+                2026 Constructors Champion • Livery Spotlight
+              </div>
+              <h3 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                {wccChamp.constructor_name} — {wccChamp.points} PTS
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                Inspect all 11 current teams, liveries, driver portraits & career debuts →
+              </p>
+            </div>
+            <div className="car-3d-stage rounded-xl px-4 py-2 bg-slate-100/80 dark:bg-transparent shrink-0">
+              <img
+                src={champCarUrl}
+                alt={`${wccChamp.constructor_name} Car Livery`}
+                className="car-3d-object max-h-24 sm:max-h-28 w-auto object-contain drop-shadow-xl"
+                onError={() => setCarImgErr(true)}
+              />
+            </div>
+          </button>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 pt-1">
           {/* Drivers Column */}
           <div>
-            <div className="flex items-center justify-between pb-2.5 border-b border-slate-200 dark:border-white/10 text-[11px] font-mono uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400 font-semibold">
+            <div className="flex items-center justify-between pb-2.5 border-b border-slate-300 dark:border-white/10 text-[11px] font-mono uppercase tracking-[0.14em] text-slate-600 dark:text-slate-400 font-semibold">
               <span>Top 3 Drivers — 2026 WDC</span>
               <span>PTS</span>
             </div>
             <div className="divide-y divide-slate-200 dark:divide-white/[0.06]">
               {top3Drivers.map((d) => {
-                const profile = getDriverProfile(d.driver_code);
                 const color = getTeamColor(d.constructor_name);
                 return (
-                  <button
+                  <div
                     key={d.driver_id}
-                    type="button"
-                    onClick={() => setSelectedDriver(d)}
-                    className="w-full text-left flex items-center justify-between gap-4 py-3.5 px-2 -mx-2 rounded-lg hover:bg-slate-100/80 dark:hover:bg-white/[0.03] transition-colors group"
+                    className="flex items-center justify-between gap-4 py-3.5 px-2 -mx-2 rounded-xl hover:bg-white dark:hover:bg-white/[0.03] hover:translate-x-1 transition-all duration-200"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span className="w-1 h-7 rounded-full shrink-0" style={{ backgroundColor: color }} />
-                      <span className="font-mono text-xs font-bold w-6 text-slate-500 dark:text-slate-400">
+                      <span className="font-mono text-xs font-bold w-6 text-slate-600 dark:text-slate-400">
                         P{d.position}
                       </span>
                       <div className="min-w-0">
-                        <div className="font-bold text-sm text-slate-900 dark:text-white group-hover:text-[#E10600] transition-colors truncate">
-                          {hideWinners ? '••••• •••••••' : `${d.given_name} ${d.family_name}`}
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm text-slate-900 dark:text-white truncate">
+                            {hideWinners ? '••••• •••••••' : `${d.given_name} ${d.family_name}`}
+                          </span>
+                          <CountryFlag value={d.nationality} showName={false} />
                         </div>
                         <div className="text-xs text-slate-600 dark:text-slate-400 truncate">
                           {d.constructor_name} • {hideWinners ? '–' : `${d.wins} wins`}
@@ -259,11 +320,11 @@ export default function HomeView({ onNavigate }) {
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="font-mono font-black text-base tabular-nums text-slate-900 dark:text-white">
+                      <div className="font-mono font-black text-base tabular-nums text-slate-950 dark:text-[#00F0FF]">
                         {hideWinners ? '---' : d.points}
                       </div>
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -271,7 +332,7 @@ export default function HomeView({ onNavigate }) {
 
           {/* Constructors Column */}
           <div>
-            <div className="flex items-center justify-between pb-2.5 border-b border-slate-200 dark:border-white/10 text-[11px] font-mono uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400 font-semibold">
+            <div className="flex items-center justify-between pb-2.5 border-b border-slate-300 dark:border-white/10 text-[11px] font-mono uppercase tracking-[0.14em] text-slate-600 dark:text-slate-400 font-semibold">
               <span>Top 3 Constructors — 2026 WCC</span>
               <span>PTS</span>
             </div>
@@ -283,24 +344,27 @@ export default function HomeView({ onNavigate }) {
                     key={t.constructor_id}
                     type="button"
                     onClick={() => onNavigate('teams')}
-                    className="w-full text-left flex items-center justify-between gap-4 py-3.5 px-2 -mx-2 rounded-lg hover:bg-slate-100/80 dark:hover:bg-white/[0.03] transition-colors group"
+                    className="w-full text-left flex items-center justify-between gap-4 py-3.5 px-2 -mx-2 rounded-xl hover:bg-white dark:hover:bg-white/[0.03] hover:translate-x-1 transition-all duration-200 group"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span className="w-1 h-7 rounded-full shrink-0" style={{ backgroundColor: color }} />
-                      <span className="font-mono text-xs font-bold w-6 text-slate-500 dark:text-slate-400">
+                      <span className="font-mono text-xs font-bold w-6 text-slate-600 dark:text-slate-400">
                         P{t.position}
                       </span>
                       <div className="min-w-0">
-                        <div className="font-bold text-sm text-slate-900 dark:text-white group-hover:text-cyan-600 dark:group-hover:text-[#00F0FF] transition-colors truncate">
-                          {hideWinners ? '•••••••' : t.constructor_name}
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm text-slate-900 dark:text-white group-hover:text-cyan-700 dark:group-hover:text-[#00F0FF] transition-colors truncate">
+                            {hideWinners ? '•••••••' : t.constructor_name}
+                          </span>
+                          <CountryFlag value={t.nationality} showName={false} />
                         </div>
                         <div className="text-xs text-slate-600 dark:text-slate-400 truncate">
-                          {t.nationality} • {hideWinners ? '–' : `${t.wins} Grand Prix wins`}
+                          {hideWinners ? '–' : `${t.wins} Grand Prix wins`}
                         </div>
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="font-mono font-black text-base tabular-nums text-slate-900 dark:text-white">
+                      <div className="font-mono font-black text-base tabular-nums text-slate-950 dark:text-[#00F0FF]">
                         {hideWinners ? '---' : t.points}
                       </div>
                     </div>
@@ -312,127 +376,63 @@ export default function HomeView({ onNavigate }) {
         </div>
       </section>
 
-      {/* 4. Core Modules Index (Minimal Hairline Columns) */}
-      <section className="pt-4 border-t border-slate-200 dark:border-white/[0.08] grid grid-cols-1 md:grid-cols-3 gap-8">
-        <button
-          type="button"
-          onClick={() => onNavigate('analytics')}
-          className="text-left group space-y-2"
-        >
-          <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-purple-600 dark:text-purple-400 font-bold">
-            <span className="inline-flex items-center gap-2">
-              <Activity className="w-4 h-4" /> Analytics Suite
-            </span>
-            <ArrowRight className="w-3.5 h-3.5 opacity-60 group-hover:translate-x-1 transition-transform" />
-          </div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">
-            Pace, Degradation & Track Dominance
-          </h3>
-          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-            Compare tyre stint slopes, speed-throttle-brake traces, and sector dominance from 2023–2026 alongside historical explorer.
-          </p>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate('teams')}
-          className="text-left group space-y-2"
-        >
-          <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-sky-600 dark:text-sky-400 font-bold">
-            <span className="inline-flex items-center gap-2">
-              <Compass className="w-4 h-4" /> 11 Constructors
-            </span>
-            <ArrowRight className="w-3.5 h-3.5 opacity-60 group-hover:translate-x-1 transition-transform" />
-          </div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">
-            2027 Teams & Driver Lineups
-          </h3>
-          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-            Inspect Audi, Cadillac, Mercedes, Ferrari, Red Bull Racing, McLaren, and full 22-car grid specs and power units.
-          </p>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate('calendar')}
-          className="text-left group space-y-2"
-        >
-          <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400 font-bold">
-            <span className="inline-flex items-center gap-2">
-              <CalendarDays className="w-4 h-4" /> 2027 Calendar
-            </span>
-            <ArrowRight className="w-3.5 h-3.5 opacity-60 group-hover:translate-x-1 transition-transform" />
-          </div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">
-            24 Rounds + Bahrain Testing
-          </h3>
-          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-            Portimão R9, Madring R15, Istanbul R17, Sprint weekend tags, local timezone conversion, and one-click .ics export.
-          </p>
-        </button>
+      {/* 4. Interactive Module Launchpad */}
+      <section className="pt-4 border-t border-slate-200 dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {[
+          {
+            id: 'analytics',
+            icon: Activity,
+            accent: 'text-purple-700 dark:text-purple-400 border-t-purple-500',
+            tag: 'Telemetry Suite',
+            title: 'Pace & Track Dominance',
+            desc: 'Compare tyre degradation, telemetry traces, and 1950–2026 H2H battles.',
+          },
+          {
+            id: 'teams',
+            icon: Compass,
+            accent: 'text-sky-700 dark:text-sky-400 border-t-sky-500',
+            tag: '11 Constructors',
+            title: 'Teams, Liveries & Grid',
+            desc: 'Official 2026 liveries, driver portraits, leadership & debut history.',
+          },
+          {
+            id: 'circuits',
+            icon: MapPin,
+            accent: 'text-[#C80500] dark:text-[#E10600] border-t-[#E10600]',
+            tag: '24+ Circuits',
+            title: 'Circuits Atlas',
+            desc: 'Interactive track blueprints, lap records, sectors & historical winners.',
+          },
+          {
+            id: 'calendar',
+            icon: CalendarDays,
+            accent: 'text-emerald-700 dark:text-emerald-400 border-t-emerald-500',
+            tag: '24 Rounds',
+            title: '2027 Race Calendar',
+            desc: 'Local timezone schedules, Sprint badges, and instant .ics calendar export.',
+          },
+        ].map((card) => {
+          const Icon = card.icon;
+          return (
+            <button
+              key={card.id}
+              type="button"
+              onClick={() => onNavigate(card.id)}
+              className={`hover-lift text-left group rounded-xl border border-slate-200 dark:border-white/10 border-t-[3px] ${card.accent} bg-white dark:bg-[#0D111A] p-5 shadow-xs dark:shadow-none space-y-2`}
+            >
+              <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider font-bold">
+                <span className="inline-flex items-center gap-1.5">
+                  <Icon className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
+                  {card.tag}
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 opacity-60 transition-transform duration-300 group-hover:translate-x-1" />
+              </div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">{card.title}</h3>
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{card.desc}</p>
+            </button>
+          );
+        })}
       </section>
-
-      {/* Interactive Driver Dossier Modal */}
-      <Modal
-        isOpen={Boolean(selectedDriver)}
-        onClose={() => setSelectedDriver(null)}
-        title={selectedDriver ? `${selectedDriver.given_name} ${selectedDriver.family_name} • ${selectedDriver.constructor_name}` : ''}
-        icon={Trophy}
-        maxWidth="max-w-xl"
-      >
-        {selectedDriver && (
-          <div className="space-y-5">
-            <div className="flex items-center gap-4">
-              <div
-                className="w-14 h-14 rounded-xl flex items-center justify-center font-mono font-black text-lg text-white shrink-0"
-                style={{ backgroundColor: getTeamColor(selectedDriver.constructor_name) }}
-              >
-                #{selectedDriver.driver_number ?? selectedProfile?.number ?? selectedDriver.driver_code}
-              </div>
-              <div className="space-y-1">
-                <div className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {selectedProfile?.nationality || selectedDriver.nationality || 'Formula 1 Driver'}
-                </div>
-                <div className="flex flex-wrap gap-4 text-sm">
-                  <div>
-                    <span className="text-slate-500 dark:text-slate-400">2026 Points: </span>
-                    <span className="font-mono font-bold text-slate-900 dark:text-white">{selectedDriver.points}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 dark:text-slate-400">2026 Wins: </span>
-                    <span className="font-mono font-bold text-slate-900 dark:text-white">{selectedDriver.wins}</span>
-                  </div>
-                  {selectedProfile?.championships !== undefined && (
-                    <div>
-                      <span className="text-slate-500 dark:text-slate-400">Titles: </span>
-                      <span className="font-mono font-bold text-[#E10600]">{selectedProfile.championships}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {selectedProfile?.biography && (
-              <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed border-t border-slate-200 dark:border-white/[0.08] pt-4">
-                {selectedProfile.biography}
-              </p>
-            )}
-
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedDriver(null);
-                  onNavigate('analytics');
-                }}
-                className="px-4 py-2 rounded-lg bg-[#E10600] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#c80500] transition-colors"
-              >
-                Open Telemetry Analytics
-              </button>
-            </div>
-          </div>
-        )}
-      </Modal>
     </div>
   );
 }

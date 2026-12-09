@@ -1,0 +1,2961 @@
+{
+  "archive_start_year": 2005,
+  "circuits": [
+    {
+      "circuit_id": "bahrain",
+      "circuit_name": "Bahrain International Circuit",
+      "locality": "Sakhir",
+      "country": "Bahrain",
+      "lat": 26.0325,
+      "long": 50.5106,
+      "length_km": 5.412,
+      "turns": 15,
+      "laps": 57,
+      "race_distance_km": 308.238,
+      "drs_zones": 3,
+      "first_grand_prix": 2004,
+      "lap_record_time": "1:31.447",
+      "lap_record_driver": "Pedro de la Rosa",
+      "lap_record_year": 2005,
+      "map_image": "/circuits/Bahrain_Circuit.webp",
+      "years_hosted": [
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 1,
+      "past_winners": [
+        {
+          "year": 2025,
+          "driver_name": "Oscar Piastri",
+          "constructor_name": "McLaren",
+          "time": "1:35:39.435",
+          "laps": 57,
+          "fastest_lap": "1:35.140",
+          "fastest_lap_driver": "Oscar Piastri"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:31:44.742",
+          "laps": 57,
+          "fastest_lap": "1:32.608",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:33:56.736",
+          "laps": 57,
+          "fastest_lap": "1:33.996",
+          "fastest_lap_driver": "Guanyu Zhou"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Charles Leclerc",
+          "constructor_name": "Ferrari",
+          "time": "1:37:33.584",
+          "laps": 57,
+          "fastest_lap": "1:34.570",
+          "fastest_lap_driver": "Charles Leclerc"
+        },
+        {
+          "year": 2021,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "1:32:03.897",
+          "laps": 56,
+          "fastest_lap": "1:32.090",
+          "fastest_lap_driver": "Valtteri Bottas"
+        }
+      ]
+    },
+    {
+      "circuit_id": "jeddah",
+      "circuit_name": "Jeddah Corniche Circuit",
+      "locality": "Jeddah",
+      "country": "Saudi Arabia",
+      "lat": 21.6319,
+      "long": 39.1044,
+      "length_km": 6.174,
+      "turns": 27,
+      "laps": 50,
+      "race_distance_km": 308.45,
+      "drs_zones": 3,
+      "first_grand_prix": 2021,
+      "lap_record_time": "1:30.734",
+      "lap_record_driver": "Lewis Hamilton",
+      "lap_record_year": 2021,
+      "map_image": "/circuits/Saudi_Arabia_Circuit.webp",
+      "years_hosted": [
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 2,
+      "past_winners": [
+        {
+          "year": 2025,
+          "driver_name": "Oscar Piastri",
+          "constructor_name": "McLaren",
+          "time": "1:21:06.758",
+          "laps": 50,
+          "fastest_lap": "1:31.778",
+          "fastest_lap_driver": "Lando Norris"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:20:43.273",
+          "laps": 50,
+          "fastest_lap": "1:31.632",
+          "fastest_lap_driver": "Charles Leclerc"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Sergio Pérez",
+          "constructor_name": "Red Bull",
+          "time": "1:21:14.894",
+          "laps": 50,
+          "fastest_lap": "1:31.906",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:24:19.293",
+          "laps": 50,
+          "fastest_lap": "1:31.634",
+          "fastest_lap_driver": "Charles Leclerc"
+        },
+        {
+          "year": 2021,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "2:06:15.118",
+          "laps": 50,
+          "fastest_lap": "1:30.734",
+          "fastest_lap_driver": "Lewis Hamilton"
+        }
+      ]
+    },
+    {
+      "circuit_id": "albert_park",
+      "circuit_name": "Albert Park Grand Prix Circuit",
+      "locality": "Melbourne",
+      "country": "Australia",
+      "lat": -37.8497,
+      "long": 144.968,
+      "length_km": 5.278,
+      "turns": 14,
+      "laps": 58,
+      "race_distance_km": 306.124,
+      "drs_zones": 4,
+      "first_grand_prix": 1996,
+      "lap_record_time": "1:19.813",
+      "lap_record_driver": "Charles Leclerc",
+      "lap_record_year": 2024,
+      "map_image": "/circuits/Australia_Circuit.webp",
+      "years_hosted": [
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 3,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "George Russell",
+          "constructor_name": "Mercedes",
+          "time": "1:23:06.801",
+          "laps": 58,
+          "fastest_lap": "1:22.091",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2025,
+          "driver_name": "Lando Norris",
+          "constructor_name": "McLaren",
+          "time": "1:42:06.304",
+          "laps": 57,
+          "fastest_lap": "1:22.167",
+          "fastest_lap_driver": "Lando Norris"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Carlos Sainz",
+          "constructor_name": "Ferrari",
+          "time": "1:20:26.843",
+          "laps": 58,
+          "fastest_lap": "1:19.813",
+          "fastest_lap_driver": "Charles Leclerc"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "2:32:38.371",
+          "laps": 58,
+          "fastest_lap": "1:20.235",
+          "fastest_lap_driver": "Sergio Pérez"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Charles Leclerc",
+          "constructor_name": "Ferrari",
+          "time": "1:27:46.548",
+          "laps": 58,
+          "fastest_lap": "1:20.260",
+          "fastest_lap_driver": "Charles Leclerc"
+        }
+      ]
+    },
+    {
+      "circuit_id": "suzuka",
+      "circuit_name": "Suzuka Circuit",
+      "locality": "Suzuka",
+      "country": "Japan",
+      "lat": 34.8431,
+      "long": 136.541,
+      "length_km": 5.807,
+      "turns": 18,
+      "laps": 53,
+      "race_distance_km": 307.471,
+      "drs_zones": 1,
+      "first_grand_prix": 1987,
+      "lap_record_time": "1:30.965",
+      "lap_record_driver": "Andrea Kimi Antonelli",
+      "lap_record_year": 2025,
+      "map_image": "/circuits/Japan_Circuit.webp",
+      "years_hosted": [
+        2005,
+        2006,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 4,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Andrea Kimi Antonelli",
+          "constructor_name": "Mercedes",
+          "time": "1:28:03.403",
+          "laps": 53,
+          "fastest_lap": "1:32.432",
+          "fastest_lap_driver": "Andrea Kimi Antonelli"
+        },
+        {
+          "year": 2025,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:22:06.983",
+          "laps": 53,
+          "fastest_lap": "1:30.965",
+          "fastest_lap_driver": "Andrea Kimi Antonelli"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:54:23.566",
+          "laps": 53,
+          "fastest_lap": "1:33.706",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:30:58.421",
+          "laps": 53,
+          "fastest_lap": "1:34.183",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "3:01:44.004",
+          "laps": 28,
+          "fastest_lap": "1:44.411",
+          "fastest_lap_driver": "Guanyu Zhou"
+        }
+      ]
+    },
+    {
+      "circuit_id": "shanghai",
+      "circuit_name": "Shanghai International Circuit",
+      "locality": "Shanghai",
+      "country": "China",
+      "lat": 31.3389,
+      "long": 121.22,
+      "length_km": 5.451,
+      "turns": 16,
+      "laps": 56,
+      "race_distance_km": 305.066,
+      "drs_zones": 2,
+      "first_grand_prix": 2004,
+      "lap_record_time": "1:32.238",
+      "lap_record_driver": "Michael Schumacher",
+      "lap_record_year": 2004,
+      "map_image": "/circuits/China_Circuit.webp",
+      "years_hosted": [
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 5,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Andrea Kimi Antonelli",
+          "constructor_name": "Mercedes",
+          "time": "1:33:15.607",
+          "laps": 56,
+          "fastest_lap": "1:35.275",
+          "fastest_lap_driver": "Andrea Kimi Antonelli"
+        },
+        {
+          "year": 2025,
+          "driver_name": "Oscar Piastri",
+          "constructor_name": "McLaren",
+          "time": "1:30:55.026",
+          "laps": 56,
+          "fastest_lap": "1:35.454",
+          "fastest_lap_driver": "Lando Norris"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:40:52.554",
+          "laps": 56,
+          "fastest_lap": "1:37.810",
+          "fastest_lap_driver": "Fernando Alonso"
+        },
+        {
+          "year": 2019,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "1:32:06.350",
+          "laps": 56,
+          "fastest_lap": "1:34.742",
+          "fastest_lap_driver": "Pierre Gasly"
+        },
+        {
+          "year": 2018,
+          "driver_name": "Daniel Ricciardo",
+          "constructor_name": "Red Bull",
+          "time": "1:35:36.380",
+          "laps": 56,
+          "fastest_lap": "1:35.785",
+          "fastest_lap_driver": "Daniel Ricciardo"
+        }
+      ]
+    },
+    {
+      "circuit_id": "miami",
+      "circuit_name": "Miami International Autodrome",
+      "locality": "Miami",
+      "country": "USA",
+      "lat": 25.9581,
+      "long": -80.2389,
+      "length_km": 5.412,
+      "turns": 19,
+      "laps": 57,
+      "race_distance_km": 308.326,
+      "drs_zones": 3,
+      "first_grand_prix": 2022,
+      "lap_record_time": "1:29.708",
+      "lap_record_driver": "Max Verstappen",
+      "lap_record_year": 2023,
+      "map_image": "/circuits/Miami_Circuit.webp",
+      "years_hosted": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 6,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Andrea Kimi Antonelli",
+          "constructor_name": "Mercedes",
+          "time": "1:33:19.273",
+          "laps": 57,
+          "fastest_lap": "1:31.869",
+          "fastest_lap_driver": "Lando Norris"
+        },
+        {
+          "year": 2025,
+          "driver_name": "Oscar Piastri",
+          "constructor_name": "McLaren",
+          "time": "1:28:51.587",
+          "laps": 57,
+          "fastest_lap": "1:29.746",
+          "fastest_lap_driver": "Lando Norris"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Lando Norris",
+          "constructor_name": "McLaren",
+          "time": "1:30:49.876",
+          "laps": 57,
+          "fastest_lap": "1:30.634",
+          "fastest_lap_driver": "Oscar Piastri"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:27:38.241",
+          "laps": 57,
+          "fastest_lap": "1:29.708",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:34:24.258",
+          "laps": 57,
+          "fastest_lap": "1:31.361",
+          "fastest_lap_driver": "Max Verstappen"
+        }
+      ]
+    },
+    {
+      "circuit_id": "villeneuve",
+      "circuit_name": "Circuit Gilles Villeneuve",
+      "locality": "Montreal",
+      "country": "Canada",
+      "lat": 45.5,
+      "long": -73.5228,
+      "length_km": 4.361,
+      "turns": 14,
+      "laps": 70,
+      "race_distance_km": 305.27,
+      "drs_zones": 3,
+      "first_grand_prix": 1978,
+      "lap_record_time": "1:13.078",
+      "lap_record_driver": "Valtteri Bottas",
+      "lap_record_year": 2019,
+      "map_image": "/circuits/Canada_Circuit.webp",
+      "years_hosted": [
+        2005,
+        2006,
+        2007,
+        2008,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 7,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Andrea Kimi Antonelli",
+          "constructor_name": "Mercedes",
+          "time": "1:28:15.758",
+          "laps": 68,
+          "fastest_lap": "1:14.210",
+          "fastest_lap_driver": "Andrea Kimi Antonelli"
+        },
+        {
+          "year": 2025,
+          "driver_name": "George Russell",
+          "constructor_name": "Mercedes",
+          "time": "1:31:52.688",
+          "laps": 70,
+          "fastest_lap": "1:14.119",
+          "fastest_lap_driver": "George Russell"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:45:47.927",
+          "laps": 70,
+          "fastest_lap": "1:14.856",
+          "fastest_lap_driver": "Lewis Hamilton"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:33:58.348",
+          "laps": 70,
+          "fastest_lap": "1:14.481",
+          "fastest_lap_driver": "Sergio Pérez"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:36:21.757",
+          "laps": 70,
+          "fastest_lap": "1:15.749",
+          "fastest_lap_driver": "Carlos Sainz"
+        }
+      ]
+    },
+    {
+      "circuit_id": "monaco",
+      "circuit_name": "Circuit de Monaco",
+      "locality": "Monte Carlo",
+      "country": "Monaco",
+      "lat": 43.7347,
+      "long": 7.4205,
+      "length_km": 3.337,
+      "turns": 19,
+      "laps": 78,
+      "race_distance_km": 260.286,
+      "drs_zones": 1,
+      "first_grand_prix": 1950,
+      "lap_record_time": "1:12.909",
+      "lap_record_driver": "Lewis Hamilton",
+      "lap_record_year": 2021,
+      "map_image": "/circuits/Monaco_Circuit.webp",
+      "years_hosted": [
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 8,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Andrea Kimi Antonelli",
+          "constructor_name": "Mercedes",
+          "time": "2:23:31.243",
+          "laps": 78,
+          "fastest_lap": "1:13.481",
+          "fastest_lap_driver": "Andrea Kimi Antonelli"
+        },
+        {
+          "year": 2025,
+          "driver_name": "Lando Norris",
+          "constructor_name": "McLaren",
+          "time": "1:40:33.843",
+          "laps": 78,
+          "fastest_lap": "1:13.221",
+          "fastest_lap_driver": "Lando Norris"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Charles Leclerc",
+          "constructor_name": "Ferrari",
+          "time": "2:23:15.554",
+          "laps": 78,
+          "fastest_lap": "1:14.165",
+          "fastest_lap_driver": "Lewis Hamilton"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:48:51.980",
+          "laps": 78,
+          "fastest_lap": "1:15.650",
+          "fastest_lap_driver": "Lewis Hamilton"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Sergio Pérez",
+          "constructor_name": "Red Bull",
+          "time": "1:56:30.265",
+          "laps": 64,
+          "fastest_lap": "1:14.693",
+          "fastest_lap_driver": "Lando Norris"
+        }
+      ]
+    },
+    {
+      "circuit_id": "portimao",
+      "circuit_name": "Autódromo Internacional do Algarve",
+      "locality": "Portimão",
+      "country": "Portugal",
+      "lat": 37.227,
+      "long": -8.6267,
+      "length_km": 4.653,
+      "turns": 15,
+      "laps": 66,
+      "race_distance_km": 306.826,
+      "drs_zones": 2,
+      "first_grand_prix": 2020,
+      "lap_record_time": "1:18.750",
+      "lap_record_driver": "Lewis Hamilton",
+      "lap_record_year": 2020,
+      "map_image": "/circuits/Portugal_Circuit.webp",
+      "years_hosted": [
+        2020,
+        2021,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 9,
+      "past_winners": [
+        {
+          "year": 2021,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "1:34:31.421",
+          "laps": 66,
+          "fastest_lap": "1:19.865",
+          "fastest_lap_driver": "Valtteri Bottas"
+        },
+        {
+          "year": 2020,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "1:29:56.828",
+          "laps": 66,
+          "fastest_lap": "1:18.750",
+          "fastest_lap_driver": "Lewis Hamilton"
+        }
+      ]
+    },
+    {
+      "circuit_id": "red_bull_ring",
+      "circuit_name": "Red Bull Ring",
+      "locality": "Spielberg",
+      "country": "Austria",
+      "lat": 47.2197,
+      "long": 14.7647,
+      "length_km": 4.318,
+      "turns": 10,
+      "laps": 71,
+      "race_distance_km": 306.452,
+      "drs_zones": 3,
+      "first_grand_prix": 1970,
+      "lap_record_time": "1:05.619",
+      "lap_record_driver": "Carlos Sainz",
+      "lap_record_year": 2020,
+      "map_image": "/circuits/Austria_Circuit.webp",
+      "years_hosted": [
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 10,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "George Russell",
+          "constructor_name": "Mercedes",
+          "time": "1:26:37.979",
+          "laps": 71,
+          "fastest_lap": "1:10.374",
+          "fastest_lap_driver": "Andrea Kimi Antonelli"
+        },
+        {
+          "year": 2025,
+          "driver_name": "Lando Norris",
+          "constructor_name": "McLaren",
+          "time": "1:23:47.693",
+          "laps": 70,
+          "fastest_lap": "1:07.924",
+          "fastest_lap_driver": "Oscar Piastri"
+        },
+        {
+          "year": 2024,
+          "driver_name": "George Russell",
+          "constructor_name": "Mercedes",
+          "time": "1:24:22.798",
+          "laps": 71,
+          "fastest_lap": "1:07.694",
+          "fastest_lap_driver": "Fernando Alonso"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:25:33.607",
+          "laps": 71,
+          "fastest_lap": "1:07.012",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Charles Leclerc",
+          "constructor_name": "Ferrari",
+          "time": "1:24:24.312",
+          "laps": 71,
+          "fastest_lap": "1:07.275",
+          "fastest_lap_driver": "Max Verstappen"
+        }
+      ]
+    },
+    {
+      "circuit_id": "silverstone",
+      "circuit_name": "Silverstone Circuit",
+      "locality": "Silverstone",
+      "country": "UK",
+      "lat": 52.0786,
+      "long": -1.0169,
+      "length_km": 5.891,
+      "turns": 18,
+      "laps": 52,
+      "race_distance_km": 306.198,
+      "drs_zones": 2,
+      "first_grand_prix": 1950,
+      "lap_record_time": "1:27.097",
+      "lap_record_driver": "Max Verstappen",
+      "lap_record_year": 2020,
+      "map_image": "/circuits/Great_Britain_Circuit.webp",
+      "years_hosted": [
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 11,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Charles Leclerc",
+          "constructor_name": "Ferrari",
+          "time": "1:27:11.335",
+          "laps": 52,
+          "fastest_lap": "1:31.777",
+          "fastest_lap_driver": "Andrea Kimi Antonelli"
+        },
+        {
+          "year": 2025,
+          "driver_name": "Lando Norris",
+          "constructor_name": "McLaren",
+          "time": "1:37:15.735",
+          "laps": 52,
+          "fastest_lap": "1:29.337",
+          "fastest_lap_driver": "Oscar Piastri"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "1:22:27.059",
+          "laps": 52,
+          "fastest_lap": "1:28.293",
+          "fastest_lap_driver": "Carlos Sainz"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:25:16.938",
+          "laps": 52,
+          "fastest_lap": "1:30.275",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Carlos Sainz",
+          "constructor_name": "Ferrari",
+          "time": "2:17:50.311",
+          "laps": 52,
+          "fastest_lap": "1:30.510",
+          "fastest_lap_driver": "Lewis Hamilton"
+        }
+      ]
+    },
+    {
+      "circuit_id": "spa",
+      "circuit_name": "Circuit de Spa-Francorchamps",
+      "locality": "Spa",
+      "country": "Belgium",
+      "lat": 50.4372,
+      "long": 5.9714,
+      "length_km": 7.004,
+      "turns": 19,
+      "laps": 44,
+      "race_distance_km": 308.052,
+      "drs_zones": 2,
+      "first_grand_prix": 1950,
+      "lap_record_time": "1:44.701",
+      "lap_record_driver": "Sergio Pérez",
+      "lap_record_year": 2024,
+      "map_image": "/circuits/Belgium_Circuit.webp",
+      "years_hosted": [
+        2005,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 12,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Andrea Kimi Antonelli",
+          "constructor_name": "Mercedes",
+          "time": "1:24:42.479",
+          "laps": 44,
+          "fastest_lap": "1:48.890",
+          "fastest_lap_driver": "Lando Norris"
+        },
+        {
+          "year": 2025,
+          "driver_name": "Oscar Piastri",
+          "constructor_name": "McLaren",
+          "time": "1:25:22.601",
+          "laps": 44,
+          "fastest_lap": "1:44.861",
+          "fastest_lap_driver": "Andrea Kimi Antonelli"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "1:19:57.566",
+          "laps": 44,
+          "fastest_lap": "1:44.701",
+          "fastest_lap_driver": "Sergio Pérez"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:22:30.450",
+          "laps": 44,
+          "fastest_lap": "1:47.305",
+          "fastest_lap_driver": "Lewis Hamilton"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:25:52.894",
+          "laps": 44,
+          "fastest_lap": "1:49.354",
+          "fastest_lap_driver": "Max Verstappen"
+        }
+      ]
+    },
+    {
+      "circuit_id": "hungaroring",
+      "circuit_name": "Hungaroring",
+      "locality": "Budapest",
+      "country": "Hungary",
+      "lat": 47.5789,
+      "long": 19.2486,
+      "length_km": 4.381,
+      "turns": 14,
+      "laps": 70,
+      "race_distance_km": 306.63,
+      "drs_zones": 2,
+      "first_grand_prix": 1986,
+      "lap_record_time": "1:16.627",
+      "lap_record_driver": "Lewis Hamilton",
+      "lap_record_year": 2020,
+      "map_image": "/circuits/Hungary_Circuit.webp",
+      "years_hosted": [
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 13,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Lando Norris",
+          "constructor_name": "McLaren",
+          "time": "1:39:56.180",
+          "laps": 70,
+          "fastest_lap": "1:22.000",
+          "fastest_lap_driver": "Charles Leclerc"
+        },
+        {
+          "year": 2025,
+          "driver_name": "Lando Norris",
+          "constructor_name": "McLaren",
+          "time": "1:35:21.231",
+          "laps": 70,
+          "fastest_lap": "1:19.409",
+          "fastest_lap_driver": "George Russell"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Oscar Piastri",
+          "constructor_name": "McLaren",
+          "time": "1:38:01.989",
+          "laps": 70,
+          "fastest_lap": "1:20.305",
+          "fastest_lap_driver": "George Russell"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:38:08.634",
+          "laps": 70,
+          "fastest_lap": "1:20.504",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:39:35.912",
+          "laps": 70,
+          "fastest_lap": "1:21.386",
+          "fastest_lap_driver": "Lewis Hamilton"
+        }
+      ]
+    },
+    {
+      "circuit_id": "monza",
+      "circuit_name": "Autodromo Nazionale di Monza",
+      "locality": "Monza",
+      "country": "Italy",
+      "lat": 45.6156,
+      "long": 9.2811,
+      "length_km": 5.793,
+      "turns": 11,
+      "laps": 53,
+      "race_distance_km": 306.72,
+      "drs_zones": 2,
+      "first_grand_prix": 1950,
+      "lap_record_time": "1:20.901",
+      "lap_record_driver": "Lando Norris",
+      "lap_record_year": 2025,
+      "map_image": "/circuits/Italy_Circuit.webp",
+      "years_hosted": [
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 14,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Andrea Kimi Antonelli",
+          "constructor_name": "Mercedes",
+          "time": "1:51:15.281",
+          "laps": 53,
+          "fastest_lap": "1:23.504",
+          "fastest_lap_driver": "Andrea Kimi Antonelli"
+        },
+        {
+          "year": 2025,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:13:24.325",
+          "laps": 53,
+          "fastest_lap": "1:20.901",
+          "fastest_lap_driver": "Lando Norris"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Charles Leclerc",
+          "constructor_name": "Ferrari",
+          "time": "1:14:40.727",
+          "laps": 53,
+          "fastest_lap": "1:21.432",
+          "fastest_lap_driver": "Lando Norris"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:13:41.143",
+          "laps": 51,
+          "fastest_lap": "1:25.072",
+          "fastest_lap_driver": "Oscar Piastri"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:20:27.511",
+          "laps": 53,
+          "fastest_lap": "1:24.030",
+          "fastest_lap_driver": "Sergio Pérez"
+        }
+      ]
+    },
+    {
+      "circuit_id": "madring",
+      "circuit_name": "Madring Street Circuit",
+      "locality": "Madrid",
+      "country": "Spain",
+      "lat": 40.464,
+      "long": -3.617,
+      "length_km": 5.474,
+      "turns": 22,
+      "laps": 57,
+      "race_distance_km": 312.018,
+      "drs_zones": 2,
+      "first_grand_prix": 2026,
+      "lap_record_time": "1:35.587",
+      "lap_record_driver": "George Russell",
+      "lap_record_year": 2026,
+      "map_image": "/circuits/Madring_Circuit.webp",
+      "years_hosted": [
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 15,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Andrea Kimi Antonelli",
+          "constructor_name": "Mercedes",
+          "time": "1:34:23.754",
+          "laps": 57,
+          "fastest_lap": "1:35.587",
+          "fastest_lap_driver": "George Russell"
+        }
+      ]
+    },
+    {
+      "circuit_id": "baku",
+      "circuit_name": "Baku City Circuit",
+      "locality": "Baku",
+      "country": "Azerbaijan",
+      "lat": 40.3725,
+      "long": 49.8533,
+      "length_km": 6.003,
+      "turns": 20,
+      "laps": 51,
+      "race_distance_km": 306.049,
+      "drs_zones": 2,
+      "first_grand_prix": 2016,
+      "lap_record_time": "1:43.009",
+      "lap_record_driver": "Charles Leclerc",
+      "lap_record_year": 2019,
+      "map_image": "/circuits/Baku_Circuit.webp",
+      "years_hosted": [
+        2016,
+        2017,
+        2018,
+        2019,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 16,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "George Russell",
+          "constructor_name": "Mercedes",
+          "time": "1:38:02.143",
+          "laps": 51,
+          "fastest_lap": "1:44.916",
+          "fastest_lap_driver": "George Russell"
+        },
+        {
+          "year": 2025,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:33:26.408",
+          "laps": 51,
+          "fastest_lap": "1:43.388",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Oscar Piastri",
+          "constructor_name": "McLaren",
+          "time": "1:32:58.007",
+          "laps": 51,
+          "fastest_lap": "1:45.255",
+          "fastest_lap_driver": "Lando Norris"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Sergio Pérez",
+          "constructor_name": "Red Bull",
+          "time": "1:32:42.436",
+          "laps": 51,
+          "fastest_lap": "1:43.370",
+          "fastest_lap_driver": "George Russell"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:34:05.941",
+          "laps": 51,
+          "fastest_lap": "1:46.046",
+          "fastest_lap_driver": "Sergio Pérez"
+        }
+      ]
+    },
+    {
+      "circuit_id": "istanbul",
+      "circuit_name": "Intercity Istanbul Park",
+      "locality": "Istanbul",
+      "country": "Turkey",
+      "lat": 40.9517,
+      "long": 29.405,
+      "length_km": 5.338,
+      "turns": 14,
+      "laps": 58,
+      "race_distance_km": 309.396,
+      "drs_zones": 2,
+      "first_grand_prix": 2005,
+      "lap_record_time": "1:24.770",
+      "lap_record_driver": "Juan Pablo Montoya",
+      "lap_record_year": 2005,
+      "map_image": "/circuits/Turkey_Circuit.webp",
+      "years_hosted": [
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2020,
+        2021,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 17,
+      "past_winners": [
+        {
+          "year": 2021,
+          "driver_name": "Valtteri Bottas",
+          "constructor_name": "Mercedes",
+          "time": "1:31:04.103",
+          "laps": 58,
+          "fastest_lap": "1:30.432",
+          "fastest_lap_driver": "Valtteri Bottas"
+        },
+        {
+          "year": 2020,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "1:42:19.313",
+          "laps": 58,
+          "fastest_lap": "1:36.806",
+          "fastest_lap_driver": "Lando Norris"
+        },
+        {
+          "year": 2011,
+          "driver_name": "Sebastian Vettel",
+          "constructor_name": "Red Bull",
+          "time": "1:30:17.558",
+          "laps": 58,
+          "fastest_lap": null,
+          "fastest_lap_driver": null
+        },
+        {
+          "year": 2010,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "McLaren",
+          "time": "1:28:47.620",
+          "laps": 58,
+          "fastest_lap": null,
+          "fastest_lap_driver": null
+        },
+        {
+          "year": 2009,
+          "driver_name": "Jenson Button",
+          "constructor_name": "Brawn",
+          "time": "1:26:24.848",
+          "laps": 58,
+          "fastest_lap": null,
+          "fastest_lap_driver": null
+        }
+      ]
+    },
+    {
+      "circuit_id": "marina_bay",
+      "circuit_name": "Marina Bay Street Circuit",
+      "locality": "Marina Bay",
+      "country": "Singapore",
+      "lat": 1.2914,
+      "long": 103.864,
+      "length_km": 4.94,
+      "turns": 19,
+      "laps": 62,
+      "race_distance_km": 306.143,
+      "drs_zones": 4,
+      "first_grand_prix": 2008,
+      "lap_record_time": "1:33.808",
+      "lap_record_driver": "Lewis Hamilton",
+      "lap_record_year": 2025,
+      "map_image": "/circuits/Singapore_Circuit.webp",
+      "years_hosted": [
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 18,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:42:00.785",
+          "laps": 62,
+          "fastest_lap": "1:35.202",
+          "fastest_lap_driver": "Charles Leclerc"
+        },
+        {
+          "year": 2025,
+          "driver_name": "George Russell",
+          "constructor_name": "Mercedes",
+          "time": "1:40:22.367",
+          "laps": 62,
+          "fastest_lap": "1:33.808",
+          "fastest_lap_driver": "Lewis Hamilton"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Lando Norris",
+          "constructor_name": "McLaren",
+          "time": "1:40:52.571",
+          "laps": 62,
+          "fastest_lap": "1:34.486",
+          "fastest_lap_driver": "Daniel Ricciardo"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Carlos Sainz",
+          "constructor_name": "Ferrari",
+          "time": "1:46:37.418",
+          "laps": 62,
+          "fastest_lap": "1:35.867",
+          "fastest_lap_driver": "Lewis Hamilton"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Sergio Pérez",
+          "constructor_name": "Red Bull",
+          "time": "2:02:20.238",
+          "laps": 59,
+          "fastest_lap": "1:46.458",
+          "fastest_lap_driver": "George Russell"
+        }
+      ]
+    },
+    {
+      "circuit_id": "americas",
+      "circuit_name": "Circuit of the Americas",
+      "locality": "Austin",
+      "country": "USA",
+      "lat": 30.1328,
+      "long": -97.6411,
+      "length_km": 5.513,
+      "turns": 20,
+      "laps": 56,
+      "race_distance_km": 308.405,
+      "drs_zones": 2,
+      "first_grand_prix": 2012,
+      "lap_record_time": "1:36.169",
+      "lap_record_driver": "Charles Leclerc",
+      "lap_record_year": 2019,
+      "map_image": "/circuits/USA_Circuit.webp",
+      "years_hosted": [
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 19,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Andrea Kimi Antonelli",
+          "constructor_name": "Mercedes",
+          "time": "1:35:16.650",
+          "laps": 56,
+          "fastest_lap": "1:37.976",
+          "fastest_lap_driver": "Charles Leclerc"
+        },
+        {
+          "year": 2025,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:34:00.161",
+          "laps": 56,
+          "fastest_lap": "1:37.577",
+          "fastest_lap_driver": "Andrea Kimi Antonelli"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Charles Leclerc",
+          "constructor_name": "Ferrari",
+          "time": "1:35:09.639",
+          "laps": 56,
+          "fastest_lap": "1:37.330",
+          "fastest_lap_driver": "Esteban Ocon"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:35:21.362",
+          "laps": 56,
+          "fastest_lap": "1:38.139",
+          "fastest_lap_driver": "Yuki Tsunoda"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:42:11.687",
+          "laps": 56,
+          "fastest_lap": "1:38.788",
+          "fastest_lap_driver": "George Russell"
+        }
+      ]
+    },
+    {
+      "circuit_id": "rodriguez",
+      "circuit_name": "Autódromo Hermanos Rodríguez",
+      "locality": "Mexico City",
+      "country": "Mexico",
+      "lat": 19.4042,
+      "long": -99.0907,
+      "length_km": 4.304,
+      "turns": 17,
+      "laps": 71,
+      "race_distance_km": 305.354,
+      "drs_zones": 3,
+      "first_grand_prix": 1963,
+      "lap_record_time": "1:17.774",
+      "lap_record_driver": "Valtteri Bottas",
+      "lap_record_year": 2021,
+      "map_image": "/circuits/Mexico_Circuit.webp",
+      "years_hosted": [
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 20,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "2:20:28.772",
+          "laps": 71,
+          "fastest_lap": "1:19.268",
+          "fastest_lap_driver": "Lewis Hamilton"
+        },
+        {
+          "year": 2025,
+          "driver_name": "Lando Norris",
+          "constructor_name": "McLaren",
+          "time": "1:37:58.574",
+          "laps": 71,
+          "fastest_lap": "1:20.052",
+          "fastest_lap_driver": "George Russell"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Carlos Sainz",
+          "constructor_name": "Ferrari",
+          "time": "1:40:55.800",
+          "laps": 71,
+          "fastest_lap": "1:18.336",
+          "fastest_lap_driver": "Charles Leclerc"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "2:02:30.814",
+          "laps": 71,
+          "fastest_lap": "1:21.334",
+          "fastest_lap_driver": "Lewis Hamilton"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:38:36.729",
+          "laps": 71,
+          "fastest_lap": "1:20.153",
+          "fastest_lap_driver": "George Russell"
+        }
+      ]
+    },
+    {
+      "circuit_id": "interlagos",
+      "circuit_name": "Autódromo José Carlos Pace",
+      "locality": "São Paulo",
+      "country": "Brazil",
+      "lat": -23.7036,
+      "long": -46.6997,
+      "length_km": 4.309,
+      "turns": 15,
+      "laps": 71,
+      "race_distance_km": 305.879,
+      "drs_zones": 2,
+      "first_grand_prix": 1973,
+      "lap_record_time": "1:10.540",
+      "lap_record_driver": "Valtteri Bottas",
+      "lap_record_year": 2018,
+      "map_image": "/circuits/Brazil_Circuit.webp",
+      "years_hosted": [
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 21,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Lando Norris",
+          "constructor_name": "McLaren",
+          "time": "1:35:23.504",
+          "laps": 71,
+          "fastest_lap": "1:12.689",
+          "fastest_lap_driver": "Andrea Kimi Antonelli"
+        },
+        {
+          "year": 2025,
+          "driver_name": "Lando Norris",
+          "constructor_name": "McLaren",
+          "time": "1:32:01.596",
+          "laps": 71,
+          "fastest_lap": "1:12.400",
+          "fastest_lap_driver": "Alexander Albon"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "2:06:54.430",
+          "laps": 69,
+          "fastest_lap": "1:20.472",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:56:48.894",
+          "laps": 71,
+          "fastest_lap": "1:12.486",
+          "fastest_lap_driver": "Lando Norris"
+        },
+        {
+          "year": 2022,
+          "driver_name": "George Russell",
+          "constructor_name": "Mercedes",
+          "time": "1:38:34.044",
+          "laps": 71,
+          "fastest_lap": "1:13.785",
+          "fastest_lap_driver": "George Russell"
+        }
+      ]
+    },
+    {
+      "circuit_id": "vegas",
+      "circuit_name": "Las Vegas Strip Street Circuit",
+      "locality": "Las Vegas",
+      "country": "USA",
+      "lat": 36.1147,
+      "long": -115.173,
+      "length_km": 6.201,
+      "turns": 17,
+      "laps": 50,
+      "race_distance_km": 309.958,
+      "drs_zones": 2,
+      "first_grand_prix": 2023,
+      "lap_record_time": "1:33.365",
+      "lap_record_driver": "Max Verstappen",
+      "lap_record_year": 2025,
+      "map_image": "/circuits/Las_Vegas_Circuit.webp",
+      "years_hosted": [
+        2023,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 22,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:27:39.624",
+          "laps": 50,
+          "fastest_lap": "1:35.591",
+          "fastest_lap_driver": "Liam Lawson"
+        },
+        {
+          "year": 2025,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:21:08.429",
+          "laps": 50,
+          "fastest_lap": "1:33.365",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2024,
+          "driver_name": "George Russell",
+          "constructor_name": "Mercedes",
+          "time": "1:22:05.969",
+          "laps": 50,
+          "fastest_lap": "1:34.876",
+          "fastest_lap_driver": "Lando Norris"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:29:08.289",
+          "laps": 50,
+          "fastest_lap": "1:35.490",
+          "fastest_lap_driver": "Oscar Piastri"
+        }
+      ]
+    },
+    {
+      "circuit_id": "losail",
+      "circuit_name": "Lusail International Circuit",
+      "locality": "Lusail",
+      "country": "Qatar",
+      "lat": 25.49,
+      "long": 51.4542,
+      "length_km": 5.419,
+      "turns": 16,
+      "laps": 57,
+      "race_distance_km": 308.611,
+      "drs_zones": 1,
+      "first_grand_prix": 2021,
+      "lap_record_time": "1:22.384",
+      "lap_record_driver": "Lando Norris",
+      "lap_record_year": 2024,
+      "map_image": "/circuits/Qatar_Circuit.webp",
+      "years_hosted": [
+        2021,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 23,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Andrea Kimi Antonelli",
+          "constructor_name": "Mercedes",
+          "time": "1:23:58.209",
+          "laps": 57,
+          "fastest_lap": "1:25.407",
+          "fastest_lap_driver": "Andrea Kimi Antonelli"
+        },
+        {
+          "year": 2025,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:24:38.241",
+          "laps": 57,
+          "fastest_lap": "1:22.996",
+          "fastest_lap_driver": "Oscar Piastri"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:31:05.323",
+          "laps": 57,
+          "fastest_lap": "1:22.384",
+          "fastest_lap_driver": "Lando Norris"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:27:39.168",
+          "laps": 57,
+          "fastest_lap": "1:24.319",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2021,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "1:24:28.471",
+          "laps": 57,
+          "fastest_lap": "1:23.196",
+          "fastest_lap_driver": "Max Verstappen"
+        }
+      ]
+    },
+    {
+      "circuit_id": "yas_marina",
+      "circuit_name": "Yas Marina Circuit",
+      "locality": "Abu Dhabi",
+      "country": "UAE",
+      "lat": 24.4672,
+      "long": 54.6031,
+      "length_km": 5.281,
+      "turns": 16,
+      "laps": 58,
+      "race_distance_km": 306.183,
+      "drs_zones": 2,
+      "first_grand_prix": 2009,
+      "lap_record_time": "1:25.637",
+      "lap_record_driver": "Kevin Magnussen",
+      "lap_record_year": 2024,
+      "map_image": "/circuits/Abu_Dhabi_Circuit.webp",
+      "years_hosted": [
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "is_current_season": true,
+      "round_current": 24,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:27:36.635",
+          "laps": 58,
+          "fastest_lap": "1:27.335",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2025,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:26:07.469",
+          "laps": 58,
+          "fastest_lap": "1:26.725",
+          "fastest_lap_driver": "Charles Leclerc"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Lando Norris",
+          "constructor_name": "McLaren",
+          "time": "1:26:33.291",
+          "laps": 58,
+          "fastest_lap": "1:25.637",
+          "fastest_lap_driver": "Kevin Magnussen"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:27:02.624",
+          "laps": 58,
+          "fastest_lap": "1:26.993",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:27:45.914",
+          "laps": 58,
+          "fastest_lap": "1:28.391",
+          "fastest_lap_driver": "Lando Norris"
+        }
+      ]
+    },
+    {
+      "circuit_id": "catalunya",
+      "circuit_name": "Circuit de Barcelona-Catalunya",
+      "locality": "Montmeló",
+      "country": "Spain",
+      "lat": 41.57,
+      "long": 2.26111,
+      "length_km": 4.657,
+      "turns": 14,
+      "laps": 66,
+      "race_distance_km": 307.236,
+      "drs_zones": 2,
+      "first_grand_prix": 1991,
+      "lap_record_time": "1:16.330",
+      "lap_record_driver": "Max Verstappen",
+      "lap_record_year": 2023,
+      "map_image": "/circuits/Spain_Circuit.webp",
+      "years_hosted": [
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "is_current_season": false,
+      "round_current": null,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Ferrari",
+          "time": "1:32:28.105",
+          "laps": 66,
+          "fastest_lap": "1:20.122",
+          "fastest_lap_driver": "Lewis Hamilton"
+        },
+        {
+          "year": 2025,
+          "driver_name": "Oscar Piastri",
+          "constructor_name": "McLaren",
+          "time": "1:32:57.375",
+          "laps": 66,
+          "fastest_lap": "1:15.743",
+          "fastest_lap_driver": "Oscar Piastri"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:28:20.227",
+          "laps": 66,
+          "fastest_lap": "1:17.115",
+          "fastest_lap_driver": "Lando Norris"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:27:57.940",
+          "laps": 66,
+          "fastest_lap": "1:16.330",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:37:20.475",
+          "laps": 66,
+          "fastest_lap": "1:24.108",
+          "fastest_lap_driver": "Sergio Pérez"
+        }
+      ]
+    },
+    {
+      "circuit_id": "zandvoort",
+      "circuit_name": "Circuit Zandvoort",
+      "locality": "Zandvoort",
+      "country": "Netherlands",
+      "lat": 52.3888,
+      "long": 4.54092,
+      "length_km": 4.259,
+      "turns": 14,
+      "laps": 72,
+      "race_distance_km": 306.587,
+      "drs_zones": 2,
+      "first_grand_prix": 1952,
+      "lap_record_time": "1:11.097",
+      "lap_record_driver": "Lewis Hamilton",
+      "lap_record_year": 2021,
+      "map_image": "/circuits/Netherlands_Circuit.webp",
+      "years_hosted": [
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "is_current_season": false,
+      "round_current": null,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Lando Norris",
+          "constructor_name": "McLaren",
+          "time": "2:04:44.859",
+          "laps": 72,
+          "fastest_lap": "1:14.230",
+          "fastest_lap_driver": "Charles Leclerc"
+        },
+        {
+          "year": 2025,
+          "driver_name": "Oscar Piastri",
+          "constructor_name": "McLaren",
+          "time": "1:38:29.849",
+          "laps": 72,
+          "fastest_lap": "1:12.271",
+          "fastest_lap_driver": "Oscar Piastri"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Lando Norris",
+          "constructor_name": "McLaren",
+          "time": "1:30:45.519",
+          "laps": 72,
+          "fastest_lap": "1:13.817",
+          "fastest_lap_driver": "Lando Norris"
+        },
+        {
+          "year": 2023,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "2:24:04.411",
+          "laps": 72,
+          "fastest_lap": "1:13.837",
+          "fastest_lap_driver": "Fernando Alonso"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:36:42.773",
+          "laps": 72,
+          "fastest_lap": "1:13.652",
+          "fastest_lap_driver": "Max Verstappen"
+        }
+      ]
+    },
+    {
+      "circuit_id": "imola",
+      "circuit_name": "Autodromo Enzo e Dino Ferrari",
+      "locality": "Imola",
+      "country": "Italy",
+      "lat": 44.3439,
+      "long": 11.7167,
+      "length_km": 4.909,
+      "turns": 19,
+      "laps": 63,
+      "race_distance_km": 309.049,
+      "drs_zones": 1,
+      "first_grand_prix": 1980,
+      "lap_record_time": "1:15.484",
+      "lap_record_driver": "Lewis Hamilton",
+      "lap_record_year": 2020,
+      "map_image": "/circuits/Emilia_Romagna_Circuit.webp",
+      "years_hosted": [
+        2005,
+        2006,
+        2020,
+        2021,
+        2022,
+        2024,
+        2025
+      ],
+      "is_current_season": false,
+      "round_current": null,
+      "past_winners": [
+        {
+          "year": 2025,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:31:33.199",
+          "laps": 63,
+          "fastest_lap": "1:17.988",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2024,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:25:25.252",
+          "laps": 63,
+          "fastest_lap": "1:18.589",
+          "fastest_lap_driver": "George Russell"
+        },
+        {
+          "year": 2022,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:32:07.986",
+          "laps": 63,
+          "fastest_lap": "1:18.446",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2021,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "2:02:34.598",
+          "laps": 63,
+          "fastest_lap": "1:16.702",
+          "fastest_lap_driver": "Lewis Hamilton"
+        },
+        {
+          "year": 2020,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "1:28:32.430",
+          "laps": 63,
+          "fastest_lap": "1:15.484",
+          "fastest_lap_driver": "Lewis Hamilton"
+        }
+      ]
+    },
+    {
+      "circuit_id": "sepang",
+      "circuit_name": "Sepang International Circuit",
+      "locality": "Kuala Lumpur",
+      "country": "Malaysia",
+      "lat": 2.76083,
+      "long": 101.738,
+      "length_km": 5.543,
+      "turns": 15,
+      "laps": 56,
+      "race_distance_km": 310.408,
+      "drs_zones": 2,
+      "first_grand_prix": 1999,
+      "lap_record_time": "1:34.080",
+      "lap_record_driver": "Sebastian Vettel",
+      "lap_record_year": 2017,
+      "map_image": "/circuits/Malaysia_Circuit.webp",
+      "years_hosted": [
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2026
+      ],
+      "is_current_season": false,
+      "round_current": null,
+      "past_winners": [
+        {
+          "year": 2026,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:47:14.808",
+          "laps": 55,
+          "fastest_lap": "1:38.220",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2017,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:30:01.290",
+          "laps": 56,
+          "fastest_lap": "1:34.080",
+          "fastest_lap_driver": "Sebastian Vettel"
+        },
+        {
+          "year": 2016,
+          "driver_name": "Daniel Ricciardo",
+          "constructor_name": "Red Bull",
+          "time": "1:37:12.776",
+          "laps": 56,
+          "fastest_lap": null,
+          "fastest_lap_driver": null
+        },
+        {
+          "year": 2015,
+          "driver_name": "Sebastian Vettel",
+          "constructor_name": "Ferrari",
+          "time": "1:41:05.793",
+          "laps": 56,
+          "fastest_lap": null,
+          "fastest_lap_driver": null
+        },
+        {
+          "year": 2014,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "1:40:25.974",
+          "laps": 56,
+          "fastest_lap": null,
+          "fastest_lap_driver": null
+        }
+      ]
+    },
+    {
+      "circuit_id": "ricard",
+      "circuit_name": "Circuit Paul Ricard",
+      "locality": "Le Castellet",
+      "country": "France",
+      "lat": 43.2506,
+      "long": 5.79167,
+      "length_km": 5.842,
+      "turns": 15,
+      "laps": 53,
+      "race_distance_km": 309.69,
+      "drs_zones": 2,
+      "first_grand_prix": 1971,
+      "lap_record_time": "1:32.740",
+      "lap_record_driver": "Sebastian Vettel",
+      "lap_record_year": 2019,
+      "map_image": "/circuits/France_Circuit.webp",
+      "years_hosted": [
+        2018,
+        2019,
+        2021,
+        2022
+      ],
+      "is_current_season": false,
+      "round_current": null,
+      "past_winners": [
+        {
+          "year": 2022,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:30:02.112",
+          "laps": 53,
+          "fastest_lap": "1:35.781",
+          "fastest_lap_driver": "Carlos Sainz"
+        },
+        {
+          "year": 2021,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:27:25.770",
+          "laps": 53,
+          "fastest_lap": "1:36.404",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2019,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "1:24:31.198",
+          "laps": 53,
+          "fastest_lap": "1:32.740",
+          "fastest_lap_driver": "Sebastian Vettel"
+        },
+        {
+          "year": 2018,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "1:30:11.385",
+          "laps": 53,
+          "fastest_lap": "1:34.225",
+          "fastest_lap_driver": "Valtteri Bottas"
+        },
+        {
+          "year": 1990,
+          "driver_name": "Alain Prost",
+          "constructor_name": "Ferrari",
+          "time": "1:33:29.606",
+          "laps": 80,
+          "fastest_lap": null,
+          "fastest_lap_driver": null
+        }
+      ]
+    },
+    {
+      "circuit_id": "sochi",
+      "circuit_name": "Sochi Autodrom",
+      "locality": "Sochi",
+      "country": "Russia",
+      "lat": 43.4057,
+      "long": 39.9578,
+      "length_km": 5.848,
+      "turns": 18,
+      "laps": 53,
+      "race_distance_km": 309.745,
+      "drs_zones": 2,
+      "first_grand_prix": 2014,
+      "lap_record_time": "1:35.761",
+      "lap_record_driver": "Lewis Hamilton",
+      "lap_record_year": 2019,
+      "map_image": "/circuits/Russia_Circuit.webp",
+      "years_hosted": [
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021
+      ],
+      "is_current_season": false,
+      "round_current": null,
+      "past_winners": [
+        {
+          "year": 2021,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "1:30:41.001",
+          "laps": 53,
+          "fastest_lap": "1:37.423",
+          "fastest_lap_driver": "Lando Norris"
+        },
+        {
+          "year": 2020,
+          "driver_name": "Valtteri Bottas",
+          "constructor_name": "Mercedes",
+          "time": "1:34:00.364",
+          "laps": 53,
+          "fastest_lap": "1:37.030",
+          "fastest_lap_driver": "Valtteri Bottas"
+        },
+        {
+          "year": 2019,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "1:33:38.992",
+          "laps": 53,
+          "fastest_lap": "1:35.761",
+          "fastest_lap_driver": "Lewis Hamilton"
+        },
+        {
+          "year": 2018,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "1:27:25.181",
+          "laps": 53,
+          "fastest_lap": "1:35.861",
+          "fastest_lap_driver": "Valtteri Bottas"
+        },
+        {
+          "year": 2017,
+          "driver_name": "Valtteri Bottas",
+          "constructor_name": "Mercedes",
+          "time": "1:28:08.743",
+          "laps": 52,
+          "fastest_lap": "1:36.844",
+          "fastest_lap_driver": "Kimi Räikkönen"
+        }
+      ]
+    },
+    {
+      "circuit_id": "hockenheimring",
+      "circuit_name": "Hockenheimring",
+      "locality": "Hockenheim",
+      "country": "Germany",
+      "lat": 49.3278,
+      "long": 8.56583,
+      "length_km": 4.574,
+      "turns": 17,
+      "laps": 67,
+      "race_distance_km": 306.458,
+      "drs_zones": 3,
+      "first_grand_prix": 1970,
+      "lap_record_time": "1:13.780",
+      "lap_record_driver": "Kimi Räikkönen",
+      "lap_record_year": 2004,
+      "map_image": "/circuits/Germany_Circuit.webp",
+      "years_hosted": [
+        2005,
+        2006,
+        2008,
+        2010,
+        2012,
+        2014,
+        2016,
+        2018,
+        2019
+      ],
+      "is_current_season": false,
+      "round_current": null,
+      "past_winners": [
+        {
+          "year": 2019,
+          "driver_name": "Max Verstappen",
+          "constructor_name": "Red Bull",
+          "time": "1:44:31.275",
+          "laps": 64,
+          "fastest_lap": "1:16.645",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2018,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "1:32:29.845",
+          "laps": 67,
+          "fastest_lap": "1:15.545",
+          "fastest_lap_driver": "Lewis Hamilton"
+        },
+        {
+          "year": 2016,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "1:30:44.200",
+          "laps": 67,
+          "fastest_lap": null,
+          "fastest_lap_driver": null
+        },
+        {
+          "year": 2014,
+          "driver_name": "Nico Rosberg",
+          "constructor_name": "Mercedes",
+          "time": "1:33:42.914",
+          "laps": 67,
+          "fastest_lap": null,
+          "fastest_lap_driver": null
+        },
+        {
+          "year": 2012,
+          "driver_name": "Fernando Alonso",
+          "constructor_name": "Ferrari",
+          "time": "1:31:05.862",
+          "laps": 67,
+          "fastest_lap": null,
+          "fastest_lap_driver": null
+        }
+      ]
+    },
+    {
+      "circuit_id": "mugello",
+      "circuit_name": "Autodromo Internazionale del Mugello",
+      "locality": "Scarperia",
+      "country": "Italy",
+      "lat": 43.9975,
+      "long": 11.3719,
+      "length_km": 5.245,
+      "turns": 15,
+      "laps": 59,
+      "race_distance_km": 309.497,
+      "drs_zones": 1,
+      "first_grand_prix": 2020,
+      "lap_record_time": "1:18.833",
+      "lap_record_driver": "Lewis Hamilton",
+      "lap_record_year": 2020,
+      "map_image": "/circuits/Tuscany_Circuit.webp",
+      "years_hosted": [
+        2020
+      ],
+      "is_current_season": false,
+      "round_current": null,
+      "past_winners": [
+        {
+          "year": 2020,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "2:19:35.060",
+          "laps": 59,
+          "fastest_lap": "1:18.833",
+          "fastest_lap_driver": "Lewis Hamilton"
+        }
+      ]
+    },
+    {
+      "circuit_id": "nurburgring",
+      "circuit_name": "Nürburgring",
+      "locality": "Nürburg",
+      "country": "Germany",
+      "lat": 50.3356,
+      "long": 6.9475,
+      "length_km": 5.148,
+      "turns": 15,
+      "laps": 60,
+      "race_distance_km": 308.617,
+      "drs_zones": 2,
+      "first_grand_prix": 1951,
+      "lap_record_time": "1:28.139",
+      "lap_record_driver": "Max Verstappen",
+      "lap_record_year": 2020,
+      "map_image": "/circuits/Nurburgring_Circuit.webp",
+      "years_hosted": [
+        2005,
+        2006,
+        2007,
+        2009,
+        2011,
+        2013,
+        2020
+      ],
+      "is_current_season": false,
+      "round_current": null,
+      "past_winners": [
+        {
+          "year": 2020,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "Mercedes",
+          "time": "1:35:49.641",
+          "laps": 60,
+          "fastest_lap": "1:28.139",
+          "fastest_lap_driver": "Max Verstappen"
+        },
+        {
+          "year": 2013,
+          "driver_name": "Sebastian Vettel",
+          "constructor_name": "Red Bull",
+          "time": "1:41:14.711",
+          "laps": 60,
+          "fastest_lap": null,
+          "fastest_lap_driver": null
+        },
+        {
+          "year": 2011,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "McLaren",
+          "time": "1:37:30.334",
+          "laps": 60,
+          "fastest_lap": null,
+          "fastest_lap_driver": null
+        },
+        {
+          "year": 2009,
+          "driver_name": "Mark Webber",
+          "constructor_name": "Red Bull",
+          "time": "1:36:43.310",
+          "laps": 60,
+          "fastest_lap": null,
+          "fastest_lap_driver": null
+        },
+        {
+          "year": 2007,
+          "driver_name": "Fernando Alonso",
+          "constructor_name": "McLaren",
+          "time": "2:06:26.358",
+          "laps": 60,
+          "fastest_lap": null,
+          "fastest_lap_driver": null
+        }
+      ]
+    },
+    {
+      "circuit_id": "magny_cours",
+      "circuit_name": "Circuit de Nevers Magny-Cours",
+      "locality": "Magny-Cours",
+      "country": "France",
+      "lat": 46.8642,
+      "long": 3.16361,
+      "length_km": 4.411,
+      "turns": 17,
+      "laps": 70,
+      "race_distance_km": 308.586,
+      "drs_zones": 0,
+      "first_grand_prix": 1991,
+      "lap_record_time": "1:15.377",
+      "lap_record_driver": "Michael Schumacher",
+      "lap_record_year": 2004,
+      "map_image": "/circuits/Magny_Cours_Circuit.webp",
+      "years_hosted": [
+        2005,
+        2006,
+        2007,
+        2008
+      ],
+      "is_current_season": false,
+      "round_current": null,
+      "past_winners": [
+        {
+          "year": 2008,
+          "driver_name": "Felipe Massa",
+          "constructor_name": "Ferrari",
+          "time": "1:31:50.245",
+          "laps": 70
+        },
+        {
+          "year": 2007,
+          "driver_name": "Kimi Räikkönen",
+          "constructor_name": "Ferrari",
+          "time": "1:30:54.200",
+          "laps": 70
+        },
+        {
+          "year": 2006,
+          "driver_name": "Michael Schumacher",
+          "constructor_name": "Ferrari",
+          "time": "1:32:07.803",
+          "laps": 70
+        },
+        {
+          "year": 2005,
+          "driver_name": "Fernando Alonso",
+          "constructor_name": "Renault",
+          "time": "1:31:22.232",
+          "laps": 70
+        },
+        {
+          "year": 2004,
+          "driver_name": "Michael Schumacher",
+          "constructor_name": "Ferrari",
+          "time": "1:30:18.133",
+          "laps": 70
+        }
+      ]
+    },
+    {
+      "circuit_id": "indianapolis",
+      "circuit_name": "Indianapolis Motor Speedway",
+      "locality": "Indianapolis",
+      "country": "USA",
+      "lat": 39.795,
+      "long": -86.2347,
+      "length_km": 4.192,
+      "turns": 13,
+      "laps": 73,
+      "race_distance_km": 306.016,
+      "drs_zones": 0,
+      "first_grand_prix": 1950,
+      "lap_record_time": "1:10.399",
+      "lap_record_driver": "Rubens Barrichello",
+      "lap_record_year": 2004,
+      "map_image": "/circuits/Indianapolis_Circuit.webp",
+      "years_hosted": [
+        2005,
+        2006,
+        2007
+      ],
+      "is_current_season": false,
+      "round_current": null,
+      "past_winners": [
+        {
+          "year": 2007,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "McLaren",
+          "time": "1:31:09.965",
+          "laps": 73
+        },
+        {
+          "year": 2006,
+          "driver_name": "Michael Schumacher",
+          "constructor_name": "Ferrari",
+          "time": "1:34:35.199",
+          "laps": 73
+        },
+        {
+          "year": 2005,
+          "driver_name": "Michael Schumacher",
+          "constructor_name": "Ferrari",
+          "time": "1:29:43.181",
+          "laps": 73
+        },
+        {
+          "year": 2004,
+          "driver_name": "Michael Schumacher",
+          "constructor_name": "Ferrari",
+          "time": "1:40:29.914",
+          "laps": 73
+        },
+        {
+          "year": 2003,
+          "driver_name": "Michael Schumacher",
+          "constructor_name": "Ferrari",
+          "time": "1:33:35.997",
+          "laps": 73
+        }
+      ]
+    },
+    {
+      "circuit_id": "fuji",
+      "circuit_name": "Fuji Speedway",
+      "locality": "Oyama",
+      "country": "Japan",
+      "lat": 35.3717,
+      "long": 138.927,
+      "length_km": 4.563,
+      "turns": 16,
+      "laps": 67,
+      "race_distance_km": 305.416,
+      "drs_zones": 0,
+      "first_grand_prix": 1976,
+      "lap_record_time": "1:18.426",
+      "lap_record_driver": "Felipe Massa",
+      "lap_record_year": 2008,
+      "map_image": "/circuits/Fuji_Circuit.webp",
+      "years_hosted": [
+        2007,
+        2008
+      ],
+      "is_current_season": false,
+      "round_current": null,
+      "past_winners": [
+        {
+          "year": 2008,
+          "driver_name": "Fernando Alonso",
+          "constructor_name": "Renault",
+          "time": "1:30:21.892",
+          "laps": 67
+        },
+        {
+          "year": 2007,
+          "driver_name": "Lewis Hamilton",
+          "constructor_name": "McLaren",
+          "time": "2:00:34.579",
+          "laps": 67
+        },
+        {
+          "year": 1977,
+          "driver_name": "James Hunt",
+          "constructor_name": "McLaren",
+          "time": "1:31:51.680",
+          "laps": 73
+        },
+        {
+          "year": 1976,
+          "driver_name": "Mario Andretti",
+          "constructor_name": "Team Lotus",
+          "time": "1:43:58.860",
+          "laps": 73
+        }
+      ]
+    },
+    {
+      "circuit_id": "valencia",
+      "circuit_name": "Valencia Street Circuit",
+      "locality": "Valencia",
+      "country": "Spain",
+      "lat": 39.4589,
+      "long": -0.331667,
+      "length_km": 5.419,
+      "turns": 25,
+      "laps": 57,
+      "race_distance_km": 308.883,
+      "drs_zones": 2,
+      "first_grand_prix": 2008,
+      "lap_record_time": "1:38.683",
+      "lap_record_driver": "Timo Glock",
+      "lap_record_year": 2009,
+      "map_image": "/circuits/Valencia_Circuit.webp",
+      "years_hosted": [
+        2008,
+        2009,
+        2010,
+        2011,
+        2012
+      ],
+      "is_current_season": false,
+      "round_current": null,
+      "past_winners": [
+        {
+          "year": 2012,
+          "driver_name": "Fernando Alonso",
+          "constructor_name": "Ferrari",
+          "time": "1:44:16.649",
+          "laps": 57
+        },
+        {
+          "year": 2011,
+          "driver_name": "Sebastian Vettel",
+          "constructor_name": "Red Bull",
+          "time": "1:39:36.169",
+          "laps": 57
+        },
+        {
+          "year": 2010,
+          "driver_name": "Sebastian Vettel",
+          "constructor_name": "Red Bull",
+          "time": "1:40:29.571",
+          "laps": 57
+        },
+        {
+          "year": 2009,
+          "driver_name": "Rubens Barrichello",
+          "constructor_name": "Brawn",
+          "time": "1:35:51.289",
+          "laps": 57
+        },
+        {
+          "year": 2008,
+          "driver_name": "Felipe Massa",
+          "constructor_name": "Ferrari",
+          "time": "1:35:32.339",
+          "laps": 57
+        }
+      ]
+    },
+    {
+      "circuit_id": "yeongam",
+      "circuit_name": "Korea International Circuit",
+      "locality": "Yeongam",
+      "country": "South Korea",
+      "lat": 34.7333,
+      "long": 126.417,
+      "length_km": 5.615,
+      "turns": 18,
+      "laps": 55,
+      "race_distance_km": 308.63,
+      "drs_zones": 2,
+      "first_grand_prix": 2010,
+      "lap_record_time": "1:39.605",
+      "lap_record_driver": "Sebastian Vettel",
+      "lap_record_year": 2011,
+      "map_image": "/circuits/Korea_Circuit.webp",
+      "years_hosted": [
+        2010,
+        2011,
+        2012,
+        2013
+      ],
+      "is_current_season": false,
+      "round_current": null,
+      "past_winners": [
+        {
+          "year": 2013,
+          "driver_name": "Sebastian Vettel",
+          "constructor_name": "Red Bull",
+          "time": "1:43:13.701",
+          "laps": 55
+        },
+        {
+          "year": 2012,
+          "driver_name": "Sebastian Vettel",
+          "constructor_name": "Red Bull",
+          "time": "1:36:28.651",
+          "laps": 55
+        },
+        {
+          "year": 2011,
+          "driver_name": "Sebastian Vettel",
+          "constructor_name": "Red Bull",
+          "time": "1:38:01.994",
+          "laps": 55
+        },
+        {
+          "year": 2010,
+          "driver_name": "Fernando Alonso",
+          "constructor_name": "Ferrari",
+          "time": "2:48:20.810",
+          "laps": 55
+        }
+      ]
+    },
+    {
+      "circuit_id": "buddh",
+      "circuit_name": "Buddh International Circuit",
+      "locality": "Greater Noida",
+      "country": "India",
+      "lat": 28.3487,
+      "long": 77.5331,
+      "length_km": 5.125,
+      "turns": 16,
+      "laps": 60,
+      "race_distance_km": 307.249,
+      "drs_zones": 2,
+      "first_grand_prix": 2011,
+      "lap_record_time": "1:27.249",
+      "lap_record_driver": "Sebastian Vettel",
+      "lap_record_year": 2011,
+      "map_image": "/circuits/India_Circuit.webp",
+      "years_hosted": [
+        2011,
+        2012,
+        2013
+      ],
+      "is_current_season": false,
+      "round_current": null,
+      "past_winners": [
+        {
+          "year": 2013,
+          "driver_name": "Sebastian Vettel",
+          "constructor_name": "Red Bull",
+          "time": "1:31:12.187",
+          "laps": 60
+        },
+        {
+          "year": 2012,
+          "driver_name": "Sebastian Vettel",
+          "constructor_name": "Red Bull",
+          "time": "1:31:10.744",
+          "laps": 60
+        },
+        {
+          "year": 2011,
+          "driver_name": "Sebastian Vettel",
+          "constructor_name": "Red Bull",
+          "time": "1:30:35.002",
+          "laps": 60
+        }
+      ]
+    }
+  ]
+}

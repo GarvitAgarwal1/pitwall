@@ -49,6 +49,7 @@ const TEAM_ALIASES = {
 
   'mclaren': TEAM_COLORS.mclaren,
   'mclaren f1 team': TEAM_COLORS.mclaren,
+  'mclaren mastercard f1 team': TEAM_COLORS.mclaren,
 
   'aston martin': TEAM_COLORS.astonmartin,
   'aston_martin': TEAM_COLORS.astonmartin,
@@ -56,15 +57,19 @@ const TEAM_ALIASES = {
 
   'alpine': TEAM_COLORS.alpine,
   'alpine f1 team': TEAM_COLORS.alpine,
+  'bwt alpine formula one team': TEAM_COLORS.alpine,
 
   'williams': TEAM_COLORS.williams,
   'williams racing': TEAM_COLORS.williams,
+  'atlassian williams f1 team': TEAM_COLORS.williams,
 
   'rb': TEAM_COLORS.rb,
+  'rb f1 team': TEAM_COLORS.rb,
   'racing bulls': TEAM_COLORS.rb,
   'rb (racing bulls)': TEAM_COLORS.rb,
   'alphatauri': TEAM_COLORS.rb,
   'visa cash app rb': TEAM_COLORS.rb,
+  'visa cash app racing bulls formula one team': TEAM_COLORS.rb,
 
   'sauber': TEAM_COLORS.audi,
   'kick sauber': TEAM_COLORS.audi,
@@ -79,6 +84,7 @@ const TEAM_ALIASES = {
   'haas': TEAM_COLORS.haas,
   'haas f1 team': TEAM_COLORS.haas,
   'moneygram haas f1 team': TEAM_COLORS.haas,
+  'tgr haas f1 team': TEAM_COLORS.haas,
 
   'team lotus': TEAM_COLORS.lotus,
   'lotus': TEAM_COLORS.lotus,
@@ -98,6 +104,28 @@ export function getTeamColor(identifier) {
   if (!identifier) return TEAM_COLORS.default;
   const key = String(identifier).trim().toLowerCase();
   return TEAM_ALIASES[key] || TEAM_COLORS[key] || TEAM_COLORS.default;
+}
+
+const LIGHT_MODE_INK_MAP = {
+  '#27F4D2': '#008975', // Mercedes teal darkened for white canvas
+  '#64C4FF': '#0056B3', // Williams blue darkened
+  '#B6BABD': '#475569', // Haas grey darkened
+  '#D4AF37': '#946B00', // Cadillac gold darkened
+  '#6692FF': '#244EC2', // Racing Bulls blue darkened
+  '#FF8000': '#C95400', // McLaren papaya darkened
+  '#229971': '#0E6B4B', // Aston Martin green darkened
+  '#0093CC': '#006896', // Alpine blue darkened
+  '#CEFF00': '#4D6600', // Brawn lime darkened
+  '#FACC15': '#856404', // Renault yellow darkened
+};
+
+/**
+ * Returns WCAG-readable accent color for text/icons depending on active theme.
+ */
+export function getAccessibleAccentColor(hexColor, isLight = false) {
+  if (!isLight || !hexColor) return hexColor;
+  const norm = String(hexColor).trim().toUpperCase();
+  return LIGHT_MODE_INK_MAP[norm] || hexColor;
 }
 
 export const TYRE_COMPOUNDS = {

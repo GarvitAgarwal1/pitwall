@@ -24,7 +24,7 @@ export default function CountryFlag({ value, showName = true, className = '' }) 
         </span>
       )}
       {showName && (
-        <span className="truncate text-slate-700 dark:text-slate-200 font-medium">
+        <span className="truncate text-slate-800 dark:text-slate-200 font-medium">
           {name}
         </span>
       )}

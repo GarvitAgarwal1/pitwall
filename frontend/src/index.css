@@ -3,17 +3,28 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
+  html {
+    overflow-x: clip;
+    color-scheme: light;
+  }
+
+  html.dark {
     color-scheme: dark;
   }
 
   body {
-    background-color: #0B0E14;
-    color: #F8FAFC;
+    background-color: #F8FAFC;
+    color: #0F172A;
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    overflow-x: hidden;
+    overflow-x: clip;
+    min-height: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  html.dark body {
+    background-color: #090B10;
+    color: #F8FAFC;
   }
 }
 
@@ -117,5 +128,30 @@
   /* Safe padding for mobile bottom bar */
   .pb-safe-nav {
     padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 3D Motorsport Stage & Smooth Spring Micro-Interactions */
+  .car-3d-stage {
+    perspective: 950px;
+    transform-style: preserve-3d;
+  }
+
+  .car-3d-object {
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
+    transform: translateZ(0) rotateY(0deg) rotateX(0deg) scale(1);
+    will-change: transform;
+  }
+
+  .group:hover .car-3d-object,
+  .car-3d-stage:hover .car-3d-object {
+    transform: translate3d(8px, -6px, 24px) rotateY(-8deg) rotateX(3deg) scale(1.11);
+  }
+
+  .hover-lift {
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease, border-color 0.25s ease, background-color 0.25s ease;
+  }
+
+  .hover-lift:hover {
+    transform: translateY(-4px) scale(1.012);
   }
 }

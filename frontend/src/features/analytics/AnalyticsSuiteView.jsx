@@ -260,7 +260,7 @@ export default function AnalyticsSuiteView({ initialTab = 'pace' }) {
             <button
               key={t.id}
               onClick={() => setActiveTab(t.id)}
-              className={`flex-1 min-w-[200px] px-4 py-2.5 rounded-xl font-mono text-xs font-bold flex items-center justify-between transition-all ${
+              className={`flex-1 min-w-0 sm:min-w-[180px] px-4 py-2.5 rounded-xl font-mono text-xs font-bold flex items-center justify-between transition-all ${
                 isActive
                   ? 'bg-[#E10600] text-white shadow-md'
                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.05] hover:text-slate-900 dark:hover:text-white'

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Menu, Sun, Moon, Sliders, PanelLeft } from 'lucide-react';
+import { Menu, Sun, Moon, Sliders } from 'lucide-react';
 
 export default function TopHeader({
   activeTab = 'home',
@@ -17,7 +17,7 @@ export default function TopHeader({
     replay: 'Replay Studio',
     standings: 'World Standings',
     calendar: 'Race Calendar',
-    teams: 'Constructors & Grid',
+    teams: 'Teams & Grid',
     circuits: 'Circuits Atlas',
     strategy: 'Strategy Lab',
     news: 'Motorsport News',
@@ -36,57 +36,75 @@ export default function TopHeader({
           : 'bg-[#090B10]/90 border-white/[0.08] text-white'
       }`}
     >
-      {/* Left: Hamburger + Clean Page Title */}
+      {/* Left: Smooth Animated Menu Toggle + Clean Page Title */}
       <div className="flex items-center gap-3 min-w-0">
         {/* Mobile Drawer Trigger */}
         <button
           type="button"
           onClick={onToggleSidebar}
-          className={`lg:hidden p-2 rounded-lg transition-all duration-200 active:scale-95 ${
+          className={`lg:hidden p-2 rounded-lg transition-all duration-200 hover:scale-105 active:scale-90 ${
             isLight
-              ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
+              ? 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
+              : 'text-slate-300 hover:bg-white/[0.08] hover:text-white'
           }`}
           aria-label="Open menu"
         >
           <Menu className="w-5 h-5" />
         </button>
 
-        {/* Unified Smooth Desktop Menu Toggle */}
+        {/* Silky Morphing Desktop Menu Toggle */}
         <button
           type="button"
           onClick={onToggleDesktopHide}
-          className={`hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-lg border transition-all duration-300 ease-out active:scale-95 ${
+          className={`hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 active:scale-90 group ${
             isLight
-              ? 'border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              : 'border-white/10 text-slate-300 hover:bg-white/[0.08] hover:text-white'
+              ? 'border-slate-300 bg-white text-slate-700 hover:border-[#E10600]/60 hover:bg-slate-50 shadow-xs'
+              : 'border-white/15 bg-white/[0.03] text-slate-200 hover:border-[#E10600]/60 hover:bg-white/[0.08]'
           }`}
           title={isDesktopHidden ? 'Show side menu' : 'Hide side menu'}
           aria-label={isDesktopHidden ? 'Show side menu' : 'Hide side menu'}
         >
-          <PanelLeft
-            className={`w-4 h-4 transition-transform duration-300 ease-out ${
-              isDesktopHidden ? 'rotate-180 text-[#E10600]' : ''
-            }`}
-          />
+          <span className="relative w-4 h-3.5 flex flex-col justify-between items-start" aria-hidden="true">
+            <span
+              className={`h-[2px] rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isDesktopHidden
+                  ? 'w-4 bg-[#E10600] translate-y-[6px] rotate-0'
+                  : 'w-4 bg-current group-hover:w-3'
+              }`}
+            />
+            <span
+              className={`h-[2px] rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isDesktopHidden
+                  ? 'w-2.5 bg-current -translate-y-[6px]'
+                  : 'w-2.5 bg-[#E10600] group-hover:w-4'
+              }`}
+            />
+            <span
+              className={`h-[2px] rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isDesktopHidden
+                  ? 'w-3.5 bg-current'
+                  : 'w-3.5 bg-current group-hover:w-3'
+              }`}
+            />
+          </span>
         </button>
 
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="lg:hidden font-black italic text-base tracking-tight text-[#E10600] uppercase shrink-0">
             PITWALL
           </span>
-          <span className="lg:hidden text-slate-500">/</span>
+          <span className="lg:hidden text-slate-400">/</span>
           <h1 className="text-sm sm:text-base font-display font-bold tracking-wider uppercase truncate">
             {title}
           </h1>
         </div>
       </div>
 
-      {/* Right: Clean Theme Switch & Settings */}
+      {/* Right: Animated Theme Switch & Settings */}
       <div className="flex items-center gap-2 shrink-0">
         <button
           onClick={() => onToggleTheme && onToggleTheme(theme === 'dark' ? 'light' : 'dark')}
-          className={`p-2 rounded-lg transition-colors ${
+          className={`p-2 rounded-xl transition-all duration-300 hover:scale-110 active:scale-90 group ${
             isLight
               ? 'text-slate-700 hover:bg-slate-100'
               : 'text-slate-300 hover:bg-white/[0.08] hover:text-white'
@@ -95,15 +113,15 @@ export default function TopHeader({
           aria-label="Toggle Theme"
         >
           {theme === 'dark' ? (
-            <Sun className="w-4 h-4 text-amber-400" />
+            <Sun className="w-4 h-4 text-amber-400 transition-transform duration-300 group-hover:rotate-45" />
           ) : (
-            <Moon className="w-4 h-4 text-sky-600" />
+            <Moon className="w-4 h-4 text-sky-700 transition-transform duration-300 group-hover:-rotate-12" />
           )}
         </button>
 
         <button
           onClick={() => onNavigate && onNavigate('settings')}
-          className={`p-2 rounded-lg transition-colors ${
+          className={`p-2 rounded-xl transition-all duration-300 hover:scale-110 active:scale-90 group ${
             activeTab === 'settings'
               ? 'text-[#E10600] bg-[#E10600]/10'
               : isLight
@@ -113,7 +131,7 @@ export default function TopHeader({
           title="Settings & Preferences"
           aria-label="Settings"
         >
-          <Sliders className="w-4 h-4" />
+          <Sliders className="w-4 h-4 transition-transform duration-300 group-hover:rotate-12" />
         </button>
       </div>
     </header>

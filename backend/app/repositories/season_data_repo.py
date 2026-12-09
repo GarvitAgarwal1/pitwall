@@ -4,34 +4,40 @@ from __future__ import annotations
 
 import json
 import logging
-from functools import lru_cache
-from typing import Any, Dict, List
+from pathlib import Path
+from typing import Any, Dict, List, Tuple
 
 from app.core.config import SEED_DATA_DIR
 
 logger = logging.getLogger(__name__)
 
+_JSON_CACHE: Dict[str, Tuple[int, Dict[str, Any]]] = {}
 
-@lru_cache(maxsize=4)
+
+def _load_json_fresh(filename: str) -> Dict[str, Any]:
+    """Load JSON file and automatically invalidate when file mtime changes on disk."""
+    path: Path = SEED_DATA_DIR / filename
+    if not path.exists():
+        logger.warning("%s not found at %s", filename, path)
+        return {}
+    mtime = path.stat().st_mtime_ns
+    cached = _JSON_CACHE.get(filename)
+    if cached and cached[0] == mtime:
+        return cached[1]
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    _JSON_CACHE[filename] = (mtime, data)
+    return data
+
+
 def load_season_2026() -> Dict[str, Any]:
     """Load final 2026 season snapshot from backend/app/data/season_2026.json."""
-    path = SEED_DATA_DIR / "season_2026.json"
-    if not path.exists():
-        logger.warning("season_2026.json not found at %s", path)
-        return {}
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
+    return _load_json_fresh("season_2026.json")
 
 
-@lru_cache(maxsize=4)
 def load_season_2027() -> Dict[str, Any]:
     """Load 2027 season hub seed from backend/app/data/season_2027.json."""
-    path = SEED_DATA_DIR / "season_2027.json"
-    if not path.exists():
-        logger.warning("season_2027.json not found at %s", path)
-        return {}
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
+    return _load_json_fresh("season_2027.json")
 
 
 def get_2027_grid_flat() -> List[Dict[str, Any]]:

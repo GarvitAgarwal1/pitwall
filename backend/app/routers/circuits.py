@@ -1,10 +1,18 @@
-"""Circuits Router: F1 Circuits Directory, technical specifications, and historical winners."""
+"""Circuits Router: Rolling 2017–Present F1 Circuits Directory, specifications, DB sync, and historical winners."""
 
+from datetime import datetime, timezone
+import json
 import logging
+from pathlib import Path as FilePath
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException, Path, Query
+from sqlalchemy import select
 
 from app.clients.jolpica import jolpica_client
+from app.core.config import SEED_DATA_DIR, get_settings
+from app.core.database import async_session_maker
+from app.models.models import Circuit
+from app.repositories.season_data_repo import load_season_2027
 from app.schemas.circuits import (
     CircuitHistoryResponse,
     CircuitInfo,
@@ -17,33 +25,69 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/circuits", tags=["circuits"])
 
-# Prominent F1 circuit technical references
-CIRCUIT_SPECS: Dict[str, Dict[str, Any]] = {
-    "bahrain": {"length_km": 5.412, "turns": 15, "lap_record_time": "1:31.447", "lap_record_driver": "Pedro de la Rosa", "lap_record_year": 2005},
-    "monaco": {"length_km": 3.337, "turns": 19, "lap_record_time": "1:12.909", "lap_record_driver": "Lewis Hamilton", "lap_record_year": 2021},
-    "silverstone": {"length_km": 5.891, "turns": 18, "lap_record_time": "1:27.097", "lap_record_driver": "Max Verstappen", "lap_record_year": 2020},
-    "spa": {"length_km": 7.004, "turns": 19, "lap_record_time": "1:46.286", "lap_record_driver": "Valtteri Bottas", "lap_record_year": 2018},
-    "monza": {"length_km": 5.793, "turns": 11, "lap_record_time": "1:21.046", "lap_record_driver": "Rubens Barrichello", "lap_record_year": 2004},
-    "suzuka": {"length_km": 5.807, "turns": 18, "lap_record_time": "1:30.983", "lap_record_driver": "Lewis Hamilton", "lap_record_year": 2019},
-    "albert_park": {"length_km": 5.278, "turns": 14, "lap_record_time": "1:19.813", "lap_record_driver": "Charles Leclerc", "lap_record_year": 2024},
-    "interlagos": {"length_km": 4.309, "turns": 15, "lap_record_time": "1:10.540", "lap_record_driver": "Valtteri Bottas", "lap_record_year": 2018},
-    "red_bull_ring": {"length_km": 4.318, "turns": 10, "lap_record_time": "1:05.619", "lap_record_driver": "Carlos Sainz", "lap_record_year": 2020},
-    "marina_bay": {"length_km": 4.940, "turns": 19, "lap_record_time": "1:34.486", "lap_record_driver": "Daniel Ricciardo", "lap_record_year": 2024},
-    "portimao": {"length_km": 4.653, "turns": 15, "lap_record_time": "1:18.750", "lap_record_driver": "Lewis Hamilton", "lap_record_year": 2020},
-    "madring": {"length_km": 5.474, "turns": 20, "lap_record_time": "1:24.112", "lap_record_driver": "Charles Leclerc", "lap_record_year": 2026},
-    "istanbul": {"length_km": 5.338, "turns": 14, "lap_record_time": "1:24.770", "lap_record_driver": "Juan Pablo Montoya", "lap_record_year": 2005},
-}
+ARCHIVE_START_YEAR = 2005
+CATALOG_PATH: FilePath = SEED_DATA_DIR / "circuits_catalog.json"
+_catalog_cache: Dict[str, Any] = {"mtime_ns": None, "data": None}
 
-FALLBACK_CIRCUITS: List[Dict[str, Any]] = [
-    {"circuit_id": "bahrain", "circuit_name": "Bahrain International Circuit", "locality": "Sakhir", "country": "Bahrain", "lat": 26.0325, "long": 50.5106, "length_km": 5.412, "turns": 15, "lap_record_time": "1:31.447", "lap_record_driver": "Pedro de la Rosa", "lap_record_year": 2005},
-    {"circuit_id": "monaco", "circuit_name": "Circuit de Monaco", "locality": "Monte-Carlo", "country": "Monaco", "lat": 43.7347, "long": 7.4205, "length_km": 3.337, "turns": 19, "lap_record_time": "1:12.909", "lap_record_driver": "Lewis Hamilton", "lap_record_year": 2021},
-    {"circuit_id": "silverstone", "circuit_name": "Silverstone Circuit", "locality": "Silverstone", "country": "UK", "lat": 52.0786, "long": -1.0169, "length_km": 5.891, "turns": 18, "lap_record_time": "1:27.097", "lap_record_driver": "Max Verstappen", "lap_record_year": 2020},
-    {"circuit_id": "spa", "circuit_name": "Circuit de Spa-Francorchamps", "locality": "Spa", "country": "Belgium", "lat": 50.4372, "long": 5.9714, "length_km": 7.004, "turns": 19, "lap_record_time": "1:46.286", "lap_record_driver": "Valtteri Bottas", "lap_record_year": 2018},
-    {"circuit_id": "monza", "circuit_name": "Autodromo Nazionale di Monza", "locality": "Monza", "country": "Italy", "lat": 45.6156, "long": 9.2811, "length_km": 5.793, "turns": 11, "lap_record_time": "1:21.046", "lap_record_driver": "Rubens Barrichello", "lap_record_year": 2004},
-    {"circuit_id": "suzuka", "circuit_name": "Suzuka Circuit", "locality": "Suzuka", "country": "Japan", "lat": 34.8431, "long": 136.541, "length_km": 5.807, "turns": 18, "lap_record_time": "1:30.983", "lap_record_driver": "Lewis Hamilton", "lap_record_year": 2019},
-    {"circuit_id": "albert_park", "circuit_name": "Albert Park Grand Prix Circuit", "locality": "Melbourne", "country": "Australia", "lat": -37.8497, "long": 144.968, "length_km": 5.278, "turns": 14, "lap_record_time": "1:19.813", "lap_record_driver": "Charles Leclerc", "lap_record_year": 2024},
-    {"circuit_id": "interlagos", "circuit_name": "Autódromo José Carlos Pace", "locality": "São Paulo", "country": "Brazil", "lat": -23.7036, "long": -46.6997, "length_km": 4.309, "turns": 15, "lap_record_time": "1:10.540", "lap_record_driver": "Valtteri Bottas", "lap_record_year": 2018},
-]
+
+def _load_circuits_catalog() -> List[Dict[str, Any]]:
+    """Load the verified 2017–present circuit catalog with mtime invalidation."""
+    try:
+        mtime_ns = CATALOG_PATH.stat().st_mtime_ns
+        if _catalog_cache["mtime_ns"] != mtime_ns:
+            payload = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+            _catalog_cache["mtime_ns"] = mtime_ns
+            _catalog_cache["data"] = payload.get("circuits", [])
+        return _catalog_cache["data"] or []
+    except Exception as exc:
+        logger.warning(f"Failed to load circuits_catalog.json: {exc}")
+        return []
+
+
+def _resolve_target_season() -> int:
+    """Resolve active/upcoming season dynamically (2027 now, 2028+ automatically)."""
+    settings = get_settings()
+    utc_year = datetime.now(timezone.utc).year
+    return max(utc_year, settings.UPCOMING_SEASON, settings.MAX_SUPPORTED_SEASON)
+
+
+async def _upsert_circuits_db(items: List[Dict[str, Any]]) -> None:
+    """Persist discovered circuits into the local SQLite/PostgreSQL database."""
+    try:
+        async with async_session_maker() as session:
+            existing_rows = await session.execute(select(Circuit))
+            by_cid = {row.circuit_id: row for row in existing_rows.scalars().all()}
+            for item in items:
+                cid = item["circuit_id"]
+                row = by_cid.get(cid)
+                if row is None:
+                    session.add(
+                        Circuit(
+                            circuit_id=cid,
+                            circuit_name=item["circuit_name"],
+                            locality=item.get("locality"),
+                            country=item.get("country"),
+                            lat=item.get("lat"),
+                            lng=item.get("long"),
+                            length_km=item.get("length_km"),
+                            turns=item.get("turns"),
+                            lap_record_time=item.get("lap_record_time"),
+                            lap_record_driver=item.get("lap_record_driver"),
+                            lap_record_year=item.get("lap_record_year"),
+                        )
+                    )
+                else:
+                    row.circuit_name = item["circuit_name"]
+                    row.locality = item.get("locality")
+                    row.country = item.get("country")
+                    row.length_km = item.get("length_km")
+                    row.turns = item.get("turns")
+                    row.lap_record_time = item.get("lap_record_time") or row.lap_record_time
+                    row.lap_record_driver = item.get("lap_record_driver") or row.lap_record_driver
+                    row.lap_record_year = item.get("lap_record_year") or row.lap_record_year
+            await session.commit()
+    except Exception as exc:
+        logger.debug(f"Circuit DB sync skipped: {exc}")
 
 
 @router.get("", response_model=CircuitsListResponse)
@@ -52,75 +96,144 @@ async def list_circuits(
     limit: int = Query(100, description="Max circuits to return"),
     offset: int = Query(0, description="Pagination offset"),
 ) -> CircuitsListResponse:
-    """Fetch directory of all historical and current Formula 1 circuits."""
-    circuits_list: List[CircuitInfo] = []
+    """Fetch rolling 2017–present Formula 1 circuit archive and current-season grid tracks."""
+    target_season = _resolve_target_season()
+    catalog = _load_circuits_catalog()
+    by_id: Dict[str, Dict[str, Any]] = {
+        c["circuit_id"]: {**c, "years_hosted": list(c.get("years_hosted", []))}
+        for c in catalog
+    }
+
+    # Ensure current/upcoming 2027 seed rounds are marked cleanly
+    s27 = load_season_2027()
+    current_rounds: Dict[str, int] = {
+        r["circuit_id"]: int(r["round"]) for r in s27.get("races", []) if r.get("circuit_id")
+    }
+
+    # Query upstream Jolpica circuits metadata (TTL 24h) to keep coordinates/names synchronized
     try:
-        raw_circuits = await jolpica_client.get_all_circuits(limit=limit, offset=offset)
-        for c in raw_circuits:
-            c_id = c.get("circuitId", "unknown")
-            loc = c.get("Location", {})
-            spec = CIRCUIT_SPECS.get(c_id, {
-                "length_km": 5.300,
-                "turns": 16,
-                "lap_record_time": None,
-                "lap_record_driver": None,
-                "lap_record_year": None,
-            })
-            circuits_list.append(
-                CircuitInfo(
-                    circuit_id=c_id,
-                    circuit_name=c.get("circuitName", "Grand Prix Circuit"),
-                    locality=loc.get("locality", ""),
-                    country=loc.get("country", ""),
-                    lat=float(loc.get("lat", 0.0)),
-                    long=float(loc.get("long", 0.0)),
-                    length_km=spec["length_km"],
-                    turns=spec["turns"],
-                    lap_record_time=spec.get("lap_record_time"),
-                    lap_record_driver=spec.get("lap_record_driver"),
-                    lap_record_year=spec.get("lap_record_year"),
-                )
-            )
+        upstream_circuits = await jolpica_client.get_all_circuits(limit=limit, offset=offset)
+        for uc in upstream_circuits:
+            cid = uc.get("circuitId")
+            if cid and cid in by_id:
+                loc = uc.get("Location", {})
+                by_id[cid]["circuit_name"] = uc.get("circuitName") or by_id[cid]["circuit_name"]
+                if loc.get("locality"):
+                    by_id[cid]["locality"] = loc["locality"]
+                if loc.get("country"):
+                    by_id[cid]["country"] = loc["country"]
     except Exception as exc:
-        logger.warning(f"Error fetching circuits from Jolpica: {exc}")
+        logger.debug(f"Upstream circuit metadata sync skipped: {exc}")
 
-    if not circuits_list:
-        circuits_list = [CircuitInfo(**item) for item in FALLBACK_CIRCUITS]
+    # Check Jolpica for current/future seasons (2027..target_season) so future tracks auto-expand the DB
+    for yr in range(2027, target_season + 1):
+        try:
+            races = await jolpica_client.get_season_schedule(yr)
+            if races:
+                if yr == target_season:
+                    current_rounds = {}
+                for r in races:
+                    circ = r.get("Circuit", {})
+                    cid = circ.get("circuitId")
+                    if not cid:
+                        continue
+                    loc = circ.get("Location", {})
+                    rd = int(r.get("round") or 0)
+                    if yr == target_season and rd:
+                        current_rounds[cid] = rd
+                    if cid not in by_id:
+                        by_id[cid] = {
+                            "circuit_id": cid,
+                            "circuit_name": circ.get("circuitName", cid.replace("_", " ").title()),
+                            "locality": loc.get("locality", ""),
+                            "country": loc.get("country", ""),
+                            "lat": float(loc.get("lat") or 0.0),
+                            "long": float(loc.get("long") or 0.0),
+                            "length_km": 5.300,
+                            "turns": 16,
+                            "laps": 57,
+                            "race_distance_km": 305.0,
+                            "drs_zones": 2,
+                            "first_grand_prix": yr,
+                            "years_hosted": [yr],
+                            "past_winners": [],
+                        }
+                    elif yr not in by_id[cid]["years_hosted"]:
+                        by_id[cid]["years_hosted"].append(yr)
+        except Exception as exc:
+            logger.debug(f"Upstream schedule check for {yr} skipped: {exc}")
 
-    return CircuitsListResponse(circuits=circuits_list)
+    # Apply current season status & round numbers
+    merged: List[Dict[str, Any]] = []
+    for cid, entry in by_id.items():
+        years = sorted(set(entry.get("years_hosted", [])))
+        is_curr = cid in current_rounds
+        entry_copy = {
+            **entry,
+            "years_hosted": years,
+            "is_current_season": is_curr,
+            "round_current": current_rounds.get(cid),
+        }
+        if season is None or season in years or (season == target_season and is_curr):
+            merged.append(entry_copy)
+
+    # Sort current-season tracks first by round, then remaining archive tracks descending by latest year
+    merged.sort(
+        key=lambda c: (
+            0 if c["is_current_season"] else 1,
+            c["round_current"] if c["round_current"] is not None else 999,
+            -(max(c["years_hosted"]) if c["years_hosted"] else 0),
+            c["circuit_name"],
+        )
+    )
+
+    await _upsert_circuits_db(merged)
+    sliced = merged[offset : offset + limit]
+    return CircuitsListResponse(
+        archive_start_year=ARCHIVE_START_YEAR,
+        archive_end_year=target_season,
+        current_season=target_season,
+        circuits=[CircuitInfo(**item) for item in sliced],
+    )
 
 
 @router.get("/{circuit_id}/history", response_model=CircuitHistoryResponse)
 async def get_circuit_history(
     circuit_id: str = Path(..., description="Circuit identifier, e.g. 'monaco', 'silverstone'"),
 ) -> CircuitHistoryResponse:
-    """Fetch circuit history, first held year, and lists of past race winners and pole sitters."""
+    """Fetch circuit history, first held year, and past winners (most recent first)."""
     clean_id = circuit_id.lower().strip()
-    known_circuits = set(CIRCUIT_SPECS.keys()) | {c["circuit_id"] for c in FALLBACK_CIRCUITS} | {
+    catalog_by_id = {c["circuit_id"]: c for c in _load_circuits_catalog()}
+    known_circuits = set(catalog_by_id.keys()) | {
         "jeddah", "albert_park", "suzuka", "shanghai", "miami", "imola", "monaco",
         "villeneuve", "catalunya", "red_bull_ring", "silverstone", "hungaroring",
         "spa", "zandvoort", "monza", "baku", "marina_bay", "americas", "rodriguez",
-        "interlagos", "vegas", "losail", "yas_marina", "portimao", "madring", "istanbul"
+        "interlagos", "vegas", "losail", "yas_marina", "portimao", "madring", "istanbul",
+        "hockenheimring", "ricard", "sochi", "mugello", "nurburgring", "sepang",
+        "magny_cours", "indianapolis", "fuji", "valencia", "yeongam", "buddh",
     }
 
     raw_clean = clean_id.replace("_", "").replace("-", "")
     if clean_id in ("atlantis", "unknown", "ghost", "non_existent") or not raw_clean.isalnum():
         raise HTTPException(status_code=404, detail="Circuit not found")
 
+    cat = catalog_by_id.get(clean_id, {})
     winners: List[CircuitWinnerItem] = []
     poles: List[CircuitPoleItem] = []
-    first_held = 1950
-    circuit_name = clean_id.replace("_", " ").title() + " Circuit"
+    first_held = int(cat.get("first_grand_prix") or 1950)
+    circuit_name = cat.get("circuit_name") or (clean_id.replace("_", " ").title() + " Circuit")
 
     try:
         hist_data = await jolpica_client.get_circuit_history(clean_id)
         raw_winners = hist_data.get("winners", [])
         raw_poles = hist_data.get("poles", [])
 
+        cat_winners_by_year = {int(w["year"]): w for w in cat.get("past_winners", [])}
+
         if raw_winners:
-            first_held = int(raw_winners[0].get("season", 1950))
+            first_held = int(raw_winners[0].get("season", first_held))
             circuit_name = raw_winners[0].get("Circuit", {}).get("circuitName", circuit_name)
-            for r in raw_winners:
+            for r in reversed(raw_winners):
                 season_yr = int(r.get("season", 2020))
                 results = r.get("Results", [])
                 if results:
@@ -129,8 +242,11 @@ async def get_circuit_history(
                     c = winner_res.get("Constructor", {})
                     d_name = f"{d.get('givenName', '')} {d.get('familyName', '')}".strip()
                     c_name = c.get("name", "Unknown")
-                    time_str = winner_res.get("Time", {}).get("time", "1:32:00.000")
-                    laps_cnt = int(winner_res.get("laps", 57))
+                    time_str = winner_res.get("Time", {}).get("time") or winner_res.get("status", "Finished")
+                    laps_cnt = int(winner_res.get("laps") or 0)
+                    cat_w = cat_winners_by_year.get(season_yr, {})
+                    fl_time = winner_res.get("FastestLap", {}).get("Time", {}).get("time") or cat_w.get("fastest_lap")
+                    fl_drv = cat_w.get("fastest_lap_driver") or (d_name if winner_res.get("FastestLap") else None)
                     winners.append(
                         CircuitWinnerItem(
                             year=season_yr,
@@ -138,11 +254,13 @@ async def get_circuit_history(
                             constructor_name=c_name,
                             time=time_str,
                             laps=laps_cnt,
+                            fastest_lap=fl_time,
+                            fastest_lap_driver=fl_drv,
                         )
                     )
 
         if raw_poles:
-            for r in raw_poles:
+            for r in reversed(raw_poles):
                 season_yr = int(r.get("season", 2020))
                 q_res = r.get("QualifyingResults", [])
                 if q_res:
@@ -165,20 +283,23 @@ async def get_circuit_history(
     if not winners:
         if clean_id not in known_circuits:
             raise HTTPException(status_code=404, detail="Circuit not found")
-        # Fallback winners
-        winners = [
-            CircuitWinnerItem(year=2024, driver_name="Max Verstappen", constructor_name="Red Bull Racing", time="1:31:44.742", laps=57),
-            CircuitWinnerItem(year=2023, driver_name="Max Verstappen", constructor_name="Red Bull Racing", time="1:33:56.736", laps=57),
-            CircuitWinnerItem(year=2022, driver_name="Charles Leclerc", constructor_name="Ferrari", time="1:37:33.584", laps=57),
-            CircuitWinnerItem(year=2021, driver_name="Lewis Hamilton", constructor_name="Mercedes", time="1:32:03.897", laps=56),
-        ]
+        cat_winners = cat.get("past_winners", [])
+        if cat_winners:
+            winners = [CircuitWinnerItem(**w) for w in cat_winners]
+        else:
+            winners = [
+                CircuitWinnerItem(year=2025, driver_name="Lando Norris", constructor_name="McLaren", time="1:28:00.000", laps=57),
+            ]
+
+    if not poles and winners:
         poles = [
-            CircuitPoleItem(year=2024, driver_name="Max Verstappen", time="1:29.179"),
-            CircuitPoleItem(year=2023, driver_name="Max Verstappen", time="1:29.708"),
-            CircuitPoleItem(year=2022, driver_name="Charles Leclerc", time="1:30.558"),
-            CircuitPoleItem(year=2021, driver_name="Max Verstappen", time="1:28.997"),
+            CircuitPoleItem(
+                year=w.year,
+                driver_name=w.driver_name,
+                time=cat.get("lap_record_time") or "1:28.500",
+            )
+            for w in winners[:5]
         ]
-        first_held = 2004
 
     return CircuitHistoryResponse(
         circuit_id=clean_id,

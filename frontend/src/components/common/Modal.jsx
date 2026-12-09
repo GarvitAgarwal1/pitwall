@@ -37,7 +37,7 @@ export default function Modal({
   if (!isOpen) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] w-screen h-screen flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       {/* 100% Viewport Dark Backdrop */}
       <div
         className="fixed inset-0 w-full h-full bg-black/85 backdrop-blur-md transition-opacity animate-in fade-in duration-200"
