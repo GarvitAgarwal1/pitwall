@@ -163,11 +163,14 @@ export default function CircuitsView() {
   }, [selectedCircuit?.circuit_id]);
 
   const visibleTracks = useMemo(() => {
-    const base =
-      activeTab === 'current'
-        ? circuits.filter((c) => c.is_current_season)
-        : circuits.slice();
+    if (activeTab === 'current') {
+      return circuits
+        .filter((c) => c.is_current_season)
+        .slice()
+        .sort((a, b) => (a.round_current ?? 999) - (b.round_current ?? 999));
+    }
 
+    const base = circuits.slice();
     return base.sort((a, b) => {
       if (sortBy === 'az') {
         return a.circuit_name.localeCompare(b.circuit_name);
@@ -190,7 +193,7 @@ export default function CircuitsView() {
         if (bFirst !== aFirst) return bFirst - aFirst;
         return a.circuit_name.localeCompare(b.circuit_name);
       }
-      // 'current': calendar round order first, then most recently hosted
+      // 'current': current-season calendar order first, then most recently hosted
       if (a.is_current_season !== b.is_current_season) {
         return a.is_current_season ? -1 : 1;
       }
@@ -220,31 +223,33 @@ export default function CircuitsView() {
         subtitle={`Official ${currentSeason} Grand Prix venues and historical Formula 1 circuits. Select any venue for track specifications and recent race winners.`}
         rightContent={
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#0D111A] px-3 py-2 shadow-sm dark:shadow-none">
-              <ArrowUpDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                aria-label="Sort Circuits"
-                className="bg-transparent text-xs font-mono font-bold text-slate-800 dark:text-white focus:outline-none cursor-pointer"
-              >
-                <option value="current" className="bg-white dark:bg-[#0D111A] text-slate-900 dark:text-white">
-                  Sort: Current
-                </option>
-                <option value="latest" className="bg-white dark:bg-[#0D111A] text-slate-900 dark:text-white">
-                  Sort: Latest
-                </option>
-                <option value="oldest" className="bg-white dark:bg-[#0D111A] text-slate-900 dark:text-white">
-                  Sort: Oldest
-                </option>
-                <option value="az" className="bg-white dark:bg-[#0D111A] text-slate-900 dark:text-white">
-                  Sort: A–Z
-                </option>
-                <option value="za" className="bg-white dark:bg-[#0D111A] text-slate-900 dark:text-white">
-                  Sort: Z–A
-                </option>
-              </select>
-            </div>
+            {activeTab === 'all' && (
+              <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#0D111A] px-3 py-2 shadow-sm dark:shadow-none">
+                <ArrowUpDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  aria-label="Sort Circuits"
+                  className="bg-transparent text-xs font-mono font-bold text-slate-800 dark:text-white focus:outline-none cursor-pointer"
+                >
+                  <option value="current" className="bg-white dark:bg-[#0D111A] text-slate-900 dark:text-white">
+                    Sort: Current
+                  </option>
+                  <option value="latest" className="bg-white dark:bg-[#0D111A] text-slate-900 dark:text-white">
+                    Sort: Latest
+                  </option>
+                  <option value="oldest" className="bg-white dark:bg-[#0D111A] text-slate-900 dark:text-white">
+                    Sort: Oldest
+                  </option>
+                  <option value="az" className="bg-white dark:bg-[#0D111A] text-slate-900 dark:text-white">
+                    Sort: A–Z
+                  </option>
+                  <option value="za" className="bg-white dark:bg-[#0D111A] text-slate-900 dark:text-white">
+                    Sort: Z–A
+                  </option>
+                </select>
+              </div>
+            )}
             <div className="inline-flex rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#0D111A] p-1 gap-1 shadow-sm dark:shadow-none shrink-0">
               <button
                 type="button"
