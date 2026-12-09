@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Flag, MapPin, Trophy } from 'lucide-react';
+import { ArrowUpDown, Flag, MapPin, Trophy } from 'lucide-react';
 import Modal from '../../components/common/Modal';
 import CountryFlag from '../../components/common/CountryFlag';
 import { SectionHeader } from '../../components/ui/Primitives';
@@ -72,7 +72,7 @@ function CircuitDiagram({ circuit, large = false }) {
           large
             ? 'max-h-full max-w-full'
             : 'w-full h-full max-h-40 transition-transform duration-300 ease-out group-hover:scale-110'
-        } object-contain select-none`}
+        } object-contain select-none mix-blend-multiply`}
         loading="lazy"
         onError={() => setFailed(true)}
       />
@@ -88,6 +88,7 @@ function CircuitDiagram({ circuit, large = false }) {
 
 export default function CircuitsView() {
   const [activeTab, setActiveTab] = useState('current');
+  const [sortBy, setSortBy] = useState('current');
   const [circuits, setCircuits] = useState(OFFICIAL_CIRCUITS);
   const [currentSeason, setCurrentSeason] = useState(2027);
   const [selectedCircuit, setSelectedCircuit] = useState(null);
@@ -161,26 +162,47 @@ export default function CircuitsView() {
     };
   }, [selectedCircuit?.circuit_id]);
 
-  const currentSeasonTracks = useMemo(() => {
-    return circuits
-      .filter((c) => c.is_current_season)
-      .slice()
-      .sort((a, b) => (a.round_current ?? 999) - (b.round_current ?? 999));
-  }, [circuits]);
+  const visibleTracks = useMemo(() => {
+    const base =
+      activeTab === 'current'
+        ? circuits.filter((c) => c.is_current_season)
+        : circuits.slice();
 
-  const allArchiveTracks = useMemo(() => {
-    return circuits.slice().sort((a, b) => {
-      const aMax = Math.max(...(a.years_hosted || [0]));
-      const bMax = Math.max(...(b.years_hosted || [0]));
-      if (bMax !== aMax) return bMax - aMax;
+    return base.sort((a, b) => {
+      if (sortBy === 'az') {
+        return a.circuit_name.localeCompare(b.circuit_name);
+      }
+      if (sortBy === 'za') {
+        return b.circuit_name.localeCompare(a.circuit_name);
+      }
+      if (sortBy === 'oldest') {
+        const aFirst = a.first_grand_prix ?? 9999;
+        const bFirst = b.first_grand_prix ?? 9999;
+        if (aFirst !== bFirst) return aFirst - bFirst;
+        return a.circuit_name.localeCompare(b.circuit_name);
+      }
+      if (sortBy === 'latest') {
+        const aMax = Math.max(...(a.years_hosted || [0]));
+        const bMax = Math.max(...(b.years_hosted || [0]));
+        if (bMax !== aMax) return bMax - aMax;
+        const aFirst = a.first_grand_prix ?? 0;
+        const bFirst = b.first_grand_prix ?? 0;
+        if (bFirst !== aFirst) return bFirst - aFirst;
+        return a.circuit_name.localeCompare(b.circuit_name);
+      }
+      // 'current': calendar round order first, then most recently hosted
+      if (a.is_current_season !== b.is_current_season) {
+        return a.is_current_season ? -1 : 1;
+      }
       if ((a.round_current ?? 999) !== (b.round_current ?? 999)) {
         return (a.round_current ?? 999) - (b.round_current ?? 999);
       }
+      const aMax = Math.max(...(a.years_hosted || [0]));
+      const bMax = Math.max(...(b.years_hosted || [0]));
+      if (bMax !== aMax) return bMax - aMax;
       return a.circuit_name.localeCompare(b.circuit_name);
     });
-  }, [circuits]);
-
-  const visibleTracks = activeTab === 'current' ? currentSeasonTracks : allArchiveTracks;
+  }, [circuits, activeTab, sortBy]);
 
   const modalWinners = useMemo(() => {
     const source = liveWinners?.length ? liveWinners : selectedCircuit?.past_winners || [];
@@ -197,29 +219,56 @@ export default function CircuitsView() {
         title="Formula 1 Circuits"
         subtitle={`Official ${currentSeason} Grand Prix venues and historical Formula 1 circuits. Select any venue for track specifications and recent race winners.`}
         rightContent={
-          <div className="inline-flex rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#0D111A] p-1 gap-1 shadow-sm dark:shadow-none shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveTab('current')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-mono font-bold transition-colors ${
-                activeTab === 'current'
-                  ? 'bg-[#E10600] text-white shadow-sm'
-                  : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06]'
-              }`}
-            >
-              {currentSeason} Tracks
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('all')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-mono font-bold transition-colors ${
-                activeTab === 'all'
-                  ? 'bg-[#E10600] text-white shadow-sm'
-                  : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06]'
-              }`}
-            >
-              All Tracks
-            </button>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#0D111A] px-3 py-2 shadow-sm dark:shadow-none">
+              <ArrowUpDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                aria-label="Sort Circuits"
+                className="bg-transparent text-xs font-mono font-bold text-slate-800 dark:text-white focus:outline-none cursor-pointer"
+              >
+                <option value="current" className="bg-white dark:bg-[#0D111A] text-slate-900 dark:text-white">
+                  Sort: Current
+                </option>
+                <option value="latest" className="bg-white dark:bg-[#0D111A] text-slate-900 dark:text-white">
+                  Sort: Latest
+                </option>
+                <option value="oldest" className="bg-white dark:bg-[#0D111A] text-slate-900 dark:text-white">
+                  Sort: Oldest
+                </option>
+                <option value="az" className="bg-white dark:bg-[#0D111A] text-slate-900 dark:text-white">
+                  Sort: A–Z
+                </option>
+                <option value="za" className="bg-white dark:bg-[#0D111A] text-slate-900 dark:text-white">
+                  Sort: Z–A
+                </option>
+              </select>
+            </div>
+            <div className="inline-flex rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#0D111A] p-1 gap-1 shadow-sm dark:shadow-none shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveTab('current')}
+                className={`px-3.5 py-2 rounded-lg text-xs font-mono font-bold transition-colors ${
+                  activeTab === 'current'
+                    ? 'bg-[#E10600] text-white shadow-sm'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06]'
+                }`}
+              >
+                {currentSeason} Tracks
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('all')}
+                className={`px-3.5 py-2 rounded-lg text-xs font-mono font-bold transition-colors ${
+                  activeTab === 'all'
+                    ? 'bg-[#E10600] text-white shadow-sm'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06]'
+                }`}
+              >
+                All Tracks
+              </button>
+            </div>
           </div>
         }
       />
