@@ -24,13 +24,22 @@ class RaceRepository:
         year = settings.CURRENT_SEASON if season == "current" else int(season)
 
         if year == 2027:
+            seed_races = load_season_2027().get("races", [])
             try:
                 live_races = await jolpica_client.get_race_schedule("2027")
                 if live_races and len(live_races) >= 20:
-                    return self._format_jolpica_schedule(live_races, year)
+                    formatted = self._format_jolpica_schedule(live_races, year)
+                    # Preserve seed Sprint & start_date metadata when upstream Jolpica omits it early
+                    seed_by_circuit = {s.get("circuit_id"): s for s in seed_races}
+                    for item in formatted:
+                        seed_match = seed_by_circuit.get(item.get("circuit_id"))
+                        if seed_match and not item.get("is_sprint") and seed_match.get("is_sprint"):
+                            item["is_sprint"] = True
+                            item["sprint_date"] = seed_match.get("sprint_date")
+                    return formatted
             except Exception as exc:
                 logger.debug("2027 Jolpica schedule fallback to seed: %s", exc)
-            return load_season_2027().get("races", [])
+            return seed_races
 
         try:
             races = await jolpica_client.get_race_schedule(str(year))

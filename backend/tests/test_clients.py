@@ -433,6 +433,39 @@ async def test_rss_get_news_aggregation(dual_cache):
     await client.close()
 
 
+@pytest.mark.asyncio
+async def test_rss_atom_og_image_enrichment_unescapes_html(dual_cache):
+    atom_feed = """<?xml version="1.0" encoding="UTF-8"?>
+    <feed xmlns="http://www.w3.org/2005/Atom">
+      <entry>
+        <title>RacingNews365 F1 Story</title>
+        <link rel="alternate" type="text/html" href="https://racingnews365.com/story-1" />
+        <summary>Championship battle heads to Sakhir.</summary>
+        <published>2026-12-13T10:00:00Z</published>
+      </entry>
+    </feed>"""
+    article_html = """<html><head>
+      <meta property="og:image" content="https://cdn.racingnews365.com/pic.jpg?v=1&amp;width=1200&amp;height=630" />
+    </head></html>"""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if "feed/news.xml" in str(request.url):
+            return httpx.Response(200, text=atom_feed)
+        return httpx.Response(200, text=article_html)
+
+    client = RSSClient(
+        feeds={"RacingNews365": "https://racingnews365.com/feed/news.xml"},
+        cache_client=dual_cache,
+    )
+    client._client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+    news = await client.get_news(limit=5, force_refresh=True)
+    assert len(news) == 1
+    assert news[0]["thumbnail_url"] == "https://cdn.racingnews365.com/pic.jpg?v=1&width=1200&height=630"
+
+    await client.close()
+
+
 # =====================================================================
 # 8. Replay Engine Tests
 # =====================================================================

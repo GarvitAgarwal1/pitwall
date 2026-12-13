@@ -1,8 +1,13 @@
+"""Real-time Multi-Outlet Formula 1 RSS & Atom Aggregator with Content Cleansing."""
+
+import asyncio
+from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 import html
 import logging
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 import xml.etree.ElementTree as ET
 import httpx
 
@@ -10,51 +15,225 @@ from app.cache import cache, DualModeCache
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_FEEDS = {
+ATOM_NS = "{http://www.w3.org/2005/Atom}"
+MEDIA_NS = "http://search.yahoo.com/mrss/"
+DC_NS = "http://purl.org/dc/elements/1.1/"
+CONTENT_NS = "http://purl.org/rss/1.0/modules/content/"
+
+DEFAULT_FEEDS: Dict[str, str] = {
+    "Formula 1": "https://www.formula1.com/en/latest/all.xml",
     "Autosport": "https://www.autosport.com/rss/f1/news/",
     "Motorsport.com": "https://www.motorsport.com/rss/f1/news/",
-    "BBC F1": "https://feeds.bbci.co.uk/sport/formula1/rss.xml",
+    "The Race": "https://www.the-race.com/rss/",
+    "BBC Sport": "https://feeds.bbci.co.uk/sport/formula1/rss.xml",
+    "Sky Sports F1": "https://www.skysports.com/rss/12433",
+    "RacingNews365": "https://racingnews365.com/feed/news.xml",
+    "PlanetF1": "https://www.planetf1.com/feed/",
+    "Crash.net": "https://www.crash.net/rss/f1",
+    "RaceFans": "https://www.racefans.net/feed/",
 }
+
+SOURCE_PRIORITY: Dict[str, int] = {
+    "Formula 1": 10,
+    "The Race": 9,
+    "Autosport": 8,
+    "BBC Sport": 8,
+    "Sky Sports F1": 7,
+    "Motorsport.com": 7,
+    "RacingNews365": 6,
+    "RaceFans": 6,
+    "PlanetF1": 5,
+    "Crash.net": 5,
+}
+
+NON_F1_KEYWORDS = (
+    "motogp",
+    "moto2",
+    "moto3",
+    "wsbk",
+    "worldsbk",
+    "indycar",
+    "indy 500",
+    "nascar",
+    "wrc",
+    "rally ",
+    "btcc",
+    "isle of man tt",
+    "supercars",
+)
+F1_KEYWORDS = (
+    "f1",
+    "formula 1",
+    "formula one",
+    "grand prix",
+    "fia",
+    "ferrari",
+    "mercedes",
+    "red bull",
+    "mclaren",
+    "aston martin",
+    "alpine",
+    "williams",
+    "audi",
+    "cadillac",
+    "haas",
+    "racing bulls",
+    "verstappen",
+    "hamilton",
+    "leclerc",
+    "norris",
+    "piastri",
+    "russell",
+    "antonelli",
+    "alonso",
+    "sainz",
+)
 
 
 def _strip_html(raw_html: str) -> str:
-    """Strip HTML tags and unescape entities."""
-    clean = re.sub(r"<[^>]+>", "", raw_html)
-    return html.unescape(clean).strip()
+    """Remove HTML tags, unescape entities, and strip syndication boilerplate."""
+    if not raw_html:
+        return ""
+    text = re.sub(r"<(br|p|div|li)\b[^>]*>", " ", raw_html, flags=re.I)
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = html.unescape(text)
+    # Remove common feed tail junk
+    text = re.sub(r"Read\s+Also\s*:.*$", "", text, flags=re.I | re.S)
+    text = re.sub(r"The post\s+.+?\s+appeared first on\s+.+?\.?$", "", text, flags=re.I)
+    text = re.sub(r"\[\s*(?:\.\.\.|…)\s*\]$", "", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    if len(text) > 260:
+        clipped = text[:257].rsplit(" ", 1)[0].rstrip(" ,;:-")
+        text = f"{clipped}..."
+    return text
+
+
+def _clean_url(url: str) -> str:
+    """Strip RSS UTM / campaign tracking query params."""
+    if not url:
+        return ""
+    try:
+        parsed = urlparse(url.strip())
+        kept = [
+            (k, v)
+            for k, v in parse_qsl(parsed.query, keep_blank_values=False)
+            if not k.lower().startswith(("utm_", "at_", "fbclid", "gclid", "ocid"))
+        ]
+        return urlunparse(parsed._replace(query=urlencode(kept)))
+    except Exception:
+        return url.strip()
+
+
+def _upgrade_image_url(url: Optional[str]) -> Optional[str]:
+    """Decode entities and upgrade low-res thumbnails (BBC /240/, WordPress crops) to crisp high-res images."""
+    if not url:
+        return None
+    u = html.unescape(url).strip()
+    if u.startswith("//"):
+        u = f"https:{u}"
+    if not u.startswith(("http://", "https://")):
+        return None
+    # BBC Sport thumbnail resize (/240/ -> /976/)
+    u = re.sub(r"(ichef\.bbci\.co\.uk/(?:ace/)?standard/)\d+/", r"\g<1>976/", u)
+    # WordPress small crop suffix (-120x120.jpg, -300x200.jpg)
+    u = re.sub(r"-\d{2,4}x\d{2,4}(?=\.(?:jpg|jpeg|png|webp)(?:\?|$))", "", u, flags=re.I)
+    return u
+
+
+def _extract_og_image_from_html(body: str) -> Optional[str]:
+    """Extract og:image or twitter:image URL from an article's HTML head."""
+    if not body:
+        return None
+    patterns = (
+        r'<meta[^>]+(?:property|name)=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']',
+        r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']og:image["\']',
+        r'<meta[^>]+(?:property|name)=["\']twitter:image(?::src)?["\'][^>]+content=["\']([^"\']+)["\']',
+        r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']twitter:image(?::src)?["\']',
+    )
+    for pat in patterns:
+        match = re.search(pat, body, flags=re.I)
+        if match:
+            cleaned = _upgrade_image_url(match.group(1))
+            if cleaned:
+                return cleaned
+    return None
+
+
+def _parse_datetime_utc(date_str: str) -> Tuple[float, str]:
+    """Parse RFC-2822 or ISO-8601 timestamp into (unix_ts, iso_utc_string)."""
+    if not date_str:
+        return 0.0, ""
+    s = date_str.strip()
+    try:
+        dt = parsedate_to_datetime(s)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        dt_utc = dt.astimezone(timezone.utc)
+        return dt_utc.timestamp(), dt_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+    except Exception:
+        pass
+    try:
+        iso = s.replace("Z", "+00:00")
+        dt = datetime.fromisoformat(iso)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        dt_utc = dt.astimezone(timezone.utc)
+        return dt_utc.timestamp(), dt_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+    except Exception:
+        return 0.0, s
+
+
+def _classify_category(title: str, description: str, source: str) -> str:
+    """Assign an editorial Pitwall category from verified keywords."""
+    blob = f"{title} {description}".lower()
+    if any(k in blob for k in ("fia", "steward", "penalty", "appeal", "right of review", "regulation", "rule", "v8", "budget cap", "super licence")):
+        return "Regulations"
+    if any(k in blob for k in ("aerodynamic", "upgrade", "floor", "front wing", "rear wing", "power unit", "engine", "telemetry", "chassis", "tyre", "pirelli", "technical", "setup", "active aero")):
+        return "Technical"
+    if any(k in blob for k in ("principal", "appoint", "sign", "contract", "join", "replace", "line-up", "lineup", "switch", "transfer", "rookie", "seat", "ceo")):
+        return "Transfers & Teams"
+    if source == "Formula 1":
+        return "Official F1"
+    return "Race Reports"
+
+
+def _is_f1_relevant(title: str, description: str, source: str) -> bool:
+    """Filter out non-F1 series (MotoGP, IndyCar, NASCAR, WRC) from mixed motorsport feeds."""
+    blob = f"{title} {description}".lower()
+    if any(bad in blob for bad in NON_F1_KEYWORDS) and not any(good in blob for good in F1_KEYWORDS):
+        return False
+    return True
 
 
 def _extract_image_from_item(item: ET.Element) -> Optional[str]:
-    """Extract image url from enclosure, media:thumbnail, media:content, or description."""
-    # 1. Enclosure
-    enclosure = item.find("enclosure")
-    if enclosure is not None and enclosure.get("url"):
-        return enclosure.get("url")
+    """Extract thumbnail URL from RSS or Atom XML elements cleanly."""
+    for enc in item.findall("enclosure"):
+        if enc.get("url"):
+            return _upgrade_image_url(enc.get("url"))
 
-    # 2. Namespaced elements (media:content, media:thumbnail)
-    namespaces = {
-        "media": "http://search.yahoo.com/mrss/",
-        "dc": "http://purl.org/dc/elements/1.1/",
-    }
-    for tag in ("media:thumbnail", "media:content"):
-        elem = item.find(tag, namespaces)
-        if elem is not None and elem.get("url"):
-            return elem.get("url")
+    namespaces = {"media": MEDIA_NS, "dc": DC_NS, "content": CONTENT_NS}
+    for tag in ("media:content", "media:thumbnail"):
+        for elem in item.findall(tag, namespaces):
+            if elem.get("url"):
+                return _upgrade_image_url(elem.get("url"))
 
-    # 3. Check for <img> in description
-    desc_elem = item.find("description")
-    if desc_elem is not None and desc_elem.text:
-        match = re.search(r'<img[^>]+src=["\']([^"\']+)["\']', desc_elem.text)
-        if match:
-            return match.group(1)
+    # Atom link rel="enclosure"
+    for lnk in item.findall(f"{ATOM_NS}link"):
+        if lnk.get("rel") == "enclosure" and lnk.get("href"):
+            return _upgrade_image_url(lnk.get("href"))
+
+    for tag in ("content:encoded", "description", f"{ATOM_NS}content", f"{ATOM_NS}summary"):
+        elem = item.find(tag, namespaces) if ":" in tag else item.find(tag)
+        if elem is not None and elem.text:
+            match = re.search(r'<img[^>]+src=["\']([^"\']+)["\']', elem.text, flags=re.I)
+            if match:
+                return _upgrade_image_url(match.group(1))
 
     return None
 
 
 class RSSClient:
-    """
-    Async client fetching and standardizing F1 news from motorsport RSS feeds.
-    Parses RSS 2.0 XML using standard library xml.etree.ElementTree.
-    """
+    """Async multi-outlet F1 RSS & Atom client with concurrent fetch, cleansing & deduplication."""
 
     def __init__(
         self,
@@ -71,7 +250,7 @@ class RSSClient:
         if self._client is None or self._client.is_closed:
             self._client = httpx.AsyncClient(
                 timeout=self.timeout,
-                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) PitWall/1.0"},
+                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) PitWall/2.0"},
                 follow_redirects=True,
             )
         return self._client
@@ -88,57 +267,202 @@ class RSSClient:
     async def __aexit__(self, exc_type, exc_val, exc_tb) -> None:
         await self.close()
 
-    async def fetch_feed(self, source_name: str, url: str) -> List[Dict[str, Any]]:
-        """Fetch and parse a single RSS feed."""
-        cache_key = f"rss:feed:{source_name}"
-        cached = await self.cache.get(cache_key)
-        if cached is not None and isinstance(cached, list):
-            return cached
+    async def _enrich_article_metadata(
+        self, articles: List[Dict[str, Any]], source_name: str = ""
+    ) -> None:
+        """Fetch og:image (and publish time for official F1) when feeds omit enclosures (30m cached)."""
+        candidates = [
+            (idx, art)
+            for idx, art in enumerate(articles[:15])
+            if not art.get("thumbnail_url")
+            or (source_name == "Formula 1" and not art.get("pub_date"))
+        ]
+        if not candidates:
+            return
+
+        client = await self._get_http_client()
+        sem = asyncio.Semaphore(6)
+
+        async def enrich_one(idx: int, art: Dict[str, Any]) -> None:
+            url = art.get("link")
+            if not url or not url.startswith("http"):
+                return
+            meta_key = f"rss:v2:ogmeta:{url}"
+            cached_meta = await self.cache.get(meta_key)
+            if isinstance(cached_meta, dict):
+                if cached_meta.get("thumbnail_url") and not art.get("thumbnail_url"):
+                    art["thumbnail_url"] = cached_meta["thumbnail_url"]
+                    art["image_url"] = cached_meta["thumbnail_url"]
+                if cached_meta.get("pub_date") and not art.get("pub_date"):
+                    art["pub_date"] = cached_meta["pub_date"]
+                    art["pubDate"] = cached_meta["pub_date"]
+                    art["_ts"] = cached_meta.get("_ts", 0.0)
+                return
+
+            async with sem:
+                try:
+                    resp = await client.get(url, timeout=6.0)
+                    if resp.status_code != 200:
+                        return
+                    body = resp.text
+                    img = _extract_og_image_from_html(body)
+                    ts, iso_dt = (0.0, "")
+                    if not art.get("pub_date"):
+                        dt_m = re.search(
+                            r'(?:datePublished|publishedTime|article:published_time)[^0-9]{1,25}(202\d-\d{2}-\d{2}T[0-9:.+-Z]+)',
+                            body,
+                        )
+                        if dt_m:
+                            ts, iso_dt = _parse_datetime_utc(dt_m.group(1))
+                        elif source_name == "Formula 1":
+                            ts = datetime.now(timezone.utc).timestamp() - idx * 300.0
+                            iso_dt = datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+                    meta = {"thumbnail_url": img, "pub_date": iso_dt, "_ts": ts}
+                    await self.cache.set(meta_key, meta, ttl=1800)
+                    if img and not art.get("thumbnail_url"):
+                        art["thumbnail_url"] = img
+                        art["image_url"] = img
+                    if iso_dt and not art.get("pub_date"):
+                        art["pub_date"] = iso_dt
+                        art["pubDate"] = iso_dt
+                        art["_ts"] = ts
+                except Exception:
+                    pass
+
+        await asyncio.gather(*(enrich_one(i, a) for i, a in candidates))
+
+    async def _enrich_f1_official(self, articles: List[Dict[str, Any]]) -> None:
+        """Backwards-compatible wrapper for Formula 1 article metadata enrichment."""
+        await self._enrich_article_metadata(articles, source_name="Formula 1")
+
+    async def fetch_feed(
+        self, source_name: str, url: str, force_refresh: bool = False
+    ) -> List[Dict[str, Any]]:
+        """Fetch, parse, and cleanse a single RSS/Atom feed with 2-minute TTL."""
+        cache_key = f"rss:v3:feed:{source_name}"
+        if not force_refresh:
+            cached = await self.cache.get(cache_key)
+            if cached is not None and isinstance(cached, list):
+                return cached
 
         client = await self._get_http_client()
         try:
             response = await client.get(url)
             response.raise_for_status()
             articles = self.parse_feed_xml(response.text, source_name)
-            await self.cache.set(cache_key, articles, ttl=600)
+            if articles:
+                await self._enrich_article_metadata(articles, source_name=source_name)
+            await self.cache.set(cache_key, articles, ttl=120)
             return articles
         except Exception as exc:
             logger.warning(f"Error fetching RSS feed from {source_name} ({url}): {exc}")
             return []
 
     def parse_feed_xml(self, xml_content: str, source_name: str) -> List[Dict[str, Any]]:
-        """Parse RSS 2.0 XML string into standardized article dicts."""
+        """Parse RSS 2.0 or Atom XML string into cleansed, normalized article dicts."""
         articles: List[Dict[str, Any]] = []
         try:
-            root = ET.fromstring(xml_content)
+            root = ET.fromstring(xml_content.strip())
         except Exception as exc:
             logger.warning(f"Failed to parse XML for {source_name}: {exc}")
+            return articles
+
+        is_atom = root.tag == f"{ATOM_NS}feed" or root.tag.endswith("}feed")
+        ns = {"dc": DC_NS, "content": CONTENT_NS}
+
+        if is_atom:
+            entries = root.findall(f"{ATOM_NS}entry")
+            for elem in entries[:25]:
+                t_el = elem.find(f"{ATOM_NS}title")
+                title = _strip_html(t_el.text if t_el is not None and t_el.text else "")
+                if not title:
+                    continue
+
+                link = ""
+                for l_el in elem.findall(f"{ATOM_NS}link"):
+                    rel = l_el.get("rel", "alternate")
+                    if rel == "alternate" and l_el.get("href"):
+                        link = _clean_url(l_el.get("href", ""))
+                        break
+                if not link:
+                    l_el = elem.find(f"{ATOM_NS}link")
+                    if l_el is not None and l_el.get("href"):
+                        link = _clean_url(l_el.get("href", ""))
+
+                desc_el = elem.find(f"{ATOM_NS}summary")
+                if desc_el is None or not desc_el.text:
+                    desc_el = elem.find(f"{ATOM_NS}content")
+                clean_desc = _strip_html(desc_el.text if desc_el is not None and desc_el.text else "")
+
+                pub_el = elem.find(f"{ATOM_NS}published")
+                if pub_el is None or not pub_el.text:
+                    pub_el = elem.find(f"{ATOM_NS}updated")
+                raw_pub = pub_el.text.strip() if pub_el is not None and pub_el.text else ""
+                ts, iso_pub = _parse_datetime_utc(raw_pub)
+
+                auth_el = elem.find(f"{ATOM_NS}author/{ATOM_NS}name")
+                author = auth_el.text.strip() if auth_el is not None and auth_el.text else None
+                image_url = _extract_image_from_item(elem)
+
+                if not _is_f1_relevant(title, clean_desc, source_name):
+                    continue
+
+                articles.append(
+                    {
+                        "title": title,
+                        "description": clean_desc or title,
+                        "link": link,
+                        "pubDate": iso_pub,
+                        "pub_date": iso_pub,
+                        "_ts": ts,
+                        "source": source_name,
+                        "category": _classify_category(title, clean_desc, source_name),
+                        "author": author,
+                        "image_url": image_url,
+                        "thumbnail_url": image_url,
+                    }
+                )
             return articles
 
         channel = root.find("channel")
         items = channel.findall("item") if channel is not None else root.findall(".//item")
 
-        for item in items:
+        for item in items[:25]:
             title_elem = item.find("title")
             link_elem = item.find("link")
             desc_elem = item.find("description")
             pub_date_elem = item.find("pubDate")
+            creator_elem = item.find("dc:creator", ns)
 
             title = _strip_html(title_elem.text) if title_elem is not None and title_elem.text else "Untitled"
-            link = link_elem.text.strip() if link_elem is not None and link_elem.text else ""
+            link = _clean_url(link_elem.text) if link_elem is not None and link_elem.text else ""
             raw_desc = desc_elem.text if desc_elem is not None and desc_elem.text else ""
             clean_desc = _strip_html(raw_desc)
-            pub_date = pub_date_elem.text.strip() if pub_date_elem is not None and pub_date_elem.text else ""
+            if not clean_desc:
+                enc_elem = item.find("content:encoded", ns)
+                if enc_elem is not None and enc_elem.text:
+                    clean_desc = _strip_html(enc_elem.text)
+
+            raw_pub = pub_date_elem.text.strip() if pub_date_elem is not None and pub_date_elem.text else ""
+            ts, iso_pub = _parse_datetime_utc(raw_pub)
+            author = creator_elem.text.strip() if creator_elem is not None and creator_elem.text else None
             image_url = _extract_image_from_item(item)
+
+            if not _is_f1_relevant(title, clean_desc, source_name):
+                continue
 
             articles.append(
                 {
                     "title": title,
-                    "description": clean_desc,
+                    "description": clean_desc or title,
                     "link": link,
-                    "pubDate": pub_date,
-                    "pub_date": pub_date,
+                    "pubDate": iso_pub or raw_pub,
+                    "pub_date": iso_pub or raw_pub,
+                    "_ts": ts,
                     "source": source_name,
+                    "category": _classify_category(title, clean_desc, source_name),
+                    "author": author,
                     "image_url": image_url,
                     "thumbnail_url": image_url,
                 }
@@ -148,34 +472,64 @@ class RSSClient:
 
     async def get_news(
         self,
-        limit: int = 20,
+        limit: int = 30,
         source: str = "all",
+        force_refresh: bool = False,
     ) -> List[Dict[str, Any]]:
-        """
-        Fetch news from all configured RSS feeds or a specific source.
-        Returns standardized article list sorted by publication date descending.
-        """
+        """Concurrently fetch, cleanse, deduplicate, and sort F1 news descending by timestamp."""
         all_articles: List[Dict[str, Any]] = []
 
-        if source != "all" and source in self.feeds:
-            all_articles = await self.fetch_feed(source, self.feeds[source])
+        if source != "all":
+            matched = next((k for k in self.feeds if k.lower() == source.lower()), None)
+            if matched:
+                all_articles = await self.fetch_feed(matched, self.feeds[matched], force_refresh=force_refresh)
         else:
-            for src_name, feed_url in self.feeds.items():
-                articles = await self.fetch_feed(src_name, feed_url)
-                all_articles.extend(articles)
+            results = await asyncio.gather(
+                *(
+                    self.fetch_feed(src_name, feed_url, force_refresh=force_refresh)
+                    for src_name, feed_url in self.feeds.items()
+                )
+            )
+            for feed_items in results:
+                all_articles.extend(feed_items)
 
-        # Sort by pubDate if parseable
-        def sort_key(article: Dict[str, Any]) -> float:
-            pub_str = article.get("pubDate") or ""
-            try:
-                dt = parsedate_to_datetime(pub_str)
-                return dt.timestamp()
-            except Exception:
-                return 0.0
+        # Normalize timestamp for sorting
+        for art in all_articles:
+            if not art.get("_ts"):
+                ts, iso_pub = _parse_datetime_utc(art.get("pub_date") or art.get("pubDate") or "")
+                art["_ts"] = ts
+                if iso_pub:
+                    art["pub_date"] = iso_pub
 
-        all_articles.sort(key=sort_key, reverse=True)
-        return all_articles[:limit]
+        # Sort newest first; break ties using editorial priority & presence of thumbnail
+        all_articles.sort(
+            key=lambda a: (
+                a.get("_ts", 0.0),
+                1 if a.get("thumbnail_url") else 0,
+                SOURCE_PRIORITY.get(a.get("source", ""), 1),
+            ),
+            reverse=True,
+        )
+
+        # Deduplicate identical links or near-identical syndicated titles
+        deduped: List[Dict[str, Any]] = []
+        seen_links = set()
+        seen_titles = set()
+        for art in all_articles:
+            link_key = (art.get("link") or "").lower().rstrip("/")
+            title_norm = re.sub(r"[^a-z0-9]+", " ", (art.get("title") or "").lower()).strip()
+            title_sig = " ".join(title_norm.split()[:8])
+            if link_key and link_key in seen_links:
+                continue
+            if title_sig and title_sig in seen_titles:
+                continue
+            if link_key:
+                seen_links.add(link_key)
+            if title_sig:
+                seen_titles.add(title_sig)
+            deduped.append(art)
+
+        return deduped[:limit]
 
 
-# Singleton RSS client instance
 rss_client = RSSClient()

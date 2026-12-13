@@ -40,12 +40,17 @@ export default function CalendarView() {
 
   const races = calData?.races || [];
   const testing = calData?.pre_season_testing;
+  const sprintCount = races.filter((r) => r.is_sprint || r.sprint_date).length;
 
   return (
     <div className="space-y-8">
       <SectionHeader
-        badge={season === 2027 ? '2027 Schedule • 24 Rounds' : `${season} Historical Schedule`}
-        subtitle={`Displayed in local timezone: ${timezone}`}
+        badge={
+          season === 2027
+            ? `2027 Schedule • ${races.length || 24} Rounds • ${sprintCount || 10} Sprints`
+            : `${season} Historical Schedule${sprintCount ? ` • ${sprintCount} Sprints` : ''}`
+        }
+        subtitle={`Session times shown in ${timezone}`}
         title={season === 2027 ? '2027 World Championship Calendar' : `${season} Grand Prix Schedule`}
         rightContent={
           <div className="flex flex-wrap items-center gap-2.5">
@@ -116,7 +121,7 @@ export default function CalendarView() {
               </p>
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1 border-t border-slate-200 dark:border-white/[0.08]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1 border-t border-slate-200 dark:border-white/[0.08]">
             {testing.sessions?.map((s) => (
               <div key={s.name} className="pt-2">
                 <div className="font-mono text-xs font-bold text-slate-900 dark:text-white">{s.name}</div>

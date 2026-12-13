@@ -20,8 +20,8 @@ export default function TopHeader({
     teams: 'Teams & Grid',
     circuits: 'Circuits Atlas',
     strategy: 'Strategy Lab',
-    news: 'Motorsport News',
-    guide: 'Regulations Guide',
+    news: 'F1 News',
+    guide: 'F1 Guide',
     settings: 'Settings',
   };
 

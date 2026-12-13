@@ -710,7 +710,7 @@ export const CONSTRUCTOR_LIVERIES = {
     border: 'border-[#229971]',
     drivers: ['ALO', 'STR'],
     engine: 'Honda',
-    teamPrincipal: 'Adrian Newey',
+    teamPrincipal: 'Jonathan Wheatley',
     base: 'Silverstone, United Kingdom',
     carImage: 'https://media.formula1.com/image/upload/c_lfill,h_224/q_auto/d_common:f1:2026:fallback:car:2026fallbackcarright.webp/v1740000001/common/f1/2026/astonmartin/2026astonmartincarright.webp',
   },

@@ -30,6 +30,8 @@ def test_v1_calendar_2027_and_ics():
         payload = cal.json()
         assert payload["total_rounds"] == 24
         assert payload["pre_season_testing"]["start_date"] == "2027-02-24"
+        sprint_rounds = [r for r in payload["races"] if r.get("is_sprint")]
+        assert len(sprint_rounds) == 10
         circuit_ids = {r["circuit_id"] for r in payload["races"]}
         assert {"portimao", "madring", "istanbul"}.issubset(circuit_ids)
 

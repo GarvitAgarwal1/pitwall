@@ -1,234 +1,338 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Bookmark, BookmarkCheck, Clock, ExternalLink, Search } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  Clock,
+  ExternalLink,
+  Newspaper,
+  RefreshCw,
+} from 'lucide-react';
 import apiClient from '../api/client';
 import { SectionHeader } from '../components/ui/Primitives';
 
-const FALLBACK_NEWS = [
-  {
-    title: 'Kimi Antonelli & Mercedes seal 2026 World Championships in Abu Dhabi',
-    link: 'https://www.autosport.com/',
-    description:
-      'Following 23 rounds of the 2026 active-aero regulations, Kimi Antonelli clinched the World Drivers Championship alongside Mercedes-AMG Petronas.',
-    pub_date: '2026-12-06T18:15:00Z',
-    source: 'Autosport',
-    category: 'Race Reports',
-    thumbnail_url: null,
-  },
-  {
-    title: '2027 Grid Confirmed: 11 Teams Ready Ahead of Bahrain Testing',
-    link: 'https://www.motorsport.com/',
-    description:
-      'Rookies Arvid Lindblad (Racing Bulls) and Rafael Câmara (Haas) join the 22-car grid alongside Audi and Cadillac works outfits ahead of February testing.',
-    pub_date: '2026-12-07T09:30:00Z',
-    source: 'Motorsport.com',
-    category: 'Technical',
-    thumbnail_url: null,
-  },
-  {
-    title: '2027 Calendar Highlights: Portimão, Madring & Istanbul Park',
-    link: 'https://www.bbc.co.uk/sport/formula1',
-    description:
-      'The 24-round 2027 schedule opens in Bahrain on March 14 and includes six Sprint weekends plus European classics.',
-    pub_date: '2026-12-07T11:20:00Z',
-    source: 'BBC Sport F1',
-    category: 'Race Reports',
-    thumbnail_url: null,
-  },
-  {
-    title: 'Inside the 2026/2027 Active Aero & Straight Mode Energy Rules',
-    link: 'https://www.autosport.com/',
-    description:
-      'Technical breakdown of active front and rear wing elements, 50/50 hybrid electrical deployment, and manual override overtaking.',
-    pub_date: '2026-12-05T14:00:00Z',
-    source: 'Autosport',
-    category: 'Technical',
-    thumbnail_url: null,
-  },
-  {
-    title: 'FIA clarifies aerodynamic deployment corridors for 2027 specification',
-    link: 'https://www.autosport.com/f1/news/fia-2026-active-aero-rules/',
-    description:
-      'The World Motor Sport Council ratifies technical directives defining baseline deployment modes for front and rear active aero wings.',
-    pub_date: '2026-11-28T12:00:00Z',
-    source: 'Motorsport.com',
-    category: 'Regulations',
-    thumbnail_url: null,
-  },
-  {
-    title: 'Audi & Cadillac finalize power unit test bench milestones for 2027',
-    link: 'https://www.autosport.com/',
-    description:
-      'Works power unit programmes complete winter dyno sign-offs ahead of February pre-season testing in Sakhir.',
-    pub_date: '2026-12-04T09:30:00Z',
-    source: 'Autosport',
-    category: 'Transfers',
-    thumbnail_url: null,
-  },
-];
+const SOURCE_STYLES = {
+  'Formula 1': 'bg-[#E10600] text-white',
+  'The Race': 'bg-slate-900 dark:bg-white text-white dark:text-slate-950',
+  Autosport: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30',
+  'BBC Sport': 'bg-yellow-500/15 text-yellow-800 dark:text-yellow-300 border border-yellow-500/30',
+  'Sky Sports F1': 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30',
+  'Motorsport.com': 'bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/30',
+  RacingNews365: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30',
+  PlanetF1: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30',
+  'Crash.net': 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30',
+  RaceFans: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30',
+};
+
+function formatRelativeTime(dateStr) {
+  if (!dateStr) return 'Recent';
+  const ts = Date.parse(dateStr);
+  if (Number.isNaN(ts)) return dateStr;
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return 'Just now';
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+function ArticleThumbnail({ url, source, title, tall = false }) {
+  const [failed, setFailed] = useState(false);
+
+  if (!url || failed) {
+    return (
+      <div
+        className={`${
+          tall ? 'h-56 sm:h-72 lg:h-full lg:min-h-[280px]' : 'h-44'
+        } w-full bg-gradient-to-br from-slate-200 via-slate-100 to-slate-200 dark:from-[#121826] dark:via-[#0D111A] dark:to-[#181D2B] flex flex-col items-center justify-center p-6 text-center relative overflow-hidden`}
+      >
+        <Newspaper className="w-8 h-8 text-slate-400 dark:text-slate-600 mb-2" />
+        <span className="text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+          {source || 'Motorsport Wire'}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`${
+        tall ? 'h-56 sm:h-72 lg:h-full lg:min-h-[280px]' : 'h-44'
+      } w-full overflow-hidden bg-slate-100 dark:bg-[#111622]`}
+    >
+      <img
+        src={url}
+        alt={title}
+        className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+      />
+    </div>
+  );
+}
+
+function SourceBadge({ source }) {
+  const cls =
+    SOURCE_STYLES[source] ||
+    'bg-slate-200 dark:bg-white/10 text-slate-800 dark:text-slate-200';
+  return (
+    <span className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider shrink-0 ${cls}`}>
+      {source}
+    </span>
+  );
+}
 
 export default function NewsPage() {
-  const [articles, setArticles] = useState(FALLBACK_NEWS);
-  const [selectedCategory, setSelectedCategory] = useState('ALL');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [bookmarkedUrls, setBookmarkedUrls] = useState(() => {
-    try {
-      const saved = localStorage.getItem('pitwall_bookmarks');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [articles, setArticles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
 
-  useEffect(() => {
-    let isMounted = true;
+  const fetchNews = useCallback((forceRefresh = false) => {
+    if (forceRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+
     apiClient
-      .get('/news?limit=25')
+      .get(`/news?limit=48${forceRefresh ? '&refresh=true' : ''}`)
       .then((res) => {
-        if (isMounted && res?.articles?.length > 0) {
+        if (res?.articles?.length > 0) {
           setArticles(res.articles);
+          setLastUpdated(res.refreshed_at || new Date().toISOString());
         }
       })
-      .catch(() => {});
-    return () => {
-      isMounted = false;
-    };
+      .catch(() => {})
+      .finally(() => {
+        setLoading(false);
+        setRefreshing(false);
+      });
   }, []);
 
-  const toggleBookmark = (url) => {
-    setBookmarkedUrls((prev) => {
-      const next = prev.includes(url) ? prev.filter((u) => u !== url) : [...prev, url];
-      try {
-        localStorage.setItem('pitwall_bookmarks', JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-  };
+  useEffect(() => {
+    fetchNews(false);
+    const timer = setInterval(() => fetchNews(true), 120000);
+    return () => clearInterval(timer);
+  }, [fetchNews]);
 
-  const filteredArticles = useMemo(() => {
-    return articles.filter((item) => {
-      if (selectedCategory === 'BOOKMARKS') {
-        return bookmarkedUrls.includes(item.link);
-      }
-      if (selectedCategory !== 'ALL' && item.category && item.category !== selectedCategory) {
-        return false;
-      }
-      if (searchQuery) {
-        const q = searchQuery.toLowerCase();
-        return (
-          item.title?.toLowerCase().includes(q) ||
-          item.description?.toLowerCase().includes(q) ||
-          item.source?.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
-  }, [articles, selectedCategory, searchQuery, bookmarkedUrls]);
+  const showHero = articles.length >= 4;
+  const leadArticle = showHero ? articles[0] : null;
+  const sideArticles = showHero ? articles.slice(1, 3) : [];
+  const gridArticles = showHero ? articles.slice(3) : articles;
 
   return (
     <div className="space-y-8">
       <SectionHeader
-        badge="Paddock Wire • RSS Feeds"
-        subtitle="Aggregated Formula 1 race reports, technical briefings, regulation updates, and driver news."
-        title="Paddock News & Technical Feeds"
+        badge="Latest Headlines"
+        title="Paddock News"
+        subtitle="Breaking news, Grand Prix reports, driver market updates, and technical coverage from across the Formula 1 paddock."
         rightContent={
-          <div className="relative w-full sm:w-72">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search news & reports..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-white dark:bg-[#111520] border border-slate-300 dark:border-white/15 rounded-lg pl-9 pr-3 py-1.5 text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#E10600]"
-            />
+          <div className="flex items-center gap-3">
+            {lastUpdated && (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                Updated {formatRelativeTime(lastUpdated)}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => fetchNews(true)}
+              disabled={refreshing}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#0D111A] hover:border-slate-400 dark:hover:border-white/30 text-xs font-mono font-bold text-slate-800 dark:text-white transition-colors shrink-0 disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-[#E10600] ${refreshing ? 'animate-spin' : ''}`} />
+              <span>{refreshing ? 'Syncing' : 'Refresh'}</span>
+            </button>
           </div>
         }
       />
 
-      {/* Category Filter Row */}
-      <div className="flex flex-wrap items-center gap-2 pb-4 border-b border-slate-200 dark:border-white/[0.08]">
-        {['ALL', 'Race Reports', 'Technical', 'Regulations', 'Transfers', 'BOOKMARKS'].map((cat) => {
-          const isBookmarks = cat === 'BOOKMARKS';
-          const count = isBookmarks ? bookmarkedUrls.length : null;
-          return (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 transition-colors ${
-                selectedCategory === cat
-                  ? 'bg-[#E10600] text-white'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.05] hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              {isBookmarks && <Bookmark className="w-3.5 h-3.5" />}
-              <span>{cat}</span>
-              {count !== null && <span className="opacity-80">({count})</span>}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Clean Hairline News Grid */}
-      {filteredArticles.length === 0 ? (
-        <div className="py-16 text-center text-sm font-mono text-slate-500 dark:text-slate-400">
-          No articles found matching the current filter.
+      {loading && articles.length === 0 ? (
+        <div className="py-20 text-center text-sm font-mono text-slate-500 dark:text-slate-400">
+          Loading latest Formula 1 stories...
+        </div>
+      ) : articles.length === 0 ? (
+        <div className="py-20 text-center text-sm font-mono text-slate-500 dark:text-slate-400">
+          No stories available right now.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-8">
-          {filteredArticles.map((article, idx) => {
-            const isBookmarked = bookmarkedUrls.includes(article.link);
-            return (
-              <article
-                key={article.link || idx}
-                className="border-t border-slate-200 dark:border-white/[0.1] pt-4 flex flex-col justify-between gap-4 group"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#E10600]">
-                      {article.source}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => toggleBookmark(article.link)}
-                      className="text-slate-400 hover:text-amber-500 transition-colors"
-                      title={isBookmarked ? 'Remove Bookmark' : 'Save Article'}
-                    >
-                      {isBookmarked ? (
-                        <BookmarkCheck className="w-4 h-4 text-amber-500" />
-                      ) : (
-                        <Bookmark className="w-4 h-4" />
+        <div className="space-y-8">
+          {/* Lead & Top Stories */}
+          {showHero && leadArticle && (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              <article className="lg:col-span-2 group rounded-2xl border border-slate-300 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/25 bg-white dark:bg-[#0D111A] overflow-hidden shadow-sm hover:shadow-md dark:shadow-none transition-all grid grid-cols-1 md:grid-cols-2">
+                <a
+                  href={leadArticle.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block overflow-hidden"
+                >
+                  <ArticleThumbnail
+                    url={leadArticle.thumbnail_url}
+                    source={leadArticle.source}
+                    title={leadArticle.title}
+                    tall
+                  />
+                </a>
+                <div className="p-5 sm:p-6 flex flex-col justify-between gap-4">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <SourceBadge source={leadArticle.source} />
+                      {leadArticle.category && (
+                        <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                          {leadArticle.category}
+                        </span>
                       )}
-                    </button>
+                    </div>
+
+                    <a
+                      href={leadArticle.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block"
+                    >
+                      <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white leading-snug group-hover:underline">
+                        {leadArticle.title}
+                      </h2>
+                    </a>
+
+                    <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-4">
+                      {leadArticle.description}
+                    </p>
                   </div>
 
-                  <h3 className="font-bold text-base text-slate-900 dark:text-white group-hover:text-[#E10600] transition-colors line-clamp-2 leading-snug">
-                    {article.title}
-                  </h3>
+                  <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-white/[0.08] text-xs font-mono">
+                    <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                      <Clock className="w-3.5 h-3.5" />
+                      {formatRelativeTime(leadArticle.pub_date)}
+                    </span>
+                    <a
+                      href={leadArticle.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-[#C80500] dark:text-[#FF453A] font-bold hover:underline"
+                    >
+                      <span>Read Full Story</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+              </article>
 
-                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
-                    {article.description}
-                  </p>
+              {/* Two Secondary Spotlights */}
+              <div className="flex flex-col gap-5">
+                {sideArticles.map((art, idx) => (
+                  <article
+                    key={art.link || `side-${idx}`}
+                    className="group flex-1 rounded-2xl border border-slate-300 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/25 bg-white dark:bg-[#0D111A] p-4 shadow-sm hover:shadow-md dark:shadow-none transition-all flex flex-col justify-between gap-3"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <SourceBadge source={art.source} />
+                        <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                          {formatRelativeTime(art.pub_date)}
+                        </span>
+                      </div>
+
+                      <a
+                        href={art.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block"
+                      >
+                        <h3 className="font-bold text-base text-slate-900 dark:text-white leading-snug line-clamp-2 group-hover:underline">
+                          {art.title}
+                        </h3>
+                      </a>
+
+                      <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
+                        {art.description}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
+                      <span>{art.category || 'Paddock'}</span>
+                      <a
+                        href={art.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[#C80500] dark:text-[#FF453A] font-bold hover:underline"
+                      >
+                        <span>Read</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Editorial Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {gridArticles.map((article, idx) => (
+              <article
+                key={article.link || idx}
+                className="group hover-lift rounded-2xl border border-slate-300 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/25 bg-white dark:bg-[#0D111A] overflow-hidden shadow-sm hover:shadow-md dark:shadow-none flex flex-col justify-between"
+              >
+                <div>
+                  <a
+                    href={article.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block overflow-hidden"
+                  >
+                    <ArticleThumbnail
+                      url={article.thumbnail_url}
+                      source={article.source}
+                      title={article.title}
+                    />
+                  </a>
+
+                  <div className="p-4 sm:p-5 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 min-w-0">
+                      <SourceBadge source={article.source} />
+                      {article.category && (
+                        <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
+                          {article.category}
+                        </span>
+                      )}
+                    </div>
+
+                    <a
+                      href={article.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block"
+                    >
+                      <h3 className="font-bold text-base text-slate-900 dark:text-white leading-snug line-clamp-2 group-hover:underline">
+                        {article.title}
+                      </h3>
+                    </a>
+
+                    <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
+                      {article.description}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="flex items-center justify-between text-xs font-mono text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200/60 dark:border-white/[0.06]">
+                <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-slate-200/70 dark:border-white/[0.06] flex items-center justify-between text-xs font-mono text-slate-500 dark:text-slate-400">
                   <span className="flex items-center gap-1.5 text-[11px]">
                     <Clock className="w-3 h-3" />
-                    <span>{new Date(article.pub_date).toLocaleDateString()}</span>
+                    <span>{formatRelativeTime(article.pub_date)}</span>
                   </span>
 
                   <a
                     href={article.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[#E10600] hover:underline font-bold flex items-center gap-1 text-xs"
+                    className="text-[#C80500] dark:text-[#FF453A] hover:underline font-bold flex items-center gap-1 text-xs"
                   >
                     <span>Read Full</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
               </article>
-            );
-          })}
+            ))}
+          </div>
         </div>
       )}
     </div>
