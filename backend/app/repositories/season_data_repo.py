@@ -40,6 +40,11 @@ def load_season_2027() -> Dict[str, Any]:
     return _load_json_fresh("season_2027.json")
 
 
+def load_constructors_history() -> Dict[str, Any]:
+    """Load rich historical constructor career profiles from constructors_history.json."""
+    return _load_json_fresh("constructors_history.json").get("constructors", {})
+
+
 def get_2027_grid_flat() -> List[Dict[str, Any]]:
     """Return flat 22-car grid reference list from season_2027.json for live/replay defaults."""
     data = load_season_2027()

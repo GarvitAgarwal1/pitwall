@@ -2,6 +2,8 @@
 
 import os
 import sys
+from unittest.mock import AsyncMock
+
 from fastapi.testclient import TestClient
 
 backend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -9,6 +11,7 @@ if backend_dir not in sys.path:
     sys.path.insert(0, backend_dir)
 
 from app.main import app
+from app.services.session_analysis import openf1_client
 
 
 def test_v1_system_health_and_ready():
@@ -55,6 +58,15 @@ def test_v1_teams_2027_11_teams_22_drivers():
         assert driver_count == 22
         team_ids = {t["constructor_id"] for t in data["teams"]}
         assert {"audi", "cadillac", "mercedes", "ferrari"}.issubset(team_ids)
+
+        merc = client.get("/api/v1/teams/mercedes/career")
+        assert merc.status_code == 200
+        mdata = merc.json()
+        assert mdata["constructor_id"] == "mercedes"
+        assert mdata["career_stats"]["wcc_titles"] == 9
+        assert len(mdata["wcc_years"]) == 9
+        assert len(mdata["wdc_champions"]) == 10
+        assert len(mdata["photos"]) >= 3
 
 
 def test_v1_standings_era_boundaries():
@@ -111,3 +123,207 @@ def test_v1_replay_engine():
         assert len(payload["drivers"]) == 22
         assert len(payload["track_positions"]) == 22
         assert len(payload["team_radio"]) > 0
+
+
+def test_v1_session_analysis_uses_recorded_data_and_keeps_missing_values(monkeypatch):
+    session = {
+        "session_key": 111, "meeting_key": 10, "session_name": "Race", "session_type": "Race",
+        "date_start": "2024-06-09T18:00:00Z", "date_end": "2024-06-09T20:00:00Z",
+    }
+    cancelled = {**session, "session_key": 112, "is_cancelled": True}
+    sessions = AsyncMock(return_value=[cancelled, session])
+    monkeypatch.setattr(openf1_client, "get_sessions", sessions)
+    monkeypatch.setattr(openf1_client, "get_meetings", AsyncMock(return_value=[
+        {"meeting_key": 10, "meeting_name": "Canadian Grand Prix"},
+    ]))
+    monkeypatch.setattr(openf1_client, "get_drivers", AsyncMock(return_value=[
+        {"driver_number": 1, "name_acronym": "VER", "full_name": "Max Verstappen"},
+    ]))
+    laps = AsyncMock(return_value=[
+        {"driver_number": 1, "lap_number": 1, "date_start": "2024-06-09T18:00:00Z", "lap_duration": 92,
+         "duration_sector_1": 29, "duration_sector_2": 31, "duration_sector_3": 31, "st_speed": 302},
+        {"driver_number": 1, "lap_number": 2, "lap_duration": 93,
+         "duration_sector_1": 30, "duration_sector_2": 30, "duration_sector_3": 32, "st_speed": 309},
+        {"driver_number": 1, "lap_number": 3, "lap_duration": 89,
+         "duration_sector_1": 27, "is_pit_out_lap": True},
+        {"driver_number": 1, "lap_number": 4},
+        {"driver_number": 99, "lap_number": 1, "lap_duration": 95, "duration_sector_1": 29},
+    ])
+    monkeypatch.setattr(openf1_client, "get_laps", laps)
+    monkeypatch.setattr(openf1_client, "get_stints", AsyncMock(return_value=[
+        {"driver_number": 1, "lap_start": 1, "lap_end": 3, "compound": "MEDIUM"},
+    ]))
+    monkeypatch.setattr(openf1_client, "get_positions", AsyncMock(return_value=[
+        {"driver_number": 1, "date": "2024-06-09T18:00:50Z", "position": 2},
+        {"driver_number": 1, "date": "2024-06-09T18:01:33Z", "position": 1},
+    ]))
+
+    with TestClient(app) as client:
+        old = client.get("/api/v1/analytics/sessions/2022").json()
+        assert old["meetings"] == [] and "2023" in old["era_notice"]
+        sessions.assert_not_called()
+        meetings = client.get("/api/v1/analytics/sessions/2024").json()["meetings"]
+        assert [entry["key"] for entry in meetings[0]["sessions"]] == [111]
+        response = client.get("/api/v1/analytics/session/111")
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["source"] == "OpenF1"
+        driver, unknown = payload["drivers"]
+        assert driver["code"] == "VER" and driver["best_lap"] == 92
+        assert driver["best_sectors"] == [29, 30, 31] and driver["ideal_lap"] == 90
+        assert driver["top_speed"] == 309 and driver["stints"][0]["compound"] == "MEDIUM"
+        assert driver["laps"][0]["position"] == 2
+        assert driver["laps"][0]["finish_time"] == 1717956092.0
+        assert driver["laps"][3]["time"] is None
+        assert driver["laps"][3]["finish_time"] is None
+        assert unknown["name"] == "Car 99" and unknown["ideal_lap"] is None
+        assert client.get("/api/v1/analytics/session/112").json()["drivers"] == []
+        laps.assert_awaited_once_with(session_key=111)
+
+        laps.return_value = []
+        assert client.get("/api/v1/analytics/session/111").json()["drivers"] == []
+
+
+def test_v1_all_eleven_team_career_pages():
+    expected_teams = [
+        "mercedes",
+        "ferrari",
+        "red_bull",
+        "mclaren",
+        "aston_martin",
+        "alpine",
+        "williams",
+        "rb",
+        "haas",
+        "audi",
+        "cadillac",
+    ]
+    with TestClient(app) as client:
+        for team_id in expected_teams:
+            res = client.get(f"/api/v1/teams/{team_id}/career")
+            assert res.status_code == 200, f"Missing career profile for {team_id}"
+            payload = res.json()
+            assert payload["constructor_id"] == team_id
+            assert len(payload.get("drivers", [])) == 2
+            assert len(payload.get("milestones", [])) > 0
+
+
+def test_v1_analytics_teammate_h2h_and_standings_progression(monkeypatch):
+    sample_races = [
+        {
+            "season": "2026",
+            "round": "1",
+            "raceName": "Australian Grand Prix",
+            "date": "2026-03-08",
+            "Results": [
+                {
+                    "number": "12",
+                    "position": "1",
+                    "grid": "2",
+                    "points": "25",
+                    "status": "Finished",
+                    "Driver": {"driverId": "antonelli", "code": "ANT", "givenName": "Kimi", "familyName": "Antonelli"},
+                    "Constructor": {"constructorId": "mercedes", "name": "Mercedes"},
+                    "FastestLap": {"rank": "1"},
+                },
+                {
+                    "number": "63",
+                    "position": "2",
+                    "grid": "1",
+                    "points": "18",
+                    "status": "Finished",
+                    "Driver": {"driverId": "russell", "code": "RUS", "givenName": "George", "familyName": "Russell"},
+                    "Constructor": {"constructorId": "mercedes", "name": "Mercedes"},
+                },
+            ],
+        },
+        {
+            "season": "2026",
+            "round": "2",
+            "raceName": "Chinese Grand Prix",
+            "date": "2026-03-15",
+            "Results": [
+                {
+                    "number": "63",
+                    "position": "1",
+                    "grid": "1",
+                    "points": "25",
+                    "status": "Finished",
+                    "Driver": {"driverId": "russell", "code": "RUS", "givenName": "George", "familyName": "Russell"},
+                    "Constructor": {"constructorId": "mercedes", "name": "Mercedes"},
+                },
+                {
+                    "number": "12",
+                    "position": "3",
+                    "grid": "4",
+                    "points": "15",
+                    "status": "Finished",
+                    "Driver": {"driverId": "antonelli", "code": "ANT", "givenName": "Kimi", "familyName": "Antonelli"},
+                    "Constructor": {"constructorId": "mercedes", "name": "Mercedes"},
+                },
+            ],
+        },
+    ]
+    sample_quali = [
+        {
+            "season": "2026",
+            "round": "1",
+            "QualifyingResults": [
+                {"position": "1", "Driver": {"driverId": "russell", "code": "RUS"}, "Constructor": {"constructorId": "mercedes"}},
+                {"position": "2", "Driver": {"driverId": "antonelli", "code": "ANT"}, "Constructor": {"constructorId": "mercedes"}},
+            ],
+        },
+        {
+            "season": "2026",
+            "round": "2",
+            "QualifyingResults": [
+                {"position": "1", "Driver": {"driverId": "antonelli", "code": "ANT"}, "Constructor": {"constructorId": "mercedes"}},
+                {"position": "2", "Driver": {"driverId": "russell", "code": "RUS"}, "Constructor": {"constructorId": "mercedes"}},
+            ],
+        },
+    ]
+
+    sample_sprints = [
+        {
+            "season": "2026",
+            "round": "2",
+            "SprintResults": [
+                {"points": "8", "Driver": {"driverId": "antonelli", "code": "ANT"}, "Constructor": {"constructorId": "mercedes", "name": "Mercedes"}},
+                {"points": "7", "Driver": {"driverId": "russell", "code": "RUS"}, "Constructor": {"constructorId": "mercedes", "name": "Mercedes"}},
+            ],
+        }
+    ]
+
+    from app.repositories.race_repo import race_repo
+    monkeypatch.setattr(race_repo, "get_season_results", AsyncMock(return_value=sample_races))
+    monkeypatch.setattr(race_repo, "get_season_qualifying", AsyncMock(return_value=sample_quali))
+    monkeypatch.setattr(race_repo, "get_season_sprints", AsyncMock(return_value=sample_sprints))
+
+    with TestClient(app) as client:
+        h2h = client.get("/api/v1/analytics/h2h?season=2026&d1=antonelli&d2=russell")
+        assert h2h.status_code == 200
+        h_json = h2h.json()
+        assert h_json["qualifying_h2h"] == {"antonelli": 1, "russell": 1}
+        assert h_json["race_h2h"] == {"antonelli": 1, "russell": 1}
+        assert len(h_json["round_by_round"]) == 2
+        assert h_json["driver1"]["points"] == 48.0
+        assert h_json["driver2"]["points"] == 50.0
+        assert h_json["driver1"]["fastest_laps"] == 1
+        assert h_json["driver1"]["poles"] == 1
+
+        team_h2h = client.get("/api/v1/analytics/teammate-h2h?season=2026")
+        assert team_h2h.status_code == 200
+        t_json = team_h2h.json()
+        assert len(t_json["matchups"]) >= 1
+        merc = t_json["matchups"][0]
+        assert merc["constructor_id"] == "mercedes"
+        assert merc["qualifying_h2h"]["shared_rounds"] == 2
+        assert merc["race_h2h"]["shared_rounds"] == 2
+
+        exp = client.get("/api/v1/analytics/season-explorer/2026")
+        assert exp.status_code == 200
+        e_json = exp.json()
+        assert len(e_json["championship_progression"]) == 2
+        assert e_json["championship_progression"][1]["ANT"] == 48.0
+        assert len(e_json["constructor_progression"]) == 2
+        assert e_json["constructor_progression"][1]["Mercedes"] == 98.0

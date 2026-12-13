@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, Calendar, Shield, Trophy, Users, Wrench } from 'lucide-react';
+import { ArrowUpRight, Trophy } from 'lucide-react';
 import { teamsApi } from '../../api/domainApis';
+import { CONSTRUCTORS_LIST } from '../../data/constructorsCareerFallback';
 import { usePreferences } from '../../store/preferences';
 import { getAccessibleAccentColor, getTeamColor } from '../../utils/theme';
 import {
@@ -9,7 +10,6 @@ import {
   getDriverProfile,
 } from '../../utils/drivers';
 import CountryFlag from '../../components/common/CountryFlag';
-import Modal from '../../components/common/Modal';
 import { SectionHeader } from '../../components/ui/Primitives';
 
 function FallbackCarSilhouette({ color = '#E10600' }) {
@@ -77,20 +77,28 @@ function CarLiveryImage({ constructorId, constructorName, color, large = false }
   );
 }
 
-export default function TeamsView() {
+export default function TeamsView({ onSelectTeam }) {
   const { theme } = usePreferences();
   const isLight = theme === 'light';
-  const [teams, setTeams] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedTeam, setSelectedTeam] = useState(null);
+  const [teams, setTeams] = useState(CONSTRUCTORS_LIST);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    setLoading(true);
+    let active = true;
     teamsApi
       .get2027Teams()
-      .then((res) => setTeams(res?.teams || []))
+      .then((res) => {
+        if (active && res?.teams?.length > 0) {
+          setTeams(res.teams);
+        }
+      })
       .catch(() => {})
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -114,7 +122,7 @@ export default function TeamsView() {
               <button
                 key={team.constructor_id}
                 type="button"
-                onClick={() => setSelectedTeam(team)}
+                onClick={() => onSelectTeam && onSelectTeam(team.constructor_id)}
                 className="group relative text-left rounded-2xl overflow-hidden border border-slate-300 dark:border-white/10 shadow-sm hover:shadow-md dark:shadow-none transition-colors hover:border-slate-400 dark:hover:border-white/25 bg-white dark:bg-[#0D111A] p-6 flex flex-col justify-between gap-5"
                 style={{
                   backgroundImage: isLight
@@ -150,7 +158,7 @@ export default function TeamsView() {
                   </div>
 
                   <span className="inline-flex items-center gap-1 text-xs font-mono font-bold text-slate-600 dark:text-slate-300 group-hover:text-slate-950 dark:group-hover:text-white shrink-0">
-                    Details <ArrowUpRight className="w-4 h-4" />
+                    Career <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </span>
                 </div>
 
@@ -221,110 +229,6 @@ export default function TeamsView() {
           })}
         </div>
       )}
-
-      {/* Constructor & Driver Details Modal */}
-      <Modal
-        isOpen={Boolean(selectedTeam)}
-        onClose={() => setSelectedTeam(null)}
-        title={selectedTeam?.full_name || selectedTeam?.constructor_name || 'Constructor Profile'}
-        icon={Shield}
-        maxWidth="max-w-3xl"
-      >
-        {selectedTeam && (
-          <div className="space-y-6">
-            <div className="flex flex-col items-center py-4 px-4 rounded-xl bg-slate-100/80 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.08]">
-              <CarLiveryImage
-                constructorId={selectedTeam.constructor_id}
-                constructorName={selectedTeam.constructor_name}
-                color={getAccessibleAccentColor(selectedTeam.color, isLight)}
-                large
-              />
-              <div className="text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-300 mt-3 font-semibold">
-                Power Unit: {selectedTeam.power_unit}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-              <div>
-                <div className="font-mono uppercase text-[10px] text-slate-600 dark:text-slate-400 flex items-center gap-1">
-                  <Wrench className="w-3 h-3" /> Power Unit
-                </div>
-                <div className="font-bold text-slate-900 dark:text-white mt-1">
-                  {selectedTeam.power_unit}
-                </div>
-              </div>
-              <div>
-                <div className="font-mono uppercase text-[10px] text-slate-600 dark:text-slate-400 flex items-center gap-1">
-                  <Users className="w-3 h-3" /> Team Chief
-                </div>
-                <div className="font-bold text-slate-900 dark:text-white mt-1">
-                  {selectedTeam.team_principal}
-                </div>
-              </div>
-              <div>
-                <div className="font-mono uppercase text-[10px] text-slate-600 dark:text-slate-400">
-                  Base & Titles
-                </div>
-                <div className="font-bold text-slate-900 dark:text-white mt-1">
-                  {selectedTeam.base} ({selectedTeam.championships} WCC)
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-4 border-t border-slate-200 dark:border-white/[0.08] pt-4">
-              <div className="text-xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400 flex items-center gap-1.5 font-semibold">
-                <Calendar className="w-3.5 h-3.5 text-[#E10600]" />
-                Current Drivers & Career Debut
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {selectedTeam.drivers?.map((drv) => {
-                  const fullName = `${drv.given_name} ${drv.family_name}`.trim();
-                  const accent = getAccessibleAccentColor(selectedTeam.color, isLight);
-                  const seasonInfo = CURRENT_DRIVER_SEASONS[drv.driver_code] || {
-                    debuted: 2026,
-                    summary: drv.role || 'Active Championship Driver',
-                  };
-                  return (
-                    <div
-                      key={drv.driver_id}
-                      className="flex items-start gap-3.5 border-l-2 pl-3.5 py-1"
-                      style={{ borderColor: accent }}
-                    >
-                      <CurrentDriverPortrait
-                        code={drv.driver_code}
-                        number={drv.driver_number}
-                        color={selectedTeam.color}
-                        accessibleColor={accent}
-                        name={fullName}
-                      />
-                      <div className="min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-sm text-slate-900 dark:text-white">
-                            {fullName}
-                          </span>
-                          <span className="font-mono text-xs font-black shrink-0" style={{ color: accent }}>
-                            #{drv.driver_number} {drv.driver_code}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 mt-0.5 text-[11px] font-mono text-slate-600 dark:text-slate-400">
-                          <CountryFlag value={drv.nationality} className="text-[11px]" />
-                          <span>•</span>
-                          <span className="text-[#C80500] dark:text-[#FF453A] font-bold">
-                            Debuted {seasonInfo.debuted}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-700 dark:text-slate-300 mt-1.5 leading-relaxed">
-                          {seasonInfo.summary}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
-      </Modal>
     </div>
   );
 }

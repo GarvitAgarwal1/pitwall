@@ -7,7 +7,7 @@ import {
   Download,
   Sliders,
   Filter,
-  Sparkles,
+  Flag,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -22,9 +22,17 @@ import {
   Bar,
 } from 'recharts';
 import { analyticsApi } from '../../api/analyticsApi';
+import { calendarApi } from '../../api/domainApis';
 import { usePreferences } from '../../store/preferences';
 import { formatLapTime, formatSpeed } from '../../utils/formatters';
+import { getAccessibleAccentColor, getTeamColor } from '../../utils/theme';
 import { EraNotice, SeasonSelect, SectionHeader } from '../../components/ui/Primitives';
+import SessionAnalysisView from './SessionAnalysisView';
+
+const DISTINCT_DRIVER_PALETTE = {
+  light: ['#007A6E', '#004E98', '#2563EB', '#EA580C', '#C80500', '#991B1B', '#D97706', '#0F766E', '#4F46E5', '#BE185D'],
+  dark: ['#27F4D2', '#60A5FA', '#3671C6', '#FF8000', '#F43F5E', '#FB7185', '#FBBF24', '#34D399', '#A78BFA', '#F472B6'],
+};
 
 const DRIVER_OPTIONS_22 = [
   { num: 12, code: 'ANT', name: 'Kimi Antonelli', id: 'antonelli', color: '#27F4D2' },
@@ -33,7 +41,7 @@ const DRIVER_OPTIONS_22 = [
   { num: 44, code: 'HAM', name: 'Lewis Hamilton', id: 'hamilton', color: '#E8002D' },
   { num: 3, code: 'VER', name: 'Max Verstappen', id: 'max_verstappen', color: '#3671C6' },
   { num: 6, code: 'HAD', name: 'Isack Hadjar', id: 'hadjar', color: '#3671C6' },
-  { num: 4, code: 'NOR', name: 'Lando Norris', id: 'norris', color: '#FF8000' },
+  { num: 1, code: 'NOR', name: 'Lando Norris', id: 'norris', color: '#FF8000' },
   { num: 81, code: 'PIA', name: 'Oscar Piastri', id: 'piastri', color: '#FF8000' },
   { num: 14, code: 'ALO', name: 'Fernando Alonso', id: 'alonso', color: '#229971' },
   { num: 55, code: 'SAI', name: 'Carlos Sainz', id: 'sainz', color: '#64C4FF' },
@@ -41,16 +49,22 @@ const DRIVER_OPTIONS_22 = [
   { num: 11, code: 'PER', name: 'Sergio Pérez', id: 'perez', color: '#D4AF37' },
 ];
 
-export default function AnalyticsSuiteView({ initialTab = 'pace' }) {
-  const { speedUnit, selectedSeason } = usePreferences();
-  const [activeTab, setActiveTab] = useState(initialTab); // 'pace' | 'telemetry' | 'h2h' | 'explorer'
+export default function AnalyticsSuiteView({ initialTab = 'session' }) {
+  const { speedUnit, selectedSeason, theme } = usePreferences();
+  const isLight = theme === 'light';
+  const [activeTab, setActiveTab] = useState(initialTab === 'h2h' ? 'teammates' : initialTab);
   const [season, setSeason] = useState(Math.min(2026, selectedSeason || 2026));
   const [roundNum, setRoundNum] = useState(23);
+  const [scheduleRaces, setScheduleRaces] = useState([]);
+
+  // Teammate H2H (All 11 teams) state
+  const [teammateData, setTeammateData] = useState(null);
+  const [teammateLoading, setTeammateLoading] = useState(false);
 
   // Tab A state
   const [cleanAirOnly, setCleanAirOnly] = useState(true);
   const [paceData, setPaceData] = useState(null);
-  const [selectedPaceDrivers, setSelectedPaceDrivers] = useState(['ANT', 'VER', 'LEC', 'NOR']);
+  const [selectedPaceDrivers, setSelectedPaceDrivers] = useState([]);
 
   // Tab B state
   const [telD1, setTelD1] = useState(12);
@@ -58,32 +72,69 @@ export default function AnalyticsSuiteView({ initialTab = 'pace' }) {
   const [telLap, setTelLap] = useState(15);
   const [telData, setTelData] = useState(null);
 
-  // Tab C state
-  const [h2hD1, setH2hD1] = useState('antonelli');
-  const [h2hD2, setH2hD2] = useState('russell');
-  const [h2hData, setH2hData] = useState(null);
-
   // Tab D state
   const [eraFilter, setEraFilter] = useState('all');
   const [explorerData, setExplorerData] = useState(null);
+  const [explorerChartMode, setExplorerChartMode] = useState('drivers');
+
+  // Keep schedule synced for accurate GP round names when switching seasons
+  useEffect(() => {
+    let active = true;
+    calendarApi
+      .getSeasonCalendar(season)
+      .then((res) => {
+        if (!active) return;
+        const races = res?.races || [];
+        setScheduleRaces(races);
+        if (races.length > 0 && roundNum > races.length) {
+          setRoundNum(races.length);
+        }
+      })
+      .catch(() => {
+        if (active) setScheduleRaces([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [season]);
 
   // Fetch active tab data
   useEffect(() => {
     let active = true;
-    if (activeTab === 'pace') {
+    if (activeTab === 'teammates') {
+      setTeammateLoading(true);
+      analyticsApi
+        .getTeammateH2H(season)
+        .then((res) => active && setTeammateData(res))
+        .catch(() => {})
+        .finally(() => active && setTeammateLoading(false));
+    } else if (activeTab === 'pace') {
       analyticsApi
         .getRacePace(season, roundNum, cleanAirOnly)
-        .then((res) => active && setPaceData(res))
+        .then((res) => {
+          if (!active) return;
+          setPaceData(res);
+          const avail = (res?.drivers || []).map((d) => d.driver_code);
+          if (avail.length > 0) {
+            setSelectedPaceDrivers((prev) => {
+              const valid = prev.filter((c) => avail.includes(c));
+              return valid.length > 0 ? valid : avail.slice(0, 5);
+            });
+          }
+        })
         .catch(() => {});
     } else if (activeTab === 'telemetry') {
       analyticsApi
         .getTelemetryCompare(season, roundNum, telD1, telD2, telLap)
-        .then((res) => active && setTelData(res))
-        .catch(() => {});
-    } else if (activeTab === 'h2h') {
-      analyticsApi
-        .getHeadToHead(season, h2hD1, h2hD2)
-        .then((res) => active && setH2hData(res))
+        .then((res) => {
+          if (!active) return;
+          setTelData(res);
+          const availNums = (res?.drivers || []).map((d) => d.driver_number);
+          if (availNums.length >= 2) {
+            if (!availNums.includes(telD1)) setTelD1(availNums[0]);
+            if (!availNums.includes(telD2)) setTelD2(availNums[1]);
+          }
+        })
         .catch(() => {});
     } else if (activeTab === 'explorer') {
       analyticsApi
@@ -94,7 +145,7 @@ export default function AnalyticsSuiteView({ initialTab = 'pace' }) {
     return () => {
       active = false;
     };
-  }, [activeTab, season, roundNum, cleanAirOnly, telD1, telD2, telLap, h2hD1, h2hD2, eraFilter]);
+  }, [activeTab, season, roundNum, cleanAirOnly, telD1, telD2, telLap, eraFilter]);
 
   // Transform degradation curves for Recharts by tyre_age
   const degChartRows = useMemo(() => {
@@ -118,20 +169,6 @@ export default function AnalyticsSuiteView({ initialTab = 'pace' }) {
       d2_speed_unit: Math.round(pt.d2_speed * factor),
     }));
   }, [telData, speedUnit]);
-
-  // Combine H2H cumulative points curve
-  const h2hPointsRows = useMemo(() => {
-    if (!h2hData?.driver1 || !h2hData?.driver2) return [];
-    const map = {};
-    (h2hData.driver1.round_points || []).forEach((p) => {
-      map[p.round] = { round: p.round, d1: p.cumulative_points };
-    });
-    (h2hData.driver2.round_points || []).forEach((p) => {
-      if (!map[p.round]) map[p.round] = { round: p.round };
-      map[p.round].d2 = p.cumulative_points;
-    });
-    return Object.values(map).sort((a, b) => a.round - b.round);
-  }, [h2hData]);
 
   // 1-Click Shareable PNG Snapshot Generator (Canvas API)
   const exportPngSnapshot = () => {
@@ -180,14 +217,10 @@ export default function AnalyticsSuiteView({ initialTab = 'pace' }) {
           (s) => `${s.label.padEnd(8)} Dominant: ${s.dominant_driver}  (${s.speed_diff_kmh > 0 ? '+' : ''}${s.speed_diff_kmh} km/h)`
         ),
       ];
-    } else if (activeTab === 'h2h' && h2hData?.driver1) {
-      rows = [
-        `${h2hData.driver1.name} (${h2hData.driver1.points} pts, ${h2hData.driver1.wins} wins)`,
-        `VS`,
-        `${h2hData.driver2.name} (${h2hData.driver2.points} pts, ${h2hData.driver2.wins} wins)`,
-        `Quali H2H: ${Object.values(h2hData.qualifying_h2h || {}).join(' - ')}`,
-        `Race  H2H: ${Object.values(h2hData.race_h2h || {}).join(' - ')}`,
-      ];
+    } else if (activeTab === 'teammates' && teammateData?.matchups?.length) {
+      rows = teammateData.matchups.slice(0, 6).map(
+        (m) => `${m.constructor_name.padEnd(14)} ${m.driver1.code} vs ${m.driver2.code}   Q: ${m.qualifying_h2h?.d1}-${m.qualifying_h2h?.d2}   R: ${m.race_h2h?.d1}-${m.race_h2h?.d2}`
+      );
     } else if (explorerData?.racecraft_matrix) {
       rows = explorerData.racecraft_matrix.slice(0, 6).map(
         (r) => `P${String(r.position).padStart(2)}  ${r.driver_code}  ${r.points} pts   Consistency: ${r.finish_consistency}%   Reliability: ${r.reliability_pct}%`
@@ -215,9 +248,7 @@ export default function AnalyticsSuiteView({ initialTab = 'pace' }) {
   return (
     <div className="space-y-6">
       <SectionHeader
-        badge="Flagship Analytics Suite"
-        subtitle="1950–2026 Multi-Era Historical + 2023–2026 High-Frequency OpenF1 Telemetry"
-        title="Pitwall Motorsport Analytics Hub"
+        title="Motorsport analytics"
         rightContent={
           <div className="flex flex-wrap items-center gap-2">
             <SeasonSelect value={season} onChange={setSeason} maxYear={2026} />
@@ -228,31 +259,37 @@ export default function AnalyticsSuiteView({ initialTab = 'pace' }) {
                 className="bg-white dark:bg-[#111520] border border-slate-300 dark:border-white/15 rounded-lg px-3 py-1.5 text-xs font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:border-[#E10600]"
                 aria-label="Select Round"
               >
-                {Array.from({ length: 24 }, (_, i) => i + 1).map((r) => (
-                  <option key={r} value={r}>
-                    Round {r}
-                  </option>
-                ))}
+                {scheduleRaces.length > 0
+                  ? scheduleRaces.map((r) => (
+                      <option key={r.round} value={r.round}>
+                        R{r.round} · {r.race_name}
+                      </option>
+                    ))
+                  : Array.from({ length: 24 }, (_, i) => i + 1).map((r) => (
+                      <option key={r} value={r}>
+                        Round {r}
+                      </option>
+                    ))}
               </select>
             )}
-            <button
+            {activeTab !== 'session' && <button
               onClick={exportPngSnapshot}
               className="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-950 font-mono font-bold text-xs flex items-center gap-1.5 hover:opacity-90 transition-opacity"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export PNG Card</span>
-            </button>
+            </button>}
           </div>
         }
       />
 
-      {/* 4 Flagship Tab Switcher */}
       <div className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-white/[0.08] pb-3">
         {[
-          { id: 'pace', label: 'A. Race Pace & Degradation', icon: LineChartIcon, span: '2023–2026' },
-          { id: 'telemetry', label: 'B. Telemetry & Track Dominance', icon: Gauge, span: '2023–2026' },
-          { id: 'h2h', label: 'C. Driver & Constructor H2H', icon: Users, span: '1950–2026' },
-          { id: 'explorer', label: 'D. Season & Era Explorer', icon: Trophy, span: '1950–2026' },
+          { id: 'session', label: 'Lap Times & Standings', icon: Flag },
+          { id: 'teammates', label: 'Teammate H2H (All Teams)', icon: Users },
+          { id: 'explorer', label: 'Season Standings Graph', icon: Trophy },
+          { id: 'pace', label: 'Pace & Degradation', icon: LineChartIcon },
+          { id: 'telemetry', label: 'Telemetry', icon: Gauge },
         ].map((t) => {
           const Icon = t.icon;
           const isActive = activeTab === t.id;
@@ -260,7 +297,8 @@ export default function AnalyticsSuiteView({ initialTab = 'pace' }) {
             <button
               key={t.id}
               onClick={() => setActiveTab(t.id)}
-              className={`flex-1 min-w-0 sm:min-w-[180px] px-4 py-2.5 rounded-xl font-mono text-xs font-bold flex items-center justify-between transition-all ${
+              aria-pressed={isActive}
+              className={`px-3 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all ${
                 isActive
                   ? 'bg-[#E10600] text-white shadow-md'
                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.05] hover:text-slate-900 dark:hover:text-white'
@@ -270,13 +308,122 @@ export default function AnalyticsSuiteView({ initialTab = 'pace' }) {
                 <Icon className="w-4 h-4" />
                 <span>{t.label}</span>
               </span>
-              <span className={`text-[10px] px-1.5 py-0.5 rounded ${isActive ? 'bg-black/25' : 'bg-slate-200 dark:bg-[#1C2230]'}`}>
-                {t.span}
-              </span>
             </button>
           );
         })}
       </div>
+
+      {activeTab === 'session' && <SessionAnalysisView key={season} season={season} />}
+
+      {/* ==================== TAB TEAMMATES: ALL 11 CONSTRUCTORS H2H MATRIX ==================== */}
+      {activeTab === 'teammates' && (
+        <div className="space-y-5">
+          <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-4 shadow-sm dark:shadow-none">
+            <h2 className="text-lg font-black text-slate-900 dark:text-white">
+              {season} Teammate Head-to-Head Matrix
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Constructor-scoped Qualifying and Grand Prix finish duels (including Sprint &amp; GP points scored for each team).
+            </p>
+          </div>
+
+          {teammateLoading && !teammateData ? (
+            <div className="py-16 text-center text-sm font-mono text-slate-500 dark:text-slate-400">
+              Aggregating {season} qualifying &amp; race teammate duels...
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {(teammateData?.matchups || []).map((m) => {
+                const rawTeam = getTeamColor(m.constructor_name);
+                const teamInk = getAccessibleAccentColor(rawTeam, isLight);
+                const qTotal = Math.max(1, (m.qualifying_h2h?.d1 || 0) + (m.qualifying_h2h?.d2 || 0));
+                const rTotal = Math.max(1, (m.race_h2h?.d1 || 0) + (m.race_h2h?.d2 || 0));
+                return (
+                  <div
+                    key={m.constructor_id}
+                    className="relative rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-5 overflow-hidden flex flex-col justify-between gap-4 shadow-sm dark:shadow-none"
+                  >
+                    <div className="absolute top-0 left-0 right-0 h-1.5" style={{ backgroundColor: rawTeam }} />
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <div>
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          P{m.constructor_position} WCC · {m.constructor_points} PTS
+                        </span>
+                        <h3 className="text-base font-black text-slate-900 dark:text-white">
+                          {m.constructor_name}
+                        </h3>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 text-xs font-mono">
+                      {[m.driver1, m.driver2].map((drv, idx) => (
+                        <div
+                          key={drv.driver_id}
+                          className={`rounded-xl p-3 border ${
+                            idx === 0
+                              ? 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03]'
+                              : 'border-slate-200 dark:border-white/10 bg-white dark:bg-transparent'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="font-black text-sm text-slate-900 dark:text-white">{drv.code}</span>
+                            <span className="font-bold tabular-nums" style={{ color: teamInk }}>
+                              {drv.points} pts
+                            </span>
+                          </div>
+                          <div className="font-sans text-xs text-slate-600 dark:text-slate-300 truncate mt-0.5">
+                            {drv.name}
+                          </div>
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1.5">
+                            {drv.wins}W · {drv.podiums}P · Avg {drv.avg_finish ? `P${drv.avg_finish}` : '—'}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="space-y-2 pt-1 text-[11px] font-mono">
+                      <div>
+                        <div className="flex justify-between text-slate-600 dark:text-slate-300 mb-1">
+                          <span>{m.driver1.code} {m.qualifying_h2h?.d1 ?? 0}</span>
+                          <span className="text-[10px] uppercase tracking-wider text-slate-500">
+                            Quali ({m.qualifying_h2h?.shared_rounds ?? 0} shared)
+                          </span>
+                          <span>{m.qualifying_h2h?.d2 ?? 0} {m.driver2.code}</span>
+                        </div>
+                        <div className="h-2 rounded-full overflow-hidden flex bg-slate-200 dark:bg-white/10">
+                          <div
+                            style={{ width: `${((m.qualifying_h2h?.d1 || 0) / qTotal) * 100}%`, backgroundColor: rawTeam }}
+                          />
+                          <div
+                            style={{ width: `${((m.qualifying_h2h?.d2 || 0) / qTotal) * 100}%`, backgroundColor: isLight ? '#64748B' : '#475569' }}
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <div className="flex justify-between text-slate-600 dark:text-slate-300 mb-1">
+                          <span>{m.driver1.code} {m.race_h2h?.d1 ?? 0}</span>
+                          <span className="text-[10px] uppercase tracking-wider text-slate-500">
+                            Race ({m.race_h2h?.shared_rounds ?? 0} shared)
+                          </span>
+                          <span>{m.race_h2h?.d2 ?? 0} {m.driver2.code}</span>
+                        </div>
+                        <div className="h-2 rounded-full overflow-hidden flex bg-slate-200 dark:bg-white/10">
+                          <div
+                            style={{ width: `${((m.race_h2h?.d1 || 0) / rTotal) * 100}%`, backgroundColor: rawTeam }}
+                          />
+                          <div
+                            style={{ width: `${((m.race_h2h?.d2 || 0) / rTotal) * 100}%`, backgroundColor: isLight ? '#64748B' : '#475569' }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ==================== TAB A: RACE PACE & DEGRADATION ==================== */}
       {activeTab === 'pace' && (
@@ -335,21 +482,32 @@ export default function AnalyticsSuiteView({ initialTab = 'pace' }) {
                   <div className="h-72">
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={degChartRows}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#2A3245" opacity={0.4} />
-                        <XAxis dataKey="tyre_age" stroke="#64748B" fontSize={11} />
-                        <YAxis stroke="#64748B" fontSize={11} domain={['auto', 'auto']} />
-                        <Tooltip contentStyle={{ backgroundColor: '#12161F', borderColor: '#2A3245', color: '#fff', fontSize: 12 }} />
+                        <CartesianGrid strokeDasharray="3 3" stroke={isLight ? '#E2E8F0' : '#2A3245'} opacity={isLight ? 0.8 : 0.4} />
+                        <XAxis dataKey="tyre_age" tick={{ fill: isLight ? '#475569' : '#94A3B8', fontSize: 11 }} />
+                        <YAxis tick={{ fill: isLight ? '#475569' : '#94A3B8', fontSize: 11 }} domain={['auto', 'auto']} tickFormatter={(v) => formatLapTime(v).slice(0, -2)} />
+                        <Tooltip
+                          labelFormatter={(age) => `Tyre Age: ${age} Laps`}
+                          formatter={(val) => [formatLapTime(val), 'Lap Time']}
+                          contentStyle={{
+                            backgroundColor: isLight ? '#FFFFFF' : '#12161F',
+                            borderColor: isLight ? '#CBD5E1' : '#2A3245',
+                            color: isLight ? '#0F172A' : '#FFFFFF',
+                            borderRadius: '0.75rem',
+                            fontSize: 12,
+                          }}
+                        />
                         <Legend />
                         {selectedPaceDrivers.map((code, i) => {
-                          const colors = ['#27F4D2', '#3671C6', '#E8002D', '#FF8000', '#F50537', '#D4AF37'];
+                          const palette = isLight ? DISTINCT_DRIVER_PALETTE.light : DISTINCT_DRIVER_PALETTE.dark;
                           return (
                             <Line
                               key={code}
                               type="monotone"
                               dataKey={code}
-                              stroke={colors[i % colors.length]}
-                              strokeWidth={2}
-                              dot={false}
+                              stroke={palette[i % palette.length]}
+                              strokeWidth={2.25}
+                              connectNulls
+                              dot={{ r: 2 }}
                             />
                           );
                         })}
@@ -380,7 +538,7 @@ export default function AnalyticsSuiteView({ initialTab = 'pace' }) {
                             <span className="w-1.5 h-4 rounded-full" style={{ backgroundColor: row.team_colour }} />
                             {row.driver_code}
                           </td>
-                          <td className="py-2 text-right font-bold text-[#00F0FF]">{formatLapTime(row.median_pace)}</td>
+                          <td className="py-2 text-right font-bold text-[#007A85] dark:text-[#00F0FF]">{formatLapTime(row.median_pace)}</td>
                           <td className="py-2 text-right text-slate-700 dark:text-slate-300">{formatLapTime(row.best_lap)}</td>
                           <td className="py-2 text-right text-slate-500">±{row.std_dev}s</td>
                           <td className="py-2 text-right text-slate-500">{row.clean_laps_count}/{row.total_laps_count}</td>
@@ -398,7 +556,7 @@ export default function AnalyticsSuiteView({ initialTab = 'pace' }) {
       {/* ==================== TAB B: TELEMETRY & TRACK DOMINANCE ==================== */}
       {activeTab === 'telemetry' && (
         <div className="space-y-5">
-          {telData?.era_notice && <EraNotice title="Telemetry Era Boundary" message={telData.era_notice} />}
+          {telData?.era_notice && <EraNotice title="Telemetry Notice" message={telData.era_notice} />}
 
           {telData?.telemetry_available && (
             <>
@@ -410,9 +568,14 @@ export default function AnalyticsSuiteView({ initialTab = 'pace' }) {
                     onChange={(e) => setTelD1(Number(e.target.value))}
                     className="w-full bg-white dark:bg-[#111520] border border-slate-300 dark:border-white/15 rounded-lg px-3 py-2 text-slate-900 dark:text-white"
                   >
-                    {DRIVER_OPTIONS_22.map((d) => (
-                      <option key={d.num} value={d.num}>#{d.num} {d.code} — {d.name}</option>
-                    ))}
+                    {(telData.drivers?.length ? telData.drivers : DRIVER_OPTIONS_22).map((d) => {
+                      const num = d.driver_number ?? d.num;
+                      const code = d.driver_code ?? d.code;
+                      const name = d.driver_name ?? d.name;
+                      return (
+                        <option key={num} value={num}>#{num} {code} — {name}</option>
+                      );
+                    })}
                   </select>
                 </div>
                 <div>
@@ -422,9 +585,14 @@ export default function AnalyticsSuiteView({ initialTab = 'pace' }) {
                     onChange={(e) => setTelD2(Number(e.target.value))}
                     className="w-full bg-white dark:bg-[#111520] border border-slate-300 dark:border-white/15 rounded-lg px-3 py-2 text-slate-900 dark:text-white"
                   >
-                    {DRIVER_OPTIONS_22.map((d) => (
-                      <option key={d.num} value={d.num}>#{d.num} {d.code} — {d.name}</option>
-                    ))}
+                    {(telData.drivers?.length ? telData.drivers : DRIVER_OPTIONS_22).map((d) => {
+                      const num = d.driver_number ?? d.num;
+                      const code = d.driver_code ?? d.code;
+                      const name = d.driver_name ?? d.name;
+                      return (
+                        <option key={num} value={num}>#{num} {code} — {name}</option>
+                      );
+                    })}
                   </select>
                 </div>
                 <div>
@@ -447,7 +615,7 @@ export default function AnalyticsSuiteView({ initialTab = 'pace' }) {
                     12-Segment Track Dominance Map
                   </h3>
                   <span className="text-xs font-mono text-slate-500">
-                    {telData.driver1?.driver_code} vs {telData.driver2?.driver_code}
+                    {telData.driver1?.driver_code} vs {telData.driver2?.driver_code} · Source: {telData.source || 'OpenF1'}
                   </span>
                 </div>
                 <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2 font-mono text-[10px]">
@@ -476,13 +644,39 @@ export default function AnalyticsSuiteView({ initialTab = 'pace' }) {
                   <div className="h-72">
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={telTraceDisplay}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#2A3245" opacity={0.4} />
-                        <XAxis dataKey="distance_m" stroke="#64748B" fontSize={11} />
-                        <YAxis stroke="#64748B" fontSize={11} />
-                        <Tooltip contentStyle={{ backgroundColor: '#12161F', borderColor: '#2A3245', color: '#fff', fontSize: 12 }} />
+                        <CartesianGrid strokeDasharray="3 3" stroke={isLight ? '#E2E8F0' : '#2A3245'} opacity={isLight ? 0.8 : 0.4} />
+                        <XAxis dataKey="distance_m" tick={{ fill: isLight ? '#475569' : '#94A3B8', fontSize: 11 }} />
+                        <YAxis tick={{ fill: isLight ? '#475569' : '#94A3B8', fontSize: 11 }} />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: isLight ? '#FFFFFF' : '#12161F',
+                            borderColor: isLight ? '#CBD5E1' : '#2A3245',
+                            color: isLight ? '#0F172A' : '#FFFFFF',
+                            borderRadius: '0.75rem',
+                            fontSize: 12,
+                          }}
+                        />
                         <Legend />
-                        <Line type="monotone" dataKey="d1_speed_unit" name={telData.driver1?.driver_code} stroke={telData.driver1?.color || '#27F4D2'} strokeWidth={2} dot={false} />
-                        <Line type="monotone" dataKey="d2_speed_unit" name={telData.driver2?.driver_code} stroke={telData.driver2?.color || '#E8002D'} strokeWidth={2} dot={false} />
+                        <Line
+                          type="monotone"
+                          dataKey="d1_speed_unit"
+                          name={telData.driver1?.driver_code}
+                          stroke={getAccessibleAccentColor(telData.driver1?.color || '#27F4D2', isLight)}
+                          strokeWidth={2.25}
+                          dot={false}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="d2_speed_unit"
+                          name={telData.driver2?.driver_code}
+                          stroke={
+                            telData.driver2?.color?.toLowerCase() === telData.driver1?.color?.toLowerCase()
+                              ? (isLight ? '#D97706' : '#F59E0B')
+                              : getAccessibleAccentColor(telData.driver2?.color || '#E8002D', isLight)
+                          }
+                          strokeWidth={2.25}
+                          dot={false}
+                        />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
@@ -495,10 +689,18 @@ export default function AnalyticsSuiteView({ initialTab = 'pace' }) {
                   <div className="h-72">
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={telTraceDisplay}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#2A3245" opacity={0.4} />
-                        <XAxis dataKey="distance_m" stroke="#64748B" fontSize={11} />
-                        <YAxis stroke="#64748B" fontSize={11} />
-                        <Tooltip contentStyle={{ backgroundColor: '#12161F', borderColor: '#2A3245', color: '#fff', fontSize: 12 }} />
+                        <CartesianGrid strokeDasharray="3 3" stroke={isLight ? '#E2E8F0' : '#2A3245'} opacity={isLight ? 0.8 : 0.4} />
+                        <XAxis dataKey="distance_m" tick={{ fill: isLight ? '#475569' : '#94A3B8', fontSize: 11 }} />
+                        <YAxis tick={{ fill: isLight ? '#475569' : '#94A3B8', fontSize: 11 }} />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: isLight ? '#FFFFFF' : '#12161F',
+                            borderColor: isLight ? '#CBD5E1' : '#2A3245',
+                            color: isLight ? '#0F172A' : '#FFFFFF',
+                            borderRadius: '0.75rem',
+                            fontSize: 12,
+                          }}
+                        />
                         <Line type="monotone" dataKey="delta_time" name="Delta (s)" stroke="#F59E0B" strokeWidth={2.5} dot={false} />
                       </LineChart>
                     </ResponsiveContainer>
@@ -510,123 +712,105 @@ export default function AnalyticsSuiteView({ initialTab = 'pace' }) {
         </div>
       )}
 
-      {/* ==================== TAB C: DRIVER & CONSTRUCTOR H2H (1950–2026) ==================== */}
-      {activeTab === 'h2h' && (
-        <div className="space-y-5">
-          <div className="pb-4 border-b border-slate-200 dark:border-white/[0.08] grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
-            <div>
-              <label className="block text-[10px] text-slate-500 uppercase mb-1">Driver 1 (ID or Code)</label>
-              <input
-                type="text"
-                value={h2hD1}
-                onChange={(e) => setH2hD1(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-[#1C2230] border border-slate-200 dark:border-[#2A3245] rounded-lg px-3 py-2 text-slate-900 dark:text-white"
-                placeholder="e.g. antonelli, senna, hamilton"
-              />
-            </div>
-            <div>
-              <label className="block text-[10px] text-slate-500 uppercase mb-1">Driver 2 (ID or Code)</label>
-              <input
-                type="text"
-                value={h2hD2}
-                onChange={(e) => setH2hD2(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-[#1C2230] border border-slate-200 dark:border-[#2A3245] rounded-lg px-3 py-2 text-slate-900 dark:text-white"
-                placeholder="e.g. russell, prost, max_verstappen"
-              />
-            </div>
-            <div className="flex items-end gap-1.5 flex-wrap">
-              {[
-                { label: 'ANT vs RUS', d1: 'antonelli', d2: 'russell', yr: 2026 },
-                { label: 'LEC vs HAM', d1: 'leclerc', d2: 'hamilton', yr: 2026 },
-                { label: 'SEN vs PRO 88', d1: 'senna', d2: 'prost', yr: 1988 },
-              ].map((p) => (
-                <button
-                  key={p.label}
-                  onClick={() => { setH2hD1(p.d1); setH2hD2(p.d2); setSeason(p.yr); }}
-                  className="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-white/15 hover:border-[#E10600] text-[10px] font-bold text-slate-800 dark:text-slate-200"
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {h2hData && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="space-y-5 font-mono text-xs">
-                <div className="grid grid-cols-2 gap-4">
-                  {[h2hData.driver1, h2hData.driver2].map((d, idx) => (
-                    <div key={idx} className="border-t-2 border-slate-300 dark:border-white/20 pt-3">
-                      <div className="text-sm font-black text-slate-900 dark:text-white">{d.name}</div>
-                      <div className="text-[11px] text-slate-500 mb-3">{d.constructor}</div>
-                      <div className="space-y-1 tabular-nums">
-                        <div className="flex justify-between"><span>Points</span><strong className="text-[#00F0FF]">{d.points}</strong></div>
-                        <div className="flex justify-between"><span>Wins / Podiums</span><strong>{d.wins} / {d.podiums}</strong></div>
-                        <div className="flex justify-between"><span>Avg Grid → Finish</span><strong>{d.avg_grid} → {d.avg_finish}</strong></div>
-                        <div className="flex justify-between"><span>Reliability</span><strong className="text-emerald-500">{d.reliability_pct}%</strong></div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="pt-4 border-t border-slate-200 dark:border-white/[0.08] space-y-2">
-                  <div className="flex justify-between">
-                    <span>Qualifying H2H</span>
-                    <strong>{Object.entries(h2hData.qualifying_h2h || {}).map(([k, v]) => `${k.toUpperCase()}: ${v}`).join('  vs  ')}</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Race Finish H2H</span>
-                    <strong>{Object.entries(h2hData.race_h2h || {}).map(([k, v]) => `${k.toUpperCase()}: ${v}`).join('  vs  ')}</strong>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white dark:bg-[#12161F] border border-slate-200 dark:border-[#2A3245] rounded-2xl p-5">
-                <h3 className="font-bold uppercase text-sm text-slate-900 dark:text-white mb-4">
-                  Season Points Progression ({season})
-                </h3>
-                <div className="h-64">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={h2hPointsRows}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#2A3245" opacity={0.4} />
-                      <XAxis dataKey="round" stroke="#64748B" fontSize={11} />
-                      <YAxis stroke="#64748B" fontSize={11} />
-                      <Tooltip contentStyle={{ backgroundColor: '#12161F', borderColor: '#2A3245', color: '#fff', fontSize: 12 }} />
-                      <Legend />
-                      <Line type="monotone" dataKey="d1" name={h2hData.driver1?.code} stroke="#27F4D2" strokeWidth={2.5} dot={false} />
-                      <Line type="monotone" dataKey="d2" name={h2hData.driver2?.code} stroke="#E10600" strokeWidth={2.5} dot={false} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ==================== TAB D: SEASON & ERA EXPLORER (1950–2026) ==================== */}
+      {/* ==================== TAB D: SEASON STANDINGS GRAPH & ERA EXPLORER (1950–2026) ==================== */}
       {activeTab === 'explorer' && explorerData && (
         <div className="space-y-5">
           {explorerData.era_notice && <EraNotice message={explorerData.era_notice} />}
 
           <div className="bg-white dark:bg-[#12161F] border border-slate-200 dark:border-[#2A3245] rounded-2xl p-5">
-            <h3 className="font-bold uppercase text-sm text-slate-900 dark:text-white mb-4">
-              {season} Championship Battle Trajectory (Top 6 Contenders)
-            </h3>
-            <div className="h-72">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 className="font-bold uppercase text-sm text-slate-900 dark:text-white">
+                  {season} {explorerChartMode === 'drivers' ? 'Drivers’' : 'Constructors’'} Championship Standings Progression
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Cumulative championship points across every Grand Prix round ({explorerData.data_source === 'jolpica' ? 'Jolpica-F1 Race Results' : 'Season Snapshot'})
+                </p>
+              </div>
+              <div className="flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-[#0D111A] p-1 border border-slate-200 dark:border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setExplorerChartMode('drivers')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-colors ${
+                    explorerChartMode === 'drivers'
+                      ? 'bg-white dark:bg-[#232D3D] text-slate-950 dark:text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  WDC Drivers (Top 10)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExplorerChartMode('constructors')}
+                  disabled={!explorerData.constructor_progression?.length}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-colors disabled:opacity-40 ${
+                    explorerChartMode === 'constructors'
+                      ? 'bg-white dark:bg-[#232D3D] text-slate-950 dark:text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  WCC Constructors ({explorerData.top_constructor_names?.length || 11})
+                </button>
+              </div>
+            </div>
+
+            <div className="h-80">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={explorerData.championship_progression || []}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#2A3245" opacity={0.4} />
-                  <XAxis dataKey="round" stroke="#64748B" fontSize={11} />
-                  <YAxis stroke="#64748B" fontSize={11} />
-                  <Tooltip contentStyle={{ backgroundColor: '#12161F', borderColor: '#2A3245', color: '#fff', fontSize: 12 }} />
+                <LineChart
+                  data={
+                    explorerChartMode === 'constructors' && explorerData.constructor_progression?.length
+                      ? explorerData.constructor_progression
+                      : explorerData.championship_progression || []
+                  }
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke={isLight ? '#E2E8F0' : '#2A3245'} opacity={isLight ? 0.8 : 0.4} />
+                  <XAxis dataKey="round" tick={{ fill: isLight ? '#475569' : '#94A3B8', fontSize: 11 }} />
+                  <YAxis tick={{ fill: isLight ? '#475569' : '#94A3B8', fontSize: 11 }} />
+                  <Tooltip
+                    labelFormatter={(rnd, payload) => {
+                      const raceName = payload?.[0]?.payload?.race_name;
+                      return raceName ? `R${rnd} · ${raceName}` : `Round ${rnd}`;
+                    }}
+                    contentStyle={{
+                      backgroundColor: isLight ? '#FFFFFF' : '#12161F',
+                      borderColor: isLight ? '#CBD5E1' : '#2A3245',
+                      color: isLight ? '#0F172A' : '#FFFFFF',
+                      borderRadius: '0.75rem',
+                      fontSize: 12,
+                    }}
+                  />
                   <Legend />
-                  {(explorerData.top_driver_codes || []).map((code, i) => {
-                    const colors = ['#27F4D2', '#3671C6', '#E8002D', '#FF8000', '#00F0FF', '#F59E0B'];
-                    return (
-                      <Line key={code} type="monotone" dataKey={code} stroke={colors[i % colors.length]} strokeWidth={2} dot={false} />
-                    );
-                  })}
+                  {explorerChartMode === 'constructors' && explorerData.constructor_progression?.length
+                    ? (explorerData.top_constructor_names || []).map((cname, idx) => (
+                        <Line
+                          key={cname}
+                          type="monotone"
+                          dataKey={cname}
+                          stroke={getAccessibleAccentColor(getTeamColor(cname), isLight)}
+                          strokeWidth={2.25}
+                          strokeDasharray={idx >= 7 ? '4 2' : undefined}
+                          dot={false}
+                        />
+                      ))
+                    : (explorerData.driver_meta || (explorerData.top_driver_codes || []).map((code) => ({ code }))).map(
+                        (drv, i) => {
+                          const code = drv.code || drv;
+                          const palette = isLight ? DISTINCT_DRIVER_PALETTE.light : DISTINCT_DRIVER_PALETTE.dark;
+                          const stroke = palette[i % palette.length];
+                          return (
+                            <Line
+                              key={code}
+                              type="monotone"
+                              dataKey={code}
+                              name={drv.name ? `${code} (${drv.constructor_name})` : code}
+                              stroke={stroke}
+                              strokeWidth={2.25}
+                              strokeDasharray={i >= 7 ? '4 2' : undefined}
+                              dot={false}
+                            />
+                          );
+                        }
+                      )}
                 </LineChart>
               </ResponsiveContainer>
             </div>

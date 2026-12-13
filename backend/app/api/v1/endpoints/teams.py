@@ -22,6 +22,15 @@ async def get_historical_teams(season: str = Path(...)):
     return await teams_repo.get_historical_constructors(year)
 
 
+@router.get("/{team_id}/career")
+async def get_team_career(team_id: str = Path(...)):
+    """Fetch complete constructor F1 career dossier (titles, stats, history, drivers, photos)."""
+    career = await teams_repo.get_team_career(team_id)
+    if not career:
+        raise HTTPException(status_code=404, detail="Constructor not found")
+    return career
+
+
 @router.get("/{team_id}")
 async def get_team_detail(team_id: str = Path(...)):
     """Fetch constructor profile, chassis/PU specs, and driver pairing."""

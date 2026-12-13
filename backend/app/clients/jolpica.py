@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from typing import Any, Dict, List, Optional
 import httpx
@@ -136,11 +137,70 @@ class JolpicaClient:
         path = f"{season}/{round_num}/sprint"
         return await self._request(path, ttl=86400)
 
-    async def get_season_results(self, season: str, limit: int = 500) -> List[Dict[str, Any]]:
+    async def _fetch_paginated_races(
+        self,
+        path: str,
+        row_key: str,
+        max_rows: int = 900,
+        ttl: int = 86400,
+    ) -> List[Dict[str, Any]]:
+        """Fetch and merge paginated RaceTable endpoints (Jolpica enforces limit <= 100 per call)."""
+        agg_key = f"jolpica:paged:{path}:{row_key}"
+        cached = await self.cache.get(agg_key)
+        if isinstance(cached, list) and cached:
+            return cached
+
+        page_size = min(100, max(1, max_rows))
+        offset = 0
+        merged_by_round: Dict[tuple, Dict[str, Any]] = {}
+
+        while offset < max_rows:
+            mr_data = await self._request(
+                path, params={"limit": page_size, "offset": offset}, ttl=ttl
+            )
+            races = mr_data.get("RaceTable", {}).get("Races", [])
+            if not races:
+                break
+
+            rows_in_page = 0
+            for race in races:
+                r_key = (str(race.get("season", "")), str(race.get("round", "")))
+                rows = race.get(row_key, []) or []
+                rows_in_page += len(rows)
+                if r_key not in merged_by_round:
+                    entry = dict(race)
+                    entry[row_key] = list(rows)
+                    merged_by_round[r_key] = entry
+                else:
+                    merged_by_round[r_key][row_key].extend(rows)
+
+            try:
+                total = int(mr_data.get("total", 0) or 0)
+            except (TypeError, ValueError):
+                total = 0
+
+            offset += page_size
+            if total <= offset or rows_in_page == 0:
+                break
+            await asyncio.sleep(0.15)
+
+        def _round_sort(item: Dict[str, Any]) -> int:
+            try:
+                return int(item.get("round", 0))
+            except (TypeError, ValueError):
+                return 0
+
+        merged_list = sorted(merged_by_round.values(), key=_round_sort)
+        if merged_list:
+            await self.cache.set(agg_key, merged_list, ttl=ttl)
+        return merged_list
+
+    async def get_season_results(self, season: str, limit: int = 800) -> List[Dict[str, Any]]:
         """Fetch all race results across an entire season for analytics progression curves."""
-        path = f"{season}/results"
-        data = await self._request(path, params={"limit": limit}, ttl=86400)
-        return data.get("RaceTable", {}).get("Races", [])
+        max_rows = max(limit, 800) if limit >= 100 else max(1, limit)
+        return await self._fetch_paginated_races(
+            f"{season}/results", row_key="Results", max_rows=max_rows, ttl=86400
+        )
 
     async def get_season_position_results(
         self, season: str, position: int = 1, limit: int = 100
@@ -150,11 +210,19 @@ class JolpicaClient:
         data = await self._request(path, params={"limit": limit}, ttl=86400)
         return data.get("RaceTable", {}).get("Races", [])
 
-    async def get_season_qualifying(self, season: str, limit: int = 500) -> List[Dict[str, Any]]:
+    async def get_season_qualifying(self, season: str, limit: int = 800) -> List[Dict[str, Any]]:
         """Fetch all qualifying results across a season for H2H analytics."""
-        path = f"{season}/qualifying"
-        data = await self._request(path, params={"limit": limit}, ttl=86400)
-        return data.get("RaceTable", {}).get("Races", [])
+        max_rows = max(limit, 800) if limit >= 100 else max(1, limit)
+        return await self._fetch_paginated_races(
+            f"{season}/qualifying", row_key="QualifyingResults", max_rows=max_rows, ttl=86400
+        )
+
+    async def get_season_sprints(self, season: str, limit: int = 800) -> List[Dict[str, Any]]:
+        """Fetch all Sprint classification results across a season (2021+)."""
+        max_rows = max(limit, 800) if limit >= 100 else max(1, limit)
+        return await self._fetch_paginated_races(
+            f"{season}/sprint", row_key="SprintResults", max_rows=max_rows, ttl=86400
+        )
 
     async def get_laps(
         self,
@@ -296,6 +364,31 @@ class JolpicaClient:
             path, params={"limit": limit, "offset": offset}, ttl=86400
         )
         return data.get("ConstructorTable", {}).get("Constructors", [])
+
+    async def get_constructor_drivers(
+        self, constructor_id: str, limit: int = 120
+    ) -> List[Dict[str, Any]]:
+        """Fetch all Formula 1 drivers who raced for a constructor."""
+        data = await self._request(
+            f"constructors/{constructor_id}/drivers", params={"limit": limit}, ttl=86400
+        )
+        return data.get("DriverTable", {}).get("Drivers", [])
+
+    async def get_constructor_wins(
+        self, constructor_id: str, limit: int = 12
+    ) -> Dict[str, Any]:
+        """Fetch constructor's Grand Prix victories (race list and total count)."""
+        data = await self._request(
+            f"constructors/{constructor_id}/results/1",
+            params={"limit": limit},
+            ttl=86400,
+        )
+        total_raw = str(data.get("total", "0"))
+        races = data.get("RaceTable", {}).get("Races", [])
+        return {
+            "total": int(total_raw) if total_raw.isdigit() else len(races),
+            "races": races,
+        }
 
 
 # Singleton Jolpica client instance

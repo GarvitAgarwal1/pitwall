@@ -13,6 +13,7 @@ export default function TopHeader({
   const viewTitles = {
     home: 'Command Center',
     analytics: 'Analytics Suite',
+    compare: '1v1 Driver Comparison',
     live: 'Live Timing',
     replay: 'Replay Studio',
     standings: 'World Standings',

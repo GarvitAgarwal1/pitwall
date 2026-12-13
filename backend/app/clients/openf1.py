@@ -1,6 +1,9 @@
-from datetime import datetime, timedelta
+import asyncio
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 import logging
 from typing import Any, Dict, List, Optional, Union
+from urllib.parse import quote
 import httpx
 
 from app.cache import cache, DualModeCache
@@ -8,6 +11,18 @@ from app.config import settings
 from app.rate_limiter import openf1_limiter, RateLimiter
 
 logger = logging.getLogger(__name__)
+
+
+def _retry_after_seconds(header: Optional[str]) -> float:
+    if not header:
+        return 1.1
+    if header.isascii() and header.isdecimal():
+        return float(header)
+    try:
+        retry_at = parsedate_to_datetime(header)
+        return max(0.0, (retry_at - datetime.now(timezone.utc)).total_seconds())
+    except (TypeError, ValueError, OverflowError):
+        return 1.1
 
 
 class OpenF1Client:
@@ -73,9 +88,27 @@ class OpenF1Client:
         # 3. Perform Request
         client = await self._get_http_client()
         url = f"{self.base_url}/{endpoint.lstrip('/')}"
+        has_range_op = any(op in k for k in clean_params for op in (">", "<"))
+        req_params: Optional[Dict[str, Any]] = clean_params
+        if has_range_op:
+            # OpenF1 range keys like "date>=" already end with "="
+            parts = [
+                f"{k}{quote(str(v), safe=':+-T.Z')}"
+                if str(k).endswith("=")
+                else f"{k}={quote(str(v), safe=':+-T.Z')}"
+                for k, v in clean_params.items()
+            ]
+            url = f"{url}?{'&'.join(parts)}"
+            req_params = None
 
         try:
-            response = await client.get(url, params=clean_params)
+            response = await client.get(url, params=req_params)
+            if response.status_code == 429:
+                delay = max(1.2, _retry_after_seconds(response.headers.get("Retry-After")))
+                if delay <= 5.0:
+                    await asyncio.sleep(delay)
+                    await self.rate_limiter.acquire()
+                    response = await client.get(url, params=req_params)
             # OpenF1 returns 404 when 0 records match the query
             if response.status_code == 404:
                 logger.debug(f"OpenF1 404 for {url} params={clean_params} (empty result)")
@@ -212,16 +245,21 @@ class OpenF1Client:
             "session_key": session_key,
             "driver_number": driver_number,
         }
+        def _fmt_dt(val: Union[str, datetime]) -> str:
+            if isinstance(val, datetime):
+                dt = val.astimezone(timezone.utc) if val.tzinfo else val.replace(tzinfo=timezone.utc)
+                return dt.strftime("%Y-%m-%dT%H:%M:%S")
+            try:
+                parsed = datetime.fromisoformat(str(val).replace("Z", "+00:00"))
+                dt = parsed.astimezone(timezone.utc) if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+                return dt.strftime("%Y-%m-%dT%H:%M:%S")
+            except ValueError:
+                return str(val)
+
         if date_start is not None:
-            params["date>="] = (
-                date_start.isoformat()
-                if isinstance(date_start, datetime)
-                else str(date_start)
-            )
+            params["date>="] = _fmt_dt(date_start)
         if date_end is not None:
-            params["date<="] = (
-                date_end.isoformat() if isinstance(date_end, datetime) else str(date_end)
-            )
+            params["date<="] = _fmt_dt(date_end)
         return await self._request("car_data", params=params, ttl=86400)
 
     async def get_lap_car_data(
@@ -300,16 +338,21 @@ class OpenF1Client:
             "session_key": session_key,
             "driver_number": driver_number,
         }
+        def _fmt_dt(val: Union[str, datetime]) -> str:
+            if isinstance(val, datetime):
+                dt = val.astimezone(timezone.utc) if val.tzinfo else val.replace(tzinfo=timezone.utc)
+                return dt.strftime("%Y-%m-%dT%H:%M:%S")
+            try:
+                parsed = datetime.fromisoformat(str(val).replace("Z", "+00:00"))
+                dt = parsed.astimezone(timezone.utc) if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+                return dt.strftime("%Y-%m-%dT%H:%M:%S")
+            except ValueError:
+                return str(val)
+
         if date_start is not None:
-            params["date>="] = (
-                date_start.isoformat()
-                if isinstance(date_start, datetime)
-                else str(date_start)
-            )
+            params["date>="] = _fmt_dt(date_start)
         if date_end is not None:
-            params["date<="] = (
-                date_end.isoformat() if isinstance(date_end, datetime) else str(date_end)
-            )
+            params["date<="] = _fmt_dt(date_end)
         return await self._request("location", params=params, ttl=3600)
 
 

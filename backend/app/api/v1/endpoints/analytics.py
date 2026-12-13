@@ -5,8 +5,19 @@ from fastapi import APIRouter, Path, Query
 
 from app.services.analytics_service import analytics_service
 from app.services.race_service import race_service
+from app.services.session_analysis import get_season_sessions, get_session_analysis
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
+
+
+@router.get("/sessions/{season}")
+async def list_analysis_sessions(season: str):
+    return await get_season_sessions(race_service.validate_season(season))
+
+
+@router.get("/session/{session_key}")
+async def read_session_analysis(session_key: int = Path(gt=0)):
+    return await get_session_analysis(session_key)
 
 
 @router.get("/pace/{season}/{round}")
@@ -41,6 +52,12 @@ async def get_head_to_head(
 ):
     race_service.validate_season(str(season))
     return await analytics_service.get_head_to_head(season, d1, d2)
+
+
+@router.get("/teammate-h2h")
+async def get_teammate_h2h_grid(season: int = Query(2026)):
+    race_service.validate_season(str(season))
+    return await analytics_service.get_teammate_h2h_grid(season)
 
 
 @router.get("/season-explorer/{season}")

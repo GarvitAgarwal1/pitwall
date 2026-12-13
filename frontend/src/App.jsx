@@ -6,6 +6,7 @@ import { PreferencesProvider, usePreferences } from './store/preferences';
 
 const HomePage = lazy(() => import('./pages/HomePage'));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
+const ComparePage = lazy(() => import('./pages/ComparePage'));
 const LiveTimingPage = lazy(() => import('./pages/LiveTimingPage'));
 const ReplayStudioPage = lazy(() => import('./pages/ReplayStudioPage'));
 const StandingsPage = lazy(() => import('./pages/StandingsPage'));
@@ -22,6 +23,7 @@ const TelemetryPage = lazy(() => import('./pages/TelemetryPage'));
 const TAB_TO_PATH = {
   home: '/',
   analytics: '/analytics',
+  compare: '/compare',
   live: '/live',
   replay: '/replay',
   standings: '/standings',
@@ -42,31 +44,56 @@ const PATH_TO_TAB = Object.entries(TAB_TO_PATH).reduce((acc, [tab, path]) => {
   return acc;
 }, {});
 
-function resolveTabFromUrl() {
-  if (typeof window === 'undefined') return 'home';
+function resolveRouteFromUrl() {
+  if (typeof window === 'undefined') return { tab: 'home', subId: null };
   const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
-  return PATH_TO_TAB[cleanPath] || 'home';
+  if (cleanPath.startsWith('/teams/')) {
+    const teamSlug = cleanPath.slice('/teams/'.length).split('/')[0];
+    if (teamSlug) return { tab: 'teams', subId: decodeURIComponent(teamSlug) };
+  }
+  if (cleanPath === '/compare') {
+    const qs = new URLSearchParams(window.location.search);
+    const params = {};
+    if (qs.get('d1')) params.d1 = qs.get('d1');
+    if (qs.get('d2')) params.d2 = qs.get('d2');
+    if (qs.get('season')) params.season = Number(qs.get('season'));
+    return { tab: 'compare', subId: params };
+  }
+  return { tab: PATH_TO_TAB[cleanPath] || 'home', subId: null };
 }
 
 function PitwallShellRouter() {
-  const [activeTab, setActiveTab] = useState(resolveTabFromUrl);
+  const [routeState, setRouteState] = useState(resolveRouteFromUrl);
+  const { tab: activeTab, subId } = routeState;
   const { theme, toggleTheme } = usePreferences();
 
   useEffect(() => {
     const onPopState = () => {
-      setActiveTab(resolveTabFromUrl());
+      setRouteState(resolveRouteFromUrl());
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const handleNavigate = (tabId) => {
+  const handleNavigate = (tabId, nextSubId = null) => {
     const targetTab = TAB_TO_PATH[tabId] ? tabId : 'home';
-    const targetPath = TAB_TO_PATH[targetTab] || '/';
-    if (window.location.pathname !== targetPath) {
-      window.history.pushState({ tab: targetTab }, '', targetPath);
+    const basePath = TAB_TO_PATH[targetTab] || '/';
+    let targetPath = basePath;
+    if (targetTab === 'teams' && typeof nextSubId === 'string' && nextSubId) {
+      targetPath = `/teams/${encodeURIComponent(nextSubId)}`;
+    } else if (targetTab === 'compare' && nextSubId && typeof nextSubId === 'object') {
+      const qs = new URLSearchParams();
+      if (nextSubId.d1) qs.set('d1', nextSubId.d1);
+      if (nextSubId.d2) qs.set('d2', nextSubId.d2);
+      if (nextSubId.season) qs.set('season', String(nextSubId.season));
+      const suffix = qs.toString();
+      if (suffix) targetPath = `/compare?${suffix}`;
     }
-    setActiveTab(targetTab);
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (currentUrl !== targetPath) {
+      window.history.pushState({ tab: targetTab, subId: nextSubId }, '', targetPath);
+    }
+    setRouteState({ tab: targetTab, subId: nextSubId });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -76,6 +103,8 @@ function PitwallShellRouter() {
         return <HomePage onNavigate={handleNavigate} theme={theme} />;
       case 'analytics':
         return <AnalyticsPage onNavigate={handleNavigate} theme={theme} />;
+      case 'compare':
+        return <ComparePage onNavigate={handleNavigate} theme={theme} compareParams={subId || {}} />;
       case 'live':
         return <LiveTimingPage onNavigate={handleNavigate} theme={theme} />;
       case 'replay':
@@ -86,7 +115,7 @@ function PitwallShellRouter() {
       case 'calendar':
         return <CalendarPage onNavigate={handleNavigate} theme={theme} />;
       case 'teams':
-        return <TeamsPage onNavigate={handleNavigate} theme={theme} />;
+        return <TeamsPage onNavigate={handleNavigate} theme={theme} teamId={subId} />;
       case 'circuits':
         return <CircuitsPage onNavigate={handleNavigate} theme={theme} />;
       case 'strategy':
@@ -113,7 +142,7 @@ function PitwallShellRouter() {
       theme={theme}
       onToggleTheme={toggleTheme}
     >
-      <ErrorBoundary key={activeTab}>
+      <ErrorBoundary key={`${activeTab}-${subId || ''}`}>
         <Suspense fallback={<LoadingSkeleton type="card" rows={4} />}>
           {renderActiveView()}
         </Suspense>

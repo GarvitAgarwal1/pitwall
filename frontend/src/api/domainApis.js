@@ -15,6 +15,7 @@ export const standingsApi = {
 export const teamsApi = {
   get2027Teams: () => http.get('/teams'),
   getTeamDetail: (teamId) => http.get(`/teams/${teamId}`),
+  getTeamCareer: (teamId) => http.get(`/teams/${teamId}/career`),
   getHistoricalTeams: (season = 2026) => http.get(`/teams/history/${season}`),
 };
 

@@ -290,10 +290,15 @@ class RaceService:
                 lap_number=lap_number,
             )
             for l in raw_laps:
-                s1 = float(l["duration_sector_1"]) if l.get("duration_sector_1") else 28.2
-                s2 = float(l["duration_sector_2"]) if l.get("duration_sector_2") else 37.5
-                s3 = float(l["duration_sector_3"]) if l.get("duration_sector_3") else 24.8
-                lap_d = float(l["lap_duration"]) if l.get("lap_duration") else round(s1 + s2 + s3, 3)
+                s1 = float(l["duration_sector_1"]) if l.get("duration_sector_1") is not None else None
+                s2 = float(l["duration_sector_2"]) if l.get("duration_sector_2") is not None else None
+                s3 = float(l["duration_sector_3"]) if l.get("duration_sector_3") is not None else None
+                if l.get("lap_duration") is not None:
+                    lap_d: Optional[float] = float(l["lap_duration"])
+                elif s1 is not None and s2 is not None and s3 is not None:
+                    lap_d = round(s1 + s2 + s3, 3)
+                else:
+                    lap_d = None
                 laps_list.append(
                     LapItem(
                         lap_number=int(l.get("lap_number", 1)),

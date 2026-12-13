@@ -230,6 +230,26 @@ async def test_openf1_404_empty_handling(dual_cache, test_rate_limiter):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("retry_after,expected_calls", [("0", 2), ("60", 1)])
+async def test_openf1_rate_limit_respects_retry_after(dual_cache, test_rate_limiter, retry_after, expected_calls):
+    calls = 0
+    mock_laps = [{"lap_number": 1}]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return httpx.Response(429, headers={"Retry-After": retry_after})
+        return httpx.Response(200, json=mock_laps)
+
+    client = OpenF1Client(limiter=test_rate_limiter, cache_client=dual_cache)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as transport_client:
+        client._client = transport_client
+        assert await client.get_laps(session_key=9472) == (mock_laps if expected_calls == 2 else [])
+        assert calls == expected_calls
+
+
+@pytest.mark.asyncio
 async def test_openf1_time_sliced_car_data(dual_cache, test_rate_limiter):
     mock_laps = [
         {
@@ -246,14 +266,16 @@ async def test_openf1_time_sliced_car_data(dual_cache, test_rate_limiter):
     ]
 
     recorded_params = {}
+    recorded_url = ""
 
     def handler(request: httpx.Request) -> httpx.Response:
         url_str = str(request.url)
         if "laps" in url_str:
             return httpx.Response(200, json=mock_laps)
         elif "car_data" in url_str:
-            nonlocal recorded_params
+            nonlocal recorded_params, recorded_url
             recorded_params = dict(request.url.params)
+            recorded_url = url_str
             return httpx.Response(200, json=mock_car_data)
         return httpx.Response(404, json={"detail": "Not found"})
 
@@ -264,8 +286,9 @@ async def test_openf1_time_sliced_car_data(dual_cache, test_rate_limiter):
     telemetry = await client.get_lap_car_data(session_key=9472, driver_number=1, lap_number=5)
     assert len(telemetry) == 2
     assert telemetry[0]["speed"] == 310
-    assert "date>=" in recorded_params
-    assert "date<=" in recorded_params
+    assert recorded_params.get("date>") == "2024-03-02T15:10:00"
+    assert recorded_params.get("date<") == "2024-03-02T15:11:34"
+    assert "%3D=" not in recorded_url and ">==" not in recorded_url
 
     await client.close()
 
@@ -516,3 +539,45 @@ async def test_replay_engine_simulation():
     rc_penalty = await engine.get_race_control(session_key=9472, simulated_lap=45)
     assert len(rc_penalty["penalties"]) >= 1
     assert rc_penalty["penalties"][0]["driver_number"] in (18, 20)
+
+
+@pytest.mark.asyncio
+async def test_jolpica_paginated_season_results_merges_pages(dual_cache):
+    def handler(request: httpx.Request) -> httpx.Response:
+        offset = int(request.url.params.get("offset", "0"))
+        if offset == 0:
+            payload = {
+                "MRData": {
+                    "total": "102",
+                    "limit": "100",
+                    "offset": "0",
+                    "RaceTable": {
+                        "Races": [
+                            {"season": "2026", "round": "1", "raceName": "Australian GP", "Results": [{"position": "1"}]},
+                            {"season": "2026", "round": "2", "raceName": "Chinese GP", "Results": [{"position": "1"}]},
+                        ]
+                    },
+                }
+            }
+        else:
+            payload = {
+                "MRData": {
+                    "total": "102",
+                    "limit": "100",
+                    "offset": "100",
+                    "RaceTable": {
+                        "Races": [
+                            {"season": "2026", "round": "2", "raceName": "Chinese GP", "Results": [{"position": "2"}]},
+                            {"season": "2026", "round": "3", "raceName": "Japanese GP", "Results": [{"position": "1"}]},
+                        ]
+                    },
+                }
+            }
+        return httpx.Response(200, json=payload)
+
+    client = JolpicaClient(cache_client=dual_cache)
+    client._client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    races = await client.get_season_results("2026")
+    assert [r["round"] for r in races] == ["1", "2", "3"]
+    assert len(races[1]["Results"]) == 2
+    await client.close()

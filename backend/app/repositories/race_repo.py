@@ -83,7 +83,7 @@ class RaceRepository:
     async def resolve_openf1_session_key(
         self, season: int, round_num: int, session_name: str = "Race"
     ) -> Optional[int]:
-        """Resolve an OpenF1 session_key for 2023–2026 race weekends."""
+        """Resolve an OpenF1 session_key for 2023–2026 race weekends cleanly by date & venue."""
         if season < settings.TELEMETRY_MIN_SEASON or season > settings.CURRENT_SEASON:
             return None
         try:
@@ -93,12 +93,30 @@ class RaceRepository:
             if not sessions:
                 return None
             if target:
+                target_date = str(target.get("date", ""))[:10]
+                if target_date:
+                    for s in sessions:
+                        if str(s.get("date_start", ""))[:10] == target_date:
+                            return int(s["session_key"])
+
                 country = target.get("country", "").lower()
                 locality = target.get("locality", "").lower()
+                country_aliases = {
+                    "uae": "united arab emirates",
+                    "uk": "great britain",
+                    "usa": "united states",
+                }
+                locality_aliases = {
+                    "abu dhabi": "yas marina",
+                    "são paulo": "sao paulo",
+                    "monte-carlo": "monaco",
+                }
+                c_norm = country_aliases.get(country, country)
+                l_norm = locality_aliases.get(locality, locality)
                 for s in sessions:
                     sc = str(s.get("country_name", "")).lower()
                     sl = str(s.get("location", "")).lower()
-                    if (country and country in sc) or (locality and locality in sl):
+                    if (c_norm and c_norm in sc) or (l_norm and l_norm in sl):
                         return int(s["session_key"])
             if 0 < round_num <= len(sessions):
                 return int(sessions[round_num - 1]["session_key"])
@@ -121,6 +139,9 @@ class RaceRepository:
 
     async def get_season_qualifying(self, season: str) -> List[Dict[str, Any]]:
         return await jolpica_client.get_season_qualifying(season)
+
+    async def get_season_sprints(self, season: str) -> List[Dict[str, Any]]:
+        return await jolpica_client.get_season_sprints(season)
 
     def get_default_grid(self) -> List[Dict[str, Any]]:
         return get_2027_grid_flat()
