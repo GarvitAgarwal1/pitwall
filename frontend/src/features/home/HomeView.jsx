@@ -418,7 +418,7 @@ export default function HomeView({ onNavigate }) {
                   ))
                 ) : (
                   <div className="py-6 text-xs font-mono text-slate-500 dark:text-slate-400">
-                    Open the News tab for live updates across 10 F1 outlets.
+                    Open the News tab for live updates across global F1 outlets.
                   </div>
                 )}
               </div>

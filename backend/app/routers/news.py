@@ -61,7 +61,7 @@ FALLBACK_NEWS = [
 
 @router.get("", response_model=NewsFeedResponse)
 async def get_news(
-    limit: int = Query(36, description="Max news articles to return"),
+    limit: int = Query(60, description="Max news articles to return"),
     source: str = Query("all", description="News source filter or 'all'"),
     category: str = Query("all", description="Category filter or 'all'"),
     refresh: bool = Query(False, description="Bypass short TTL cache to pull freshest feeds"),

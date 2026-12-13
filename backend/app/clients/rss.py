@@ -27,10 +27,16 @@ DEFAULT_FEEDS: Dict[str, str] = {
     "The Race": "https://www.the-race.com/rss/",
     "BBC Sport": "https://feeds.bbci.co.uk/sport/formula1/rss.xml",
     "Sky Sports F1": "https://www.skysports.com/rss/12433",
+    "ESPN F1": "https://www.espn.com/espn/rss/f1/news",
+    "The Guardian": "https://www.theguardian.com/sport/formulaone/rss",
     "RacingNews365": "https://racingnews365.com/feed/news.xml",
+    "RaceFans": "https://www.racefans.net/feed/",
+    "F1i.com": "https://f1i.com/feed",
+    "Motorsport Week": "https://www.motorsportweek.com/feed/",
     "PlanetF1": "https://www.planetf1.com/feed/",
     "Crash.net": "https://www.crash.net/rss/f1",
-    "RaceFans": "https://www.racefans.net/feed/",
+    "GPFans": "https://www.gpfans.com/en/rss.xml",
+    "Total Motorsport": "https://www.total-motorsport.com/feed/",
 }
 
 SOURCE_PRIORITY: Dict[str, int] = {
@@ -38,12 +44,18 @@ SOURCE_PRIORITY: Dict[str, int] = {
     "The Race": 9,
     "Autosport": 8,
     "BBC Sport": 8,
+    "ESPN F1": 8,
+    "The Guardian": 8,
     "Sky Sports F1": 7,
     "Motorsport.com": 7,
     "RacingNews365": 6,
     "RaceFans": 6,
+    "F1i.com": 6,
+    "Motorsport Week": 6,
     "PlanetF1": 5,
     "Crash.net": 5,
+    "GPFans": 5,
+    "Total Motorsport": 5,
 }
 
 NON_F1_KEYWORDS = (
@@ -212,10 +224,22 @@ def _extract_image_from_item(item: ET.Element) -> Optional[str]:
             return _upgrade_image_url(enc.get("url"))
 
     namespaces = {"media": MEDIA_NS, "dc": DC_NS, "content": CONTENT_NS}
+    best_media_url: Optional[str] = None
+    best_media_width = -1
     for tag in ("media:content", "media:thumbnail"):
         for elem in item.findall(tag, namespaces):
-            if elem.get("url"):
-                return _upgrade_image_url(elem.get("url"))
+            candidate = elem.get("url")
+            if not candidate:
+                continue
+            try:
+                w = int(elem.get("width") or 0)
+            except ValueError:
+                w = 0
+            if best_media_url is None or w > best_media_width:
+                best_media_url = candidate
+                best_media_width = w
+    if best_media_url:
+        return _upgrade_image_url(best_media_url)
 
     # Atom link rel="enclosure"
     for lnk in item.findall(f"{ATOM_NS}link"):
@@ -273,7 +297,7 @@ class RSSClient:
         """Fetch og:image (and publish time for official F1) when feeds omit enclosures (30m cached)."""
         candidates = [
             (idx, art)
-            for idx, art in enumerate(articles[:15])
+            for idx, art in enumerate(articles[:25])
             if not art.get("thumbnail_url")
             or (source_name == "Formula 1" and not art.get("pub_date"))
         ]
@@ -340,7 +364,7 @@ class RSSClient:
         self, source_name: str, url: str, force_refresh: bool = False
     ) -> List[Dict[str, Any]]:
         """Fetch, parse, and cleanse a single RSS/Atom feed with 2-minute TTL."""
-        cache_key = f"rss:v3:feed:{source_name}"
+        cache_key = f"rss:v4:feed:{source_name}"
         if not force_refresh:
             cached = await self.cache.get(cache_key)
             if cached is not None and isinstance(cached, list):
@@ -373,7 +397,7 @@ class RSSClient:
 
         if is_atom:
             entries = root.findall(f"{ATOM_NS}entry")
-            for elem in entries[:25]:
+            for elem in entries[:30]:
                 t_el = elem.find(f"{ATOM_NS}title")
                 title = _strip_html(t_el.text if t_el is not None and t_el.text else "")
                 if not title:
@@ -428,7 +452,7 @@ class RSSClient:
         channel = root.find("channel")
         items = channel.findall("item") if channel is not None else root.findall(".//item")
 
-        for item in items[:25]:
+        for item in items[:30]:
             title_elem = item.find("title")
             link_elem = item.find("link")
             desc_elem = item.find("description")

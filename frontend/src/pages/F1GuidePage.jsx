@@ -1,39 +1,45 @@
 import React, { useState } from 'react';
 import {
+  Activity,
   Award,
+  BatteryCharging,
   BookOpen,
   Calendar,
   CircleDot,
   Compass,
   Flag,
   Gauge,
+  MessageSquare,
+  Radio,
   ShieldAlert,
   Timer,
   Trophy,
   Wind,
+  Wrench,
 } from 'lucide-react';
 import { SectionHeader } from '../components/ui/Primitives';
 
 const GUIDE_TABS = [
-  { id: 'basics', label: 'F1 & Race Weekend', icon: BookOpen },
-  { id: 'points', label: 'Points & Scoring', icon: Trophy },
+  { id: 'weekend', label: 'Weekend & Timing', icon: BookOpen },
+  { id: 'points', label: 'Points & Acronyms', icon: Trophy },
   { id: 'tyres', label: 'Tyres & Pit Strategy', icon: CircleDot },
-  { id: 'circuits', label: 'Circuits, Turns & Apex', icon: Compass },
-  { id: 'drs', label: 'DRS & Active Aero', icon: Wind },
+  { id: 'circuits', label: 'Tracks & Corners', icon: Compass },
+  { id: 'cars', label: 'Cars, Power & Aero', icon: Wind },
   { id: 'flags', label: 'Flags & Penalties', icon: Flag },
+  { id: 'radio', label: 'Radio & Lingo', icon: Radio },
 ];
 
 const GP_POINTS = [
-  { pos: 'P1', pts: 25, label: 'Winner' },
-  { pos: 'P2', pts: 18, label: '2nd Place' },
-  { pos: 'P3', pts: 15, label: '3rd Place' },
-  { pos: 'P4', pts: 12, label: '4th Place' },
-  { pos: 'P5', pts: 10, label: '5th Place' },
-  { pos: 'P6', pts: 8, label: '6th Place' },
-  { pos: 'P7', pts: 6, label: '7th Place' },
-  { pos: 'P8', pts: 4, label: '8th Place' },
-  { pos: 'P9', pts: 2, label: '9th Place' },
-  { pos: 'P10', pts: 1, label: '10th Place' },
+  { pos: 'P1', pts: 25 },
+  { pos: 'P2', pts: 18 },
+  { pos: 'P3', pts: 15 },
+  { pos: 'P4', pts: 12 },
+  { pos: 'P5', pts: 10 },
+  { pos: 'P6', pts: 8 },
+  { pos: 'P7', pts: 6 },
+  { pos: 'P8', pts: 4 },
+  { pos: 'P9', pts: 2 },
+  { pos: 'P10', pts: 1 },
 ];
 
 const SPRINT_POINTS = [
@@ -47,28 +53,91 @@ const SPRINT_POINTS = [
   { pos: 'P8', pts: 1 },
 ];
 
+function FlagSwatch({ type }) {
+  switch (type) {
+    case 'green':
+      return <span className="w-10 h-6 rounded border border-black/15 bg-emerald-500 inline-block shrink-0" />;
+    case 'yellow':
+      return <span className="w-10 h-6 rounded border border-black/15 bg-amber-400 inline-block shrink-0" />;
+    case 'double-yellow':
+      return (
+        <span className="w-10 h-6 rounded border border-black/15 bg-gradient-to-br from-amber-400 via-yellow-300 to-amber-500 inline-flex items-center justify-center text-[9px] font-black text-slate-900 shrink-0">
+          2×
+        </span>
+      );
+    case 'red':
+      return <span className="w-10 h-6 rounded border border-black/15 bg-red-600 inline-block shrink-0" />;
+    case 'blue':
+      return <span className="w-10 h-6 rounded border border-black/15 bg-blue-600 inline-block shrink-0" />;
+    case 'white':
+      return <span className="w-10 h-6 rounded border border-slate-400 bg-white inline-block shrink-0" />;
+    case 'slippery':
+      return (
+        <span
+          className="w-10 h-6 rounded border border-black/15 inline-block shrink-0"
+          style={{
+            background:
+              'repeating-linear-gradient(90deg, #FACC15 0 6px, #DC2626 6px 12px)',
+          }}
+        />
+      );
+    case 'bw':
+      return (
+        <span
+          className="w-10 h-6 rounded border border-slate-400 inline-block shrink-0"
+          style={{
+            background: 'linear-gradient(135deg, #0F172A 50%, #F8FAFC 50%)',
+          }}
+        />
+      );
+    case 'meatball':
+      return (
+        <span className="w-10 h-6 rounded border border-slate-500 bg-slate-950 inline-flex items-center justify-center shrink-0">
+          <span className="w-3.5 h-3.5 rounded-full bg-orange-500 inline-block" />
+        </span>
+      );
+    case 'black':
+      return <span className="w-10 h-6 rounded border border-slate-600 bg-slate-950 inline-block shrink-0" />;
+    case 'checkered':
+    default:
+      return (
+        <span
+          className="w-10 h-6 rounded border border-slate-400 inline-block shrink-0"
+          style={{
+            backgroundColor: '#FFFFFF',
+            backgroundImage:
+              'linear-gradient(45deg, #0F172A 25%, transparent 25%), linear-gradient(-45deg, #0F172A 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #0F172A 75%), linear-gradient(-45deg, transparent 75%, #0F172A 75%)',
+            backgroundSize: '8px 8px',
+            backgroundPosition: '0 0, 0 4px, 4px -4px, -4px 0',
+          }}
+        />
+      );
+  }
+}
+
 export default function F1GuidePage() {
-  const [activeTab, setActiveTab] = useState('basics');
+  const [activeTab, setActiveTab] = useState('weekend');
 
   return (
     <div className="space-y-8">
       <SectionHeader
-        badge="Sporting & Technical Reference"
+        badge="Sporting & Technical Handbook"
         title="Formula 1 Guide"
-        subtitle="An accessible breakdown of how Formula 1 works — from race weekend schedules and championship scoring to tyre strategy, circuit anatomy, and trackside flags."
+        subtitle="An accessible guide to how Formula 1 works — from race weekend schedules and championship scoring to tyre strategy, circuit craft, aerodynamics, and trackside rules."
       />
 
-      {/* Category Switcher Tabs */}
+      {/* Navigation Tabs */}
       <div className="flex flex-wrap items-center gap-2 pb-4 border-b border-slate-200 dark:border-white/[0.08]">
         {GUIDE_TABS.map((tab) => {
           const Icon = tab.icon;
+          const active = activeTab === tab.id;
           return (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
               className={`px-3.5 py-2 rounded-xl text-xs font-mono font-bold flex items-center gap-2 transition-colors ${
-                activeTab === tab.id
+                active
                   ? 'bg-[#E10600] text-white shadow-sm'
                   : 'border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-white/25'
               }`}
@@ -80,18 +149,18 @@ export default function F1GuidePage() {
         })}
       </div>
 
-      {/* TAB 1: F1 BASICS, WEEKEND FORMAT & LAP TIMES */}
-      {activeTab === 'basics' && (
+      {/* TAB 1: WEEKEND FORMAT, START PROCEDURE & TIMING */}
+      {activeTab === 'weekend' && (
         <div className="space-y-8">
-          {/* What is F1 */}
+          {/* Core Concept Cards */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-5 space-y-2.5 shadow-sm dark:shadow-none">
               <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#E10600]">
-                The Sport
+                The Pinnacle
               </div>
               <h3 className="text-lg font-black text-slate-900 dark:text-white">What is Formula 1?</h3>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Formula 1 (F1) is the highest tier of single-seater, open-wheel racing. Teams design their own cars strictly within the FIA's technical rules ("the Formula") and compete in ~24 races a year called <strong className="text-slate-900 dark:text-white">Grands Prix</strong> across five continents.
+                Formula 1 is the highest tier of single-seater motorsport. Every team engineers its own bespoke race car inside a strict FIA technical rulebook ("the Formula") and travels the globe contesting Grands Prix across five continents.
               </p>
             </div>
 
@@ -101,7 +170,7 @@ export default function F1GuidePage() {
               </div>
               <h3 className="text-lg font-black text-slate-900 dark:text-white">Drivers & Constructors</h3>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Each of the <strong className="text-slate-900 dark:text-white">11 Constructors</strong> (teams like Mercedes, Ferrari, Red Bull, McLaren, Aston Martin, Audi, Cadillac) enters <strong className="text-slate-900 dark:text-white">2 cars</strong>. Two titles are awarded every year: the <strong className="text-slate-900 dark:text-white">World Drivers' Championship (WDC)</strong> and the <strong className="text-slate-900 dark:text-white">World Constructors' Championship (WCC)</strong>, which determines team prize money.
+                Each of the <strong className="text-slate-900 dark:text-white">11 Constructors</strong> runs <strong className="text-slate-900 dark:text-white">2 cars</strong>. Two titles are decided every year: the Drivers' Championship (best individual driver) and the Constructors' Championship (combined points of both drivers, which pays out team prize money).
               </p>
             </div>
 
@@ -111,27 +180,26 @@ export default function F1GuidePage() {
               </div>
               <h3 className="text-lg font-black text-slate-900 dark:text-white">What is a Grand Prix?</h3>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                After a single formation lap to warm tyres, cars stop on the starting grid. Five red lights illuminate one by one and go out — <strong className="text-slate-900 dark:text-white">Lights Out!</strong> Races cover the fewest laps needed to exceed <strong className="text-slate-900 dark:text-white">305 km</strong> (~190 miles, typically 50–78 laps; Monaco is 260 km) and usually last 85–105 minutes (2-hour max racing clock).
+                Cars complete one <strong className="text-slate-900 dark:text-white">Formation Lap</strong> to heat tyres and brakes, then line up in grid boxes. Five red lights illuminate sequentially and extinguish for <strong className="text-slate-900 dark:text-white">Lights Out</strong>. Races cover just over <strong className="text-slate-900 dark:text-white">305 km</strong> (~90 mins; 260 km in Monaco).
               </p>
             </div>
           </div>
 
-          {/* Standard Weekend vs Sprint Weekend */}
+          {/* Standard vs Sprint Weekend */}
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <Calendar className="w-4 h-4 text-[#E10600]" />
               <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                How a Grand Prix Weekend Works
+                How a Grand Prix Weekend Runs
               </h3>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Standard Weekend */}
               <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-5 space-y-4 shadow-sm dark:shadow-none">
                 <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/[0.08] pb-3">
                   <div>
                     <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Most Rounds
+                      Traditional Format
                     </span>
                     <h4 className="text-base font-black text-slate-900 dark:text-white">Standard Weekend</h4>
                   </div>
@@ -142,26 +210,25 @@ export default function F1GuidePage() {
 
                 <div className="space-y-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                   <div>
-                    <strong className="text-slate-900 dark:text-white font-mono">FRIDAY — FP1 & FP2 (60m each):</strong> Free Practice lets teams test aerodynamic upgrades, ride heights, and heavy-fuel race pace. No points or grid positions are decided here.
+                    <strong className="text-slate-900 dark:text-white font-mono">FRIDAY — FP1 & FP2 (60m each):</strong> Free Practice allows aerodynamic rakes, tyre wear checks, and heavy-fuel race simulations. Practice positions never award points.
                   </div>
                   <div>
-                    <strong className="text-slate-900 dark:text-white font-mono">SATURDAY — FP3 (60m):</strong> Final practice hour focusing on low-fuel qualifying simulation runs before cars enter <strong className="text-slate-900 dark:text-white">Parc Fermé</strong> (setup lock).
+                    <strong className="text-slate-900 dark:text-white font-mono">SATURDAY — FP3 (60m):</strong> Final warm-up and low-fuel qualifying dress rehearsal before cars lock into <strong className="text-slate-900 dark:text-white">Parc Fermé</strong> (major setup changes banned).
                   </div>
                   <div>
-                    <strong className="text-slate-900 dark:text-white font-mono">SATURDAY — QUALIFYING (Q1, Q2, Q3):</strong> Knockout time trial setting Sunday's starting grid.
+                    <strong className="text-slate-900 dark:text-white font-mono">SATURDAY — QUALIFYING (Q1, Q2, Q3):</strong> Three-stage knockout session setting Sunday's starting grid:
                     <ul className="mt-1.5 pl-4 list-disc space-y-1">
-                      <li><strong>Q1 (18 mins):</strong> All 22 cars run. Slowest 6 eliminated → start P17–P22.</li>
-                      <li><strong>Q2 (15 mins):</strong> Top 16 advance. Slowest 6 eliminated → start P11–P16.</li>
-                      <li><strong>Q3 (12 mins):</strong> Top 10 fight for <strong>Pole Position (P1)</strong>.</li>
+                      <li><strong>Q1 (18m):</strong> All 22 cars set times. Slowest 6 drop out → P17–P22.</li>
+                      <li><strong>Q2 (15m):</strong> Fastest 16 advance. Slowest 6 drop out → P11–P16.</li>
+                      <li><strong>Q3 (12m):</strong> Top 10 battle for <strong>Pole Position (P1)</strong>.</li>
                     </ul>
                   </div>
                   <div>
-                    <strong className="text-slate-900 dark:text-white font-mono">SUNDAY — THE GRAND PRIX:</strong> Full 305 km race with mandatory pit stop strategy and full championship points.
+                    <strong className="text-slate-900 dark:text-white font-mono">SUNDAY — THE GRAND PRIX:</strong> Full 305 km race featuring pit stops, tyre strategy, and full championship points.
                   </div>
                 </div>
               </div>
 
-              {/* Sprint Weekend */}
               <div className="rounded-2xl border border-amber-500/40 dark:border-amber-500/30 bg-white dark:bg-[#0D111A] p-5 space-y-4 shadow-sm dark:shadow-none">
                 <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/[0.08] pb-3">
                   <div>
@@ -177,29 +244,48 @@ export default function F1GuidePage() {
 
                 <div className="space-y-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                   <div>
-                    <strong className="text-slate-900 dark:text-white font-mono">FRIDAY — FP1 Only (60m) + Sprint Qualifying:</strong> Teams get just <em>one</em> hour of practice before competitive <strong className="text-slate-900 dark:text-white">Sprint Qualifying (SQ1 12m, SQ2 10m, SQ3 8m)</strong> sets the grid for Saturday's Sprint.
+                    <strong className="text-slate-900 dark:text-white font-mono">FRIDAY — FP1 (60m) & SPRINT QUALIFYING:</strong> Teams get only <em>one</em> hour to dial in the car before rapid-fire <strong className="text-slate-900 dark:text-white">Sprint Qualifying (SQ1 12m, SQ2 10m, SQ3 8m)</strong> locks in Saturday's Sprint grid.
                   </div>
                   <div>
-                    <strong className="text-slate-900 dark:text-white font-mono">SATURDAY — SPRINT RACE (~100 km / ~30 mins):</strong> Flat-out mini-race with <strong className="text-slate-900 dark:text-white">no mandatory pit stops</strong>. The top 8 finishers earn bonus championship points (8 down to 1).
+                    <strong className="text-slate-900 dark:text-white font-mono">SATURDAY — SPRINT RACE (~100 km / ~30m):</strong> Flat-out ~1/3-distance dash with <strong className="text-slate-900 dark:text-white">no mandatory pit stops</strong>. Top 8 earn bonus championship points (8 down to 1).
                   </div>
                   <div>
-                    <strong className="text-slate-900 dark:text-white font-mono">SATURDAY AFTERNOON — GP QUALIFYING:</strong> Parc Fermé briefly re-opens after the Sprint so teams can refine car setups before standard Q1/Q2/Q3 Qualifying for Sunday.
+                    <strong className="text-slate-900 dark:text-white font-mono">SATURDAY AFTERNOON — GP QUALIFYING:</strong> Parc Fermé briefly opens after the Sprint so engineers can tweak setups ahead of standard Q1/Q2/Q3 Qualifying for Sunday.
                   </div>
                   <div>
-                    <strong className="text-slate-900 dark:text-white font-mono">SUNDAY — THE GRAND PRIX:</strong> Full-distance championship race as normal.
+                    <strong className="text-slate-900 dark:text-white font-mono">SUNDAY — THE GRAND PRIX:</strong> Full championship race as normal.
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Lap Times, Sectors & Fastest Lap */}
+          {/* Reading the Timing Tower + Sectors */}
           <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-6 space-y-5 shadow-sm dark:shadow-none">
             <div className="flex items-center gap-2">
               <Timer className="w-4 h-4 text-[#E10600]" />
               <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                Lap Times, Sectors & Fastest Lap Explained
+                How to Read Timing Screens & Sector Colors
               </h3>
+            </div>
+
+            {/* Miniature Live Timing Example Bar */}
+            <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#090B10] p-4 overflow-x-auto">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                Sample Broadcast Timing Row
+              </div>
+              <div className="min-w-[600px] grid grid-cols-7 items-center gap-3 text-xs font-mono py-2 px-3 rounded-lg bg-white dark:bg-[#111520] border border-slate-200 dark:border-white/10">
+                <div className="font-black text-slate-900 dark:text-white">P2</div>
+                <div className="font-black text-[#27F4D2] bg-slate-900 px-2 py-0.5 rounded w-fit">ANT</div>
+                <div className="text-slate-700 dark:text-slate-300">Gap +1.842s</div>
+                <div className="font-bold text-slate-900 dark:text-white">1:28.412</div>
+                <div className="col-span-2 flex items-center gap-1.5">
+                  <span className="px-2 py-0.5 rounded bg-purple-600 text-white text-[10px] font-bold">S1 28.1</span>
+                  <span className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">S2 33.4</span>
+                  <span className="px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-bold">S3 26.9</span>
+                </div>
+                <div className="text-right font-bold text-amber-600 dark:text-amber-400">M • 14L • 1 PIT</div>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -208,7 +294,7 @@ export default function F1GuidePage() {
                   Purple Sector / Lap
                 </span>
                 <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                  <strong>Fastest overall</strong> out of all 22 drivers in that session. Everyone on the live timing tower chases purple!
+                  <strong>Fastest overall</strong> across all 22 drivers in that session. The quickest benchmark on track.
                 </p>
               </div>
               <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/[0.06] p-4 space-y-1.5">
@@ -216,7 +302,7 @@ export default function F1GuidePage() {
                   Green Sector / Lap
                 </span>
                 <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                  <strong>Personal best</strong> for that specific driver in the session, though slower than the quickest car overall.
+                  <strong>Personal best</strong> for that specific driver in the session, though still behind the overall session purple time.
                 </p>
               </div>
               <div className="rounded-xl border border-amber-500/40 bg-amber-500/[0.06] p-4 space-y-1.5">
@@ -224,34 +310,34 @@ export default function F1GuidePage() {
                   Yellow Sector / Lap
                 </span>
                 <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                  Slower than that driver's own best sector time (often due to traffic, tyre wear, or a small mistake).
+                  Slower than that driver's own best sector (commonly due to traffic, tyre wear, battery recharge, or a lock-up).
                 </p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t border-slate-200 dark:border-white/[0.08] text-xs">
               <div>
-                <div className="font-mono font-bold text-slate-900 dark:text-white">What are S1 / S2 / S3?</div>
+                <div className="font-mono font-bold text-slate-900 dark:text-white">S1 / S2 / S3</div>
                 <p className="text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                  Every track is split into three timing sectors (S1, S2, S3). Adding all three gives a driver's total lap time (e.g. <code className="font-mono">1:28.412</code>).
+                  Every circuit is divided into three sectors. Summing all three gives the full lap time.
                 </p>
               </div>
               <div>
-                <div className="font-mono font-bold text-slate-900 dark:text-white">Out Lap • Push Lap • In Lap</div>
+                <div className="font-mono font-bold text-slate-900 dark:text-white">Out • Push • In Lap</div>
                 <p className="text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                  <strong>Out Lap:</strong> leaving pits to warm tyres. <strong>Flying/Push Lap:</strong> full-attack timed lap. <strong>In Lap:</strong> cruising back to the garage.
+                  <strong>Out:</strong> exiting pits to warm tyres. <strong>Push:</strong> full-attack timed lap. <strong>In:</strong> cooling down back to the box.
                 </p>
               </div>
               <div>
-                <div className="font-mono font-bold text-slate-900 dark:text-white">What is Fastest Lap?</div>
+                <div className="font-mono font-bold text-slate-900 dark:text-white">Fastest Lap vs Record</div>
                 <p className="text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                  The single quickest legal lap set during Sunday's Grand Prix. If it beats every past Grand Prix lap on that layout, it becomes the official <strong>Track Lap Record</strong>.
+                  Quickest Sunday race lap beats qualifying pace into the record books as the official <strong>Circuit Lap Record</strong>.
                 </p>
               </div>
               <div>
-                <div className="font-mono font-bold text-slate-900 dark:text-white">Delta (Gap vs. Interval)</div>
+                <div className="font-mono font-bold text-slate-900 dark:text-white">Gap vs. Interval</div>
                 <p className="text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                  <strong>Gap:</strong> time behind the race leader (P1). <strong>Interval:</strong> time gap directly to the car immediately ahead on track.
+                  <strong>Gap:</strong> seconds behind the P1 leader. <strong>Interval:</strong> seconds behind the car directly ahead (key for &lt;1.0s overtaking range!).
                 </p>
               </div>
             </div>
@@ -259,11 +345,10 @@ export default function F1GuidePage() {
         </div>
       )}
 
-      {/* TAB 2: POINTS SYSTEM & TIMING ABBREVIATIONS */}
+      {/* TAB 2: CHAMPIONSHIP POINTS & ACRONYMS */}
       {activeTab === 'points' && (
         <div className="space-y-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Grand Prix Points */}
             <div className="lg:col-span-7 rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-6 space-y-4 shadow-sm dark:shadow-none">
               <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/[0.08] pb-3">
                 <div>
@@ -271,42 +356,47 @@ export default function F1GuidePage() {
                     Sunday Grand Prix
                   </span>
                   <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                    Championship Points Distribution (Top 10)
+                    Championship Points Ladder (Top 10)
                   </h3>
                 </div>
                 <Trophy className="w-5 h-5 text-amber-500" />
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div className="space-y-2.5">
                 {GP_POINTS.map((row, idx) => (
-                  <div
-                    key={row.pos}
-                    className={`rounded-xl border p-3 text-center ${
-                      idx === 0
-                        ? 'border-amber-500/50 bg-amber-500/10'
-                        : 'border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02]'
-                    }`}
-                  >
-                    <div className="text-xs font-mono font-bold text-slate-600 dark:text-slate-400">{row.pos}</div>
-                    <div className="text-2xl font-black font-mono text-slate-950 dark:text-white tabular-nums mt-0.5">
-                      {row.pts}
+                  <div key={row.pos} className="flex items-center gap-3 text-xs font-mono">
+                    <span className={`w-8 font-black ${idx === 0 ? 'text-amber-500' : 'text-slate-700 dark:text-slate-300'}`}>
+                      {row.pos}
+                    </span>
+                    <div className="flex-1 h-6 rounded-lg bg-slate-100 dark:bg-white/[0.04] overflow-hidden flex items-center">
+                      <div
+                        className={`h-full rounded-lg transition-all ${
+                          idx === 0
+                            ? 'bg-amber-500'
+                            : idx < 3
+                            ? 'bg-[#E10600]'
+                            : 'bg-sky-600/80 dark:bg-[#00F0FF]/70'
+                        }`}
+                        style={{ width: `${(row.pts / 25) * 100}%` }}
+                      />
                     </div>
-                    <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">PTS</div>
+                    <span className="w-14 text-right font-black tabular-nums text-slate-950 dark:text-white">
+                      {row.pts} PTS
+                    </span>
                   </div>
                 ))}
               </div>
 
-              <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-200 dark:border-white/[0.08]">
+              <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 pt-3 border-t border-slate-200 dark:border-white/[0.08]">
                 <p>
-                  <strong className="text-slate-900 dark:text-white">Both Drivers Count for Teams:</strong> A constructor earns the sum of both drivers' points in every race (maximum <strong className="text-slate-900 dark:text-white">43 pts</strong> on a standard weekend: P1 + P2 = 25 + 18).
+                  <strong className="text-slate-900 dark:text-white">Constructor Scoring:</strong> Teams add both drivers' points every weekend (up to <strong>43 pts</strong> for a 1–2 finish on Sunday, or <strong>58 pts</strong> with a 1–2 in a Sprint).
                 </p>
                 <p>
-                  <strong className="text-slate-900 dark:text-white">Fastest Lap Bonus Rule:</strong> From 2019–2024, finishing Top 10 with the fastest lap awarded +1 point. Since 2025, the bonus point was removed — P1 earns 25 points cleanly.
+                  <strong className="text-slate-900 dark:text-white">Fastest Lap Rule:</strong> From 2019–2024, finishing Top 10 with the fastest lap added +1 point. From 2025 onward, that bonus point was dropped.
                 </p>
               </div>
             </div>
 
-            {/* Sprint Points */}
             <div className="lg:col-span-5 rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-6 space-y-4 shadow-sm dark:shadow-none">
               <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/[0.08] pb-3">
                 <div>
@@ -314,7 +404,7 @@ export default function F1GuidePage() {
                     Saturday Sprint
                   </span>
                   <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                    Sprint Race Points (Top 8)
+                    Sprint Points (Top 8)
                   </h3>
                 </div>
                 <Award className="w-5 h-5 text-[#E10600]" />
@@ -334,29 +424,36 @@ export default function F1GuidePage() {
                 ))}
               </div>
 
-              <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-200 dark:border-white/[0.08]">
+              <div className="text-xs text-slate-600 dark:text-slate-300 space-y-2 pt-2 border-t border-slate-200 dark:border-white/[0.08]">
                 <p>
-                  <strong className="text-slate-900 dark:text-white">Tie-Breakers (Countback):</strong> If two drivers end the year tied on points, whoever has more <strong className="text-slate-900 dark:text-white">1st-place wins</strong> wins the title (then most 2nds, 3rds, etc.).
+                  <strong className="text-slate-900 dark:text-white">Title Tie-Breaker (Countback):</strong> If two rivals finish level on points, whoever has more Grand Prix wins takes the championship (then most 2nds, 3rds, etc.).
                 </p>
                 <p>
-                  <strong className="text-slate-900 dark:text-white">Shortened Races:</strong> If a red flag stops a race permanently before 75% distance, reduced scaled points apply (provided at least 2 racing laps ran without a Safety Car).
+                  <strong className="text-slate-900 dark:text-white">Shortened / Red-Flagged Races:</strong> Reduced points scales apply under 25%, 50%, or 75% race distance brackets if a race cannot resume, provided at least 2 green-flag laps ran.
+                </p>
+                <p>
+                  <strong className="text-slate-900 dark:text-white">90% Classification Rule:</strong> Even if a car retires near the end, if it covered at least 90% of the winner's laps, it still classifies in the results and scores points.
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Timing Tower Abbreviations */}
           <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-6 space-y-4 shadow-sm dark:shadow-none">
             <h3 className="text-base font-black text-slate-900 dark:text-white">
-              Common Timing Screen Acronyms
+              Common Timing & Broadcast Acronyms
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 text-xs">
               {[
-                { code: 'DNF', name: 'Did Not Finish', desc: 'Retired early due to crash or mechanical failure.' },
-                { code: 'DNS', name: 'Did Not Start', desc: 'Qualified, but failed to start when the lights went out.' },
-                { code: 'DSQ', name: 'Disqualified', desc: 'Excluded post-race for a technical/fuel/weight breach.' },
-                { code: 'NC', name: 'Not Classified', desc: 'Finished running, but covered less than 90% of race laps.' },
-                { code: 'IN / PIT', name: 'In Pit Lane', desc: 'Car is currently in the pit lane serving a stop or penalty.' },
+                { code: 'DNF', name: 'Did Not Finish', desc: 'Retired mid-race due to mechanical failure or collision.' },
+                { code: 'DNS', name: 'Did Not Start', desc: 'Car could not make the starting grid before lights out.' },
+                { code: 'DSQ', name: 'Disqualified', desc: 'Excluded post-session for a technical, fuel, or weight breach.' },
+                { code: 'NC', name: 'Not Classified', desc: 'Completed under 90% of the leader’s race laps.' },
+                { code: 'IN / PIT', name: 'In Pit Lane', desc: 'Currently inside pit lane changing tyres or serving a penalty.' },
+                { code: 'OUT', name: 'On Out Lap', desc: 'Leaving the pit lane onto cold tyres before a flying attempt.' },
+                { code: 'SC', name: 'Safety Car', desc: 'Field must slow and queue behind the official FIA Safety Car.' },
+                { code: 'VSC', name: 'Virtual Safety Car', desc: 'Cars keep positions everywhere at ~40% slower delta speed.' },
+                { code: 'PU', name: 'Power Unit', desc: 'The 1.6L V6 turbo hybrid engine + electrical motors + battery.' },
+                { code: 'TL', name: 'Track Limits', desc: 'All four tyres crossing over the white track edge line.' },
               ].map((item) => (
                 <div key={item.code} className="border-t-2 border-slate-300 dark:border-white/15 pt-3 space-y-1">
                   <div className="font-mono font-black text-sm text-[#E10600]">{item.code}</div>
@@ -374,11 +471,11 @@ export default function F1GuidePage() {
         <div className="space-y-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
             {[
-              { code: 'S', name: 'Soft (Red)', color: '#EF4444', speed: 'Fastest', life: 'Shortest (~12–22 laps)', desc: 'Softest rubber heats up instantly for qualifying flying laps and aggressive race starts, but wears out quickly.' },
-              { code: 'M', name: 'Medium (Yellow)', color: '#F59E0B', speed: 'Balanced', life: 'Medium (~22–35 laps)', desc: 'Versatile all-rounder balancing strong cornering grip with solid stint longevity. Most common starting race tyre.' },
-              { code: 'H', name: 'Hard (White)', color: '#94A3B8', speed: 'Steady', life: 'Longest (~32–50+ laps)', desc: 'Durable compound built for long final stints and one-stop strategies, taking a lap or two longer to warm up.' },
-              { code: 'I', name: 'Intermediate (Green)', color: '#10B981', speed: 'Light Rain', life: 'Damp track', desc: 'Shallow treaded tyre dispersing ~30 litres/sec of water on a damp or drying track ("crossover" to slicks).' },
-              { code: 'W', name: 'Full Wet (Blue)', color: '#3B82F6', speed: 'Heavy Rain', life: 'Standing water', desc: 'Deep grooves clearing ~85 litres/sec at 300 km/h to prevent aquaplaning in heavy downpours.' },
+              { code: 'S', name: 'Soft (Red)', color: '#EF4444', grip: 'Maximum', stint: '~12–22 laps', desc: 'Heats up fast for qualifying flying laps and launches off the start line, but degrades quickly.' },
+              { code: 'M', name: 'Medium (Yellow)', color: '#F59E0B', grip: 'Balanced', stint: '~22–35 laps', desc: 'Balanced all-round slick pairing strong pace with solid stint life. Ideal race workhorse.' },
+              { code: 'H', name: 'Hard (White)', color: '#94A3B8', grip: 'Durable', stint: '~32–50+ laps', desc: 'Takes a lap or two to warm up, then delivers consistent pace for long stints and 1-stop strategies.' },
+              { code: 'I', name: 'Intermediate (Green)', color: '#10B981', grip: 'Light Rain', stint: '30 L/sec cleared', desc: 'Shallow-grooved tyre for damp tracks or drying tarmac before switching back to slicks ("crossover").' },
+              { code: 'W', name: 'Full Wet (Blue)', color: '#3B82F6', grip: 'Heavy Rain', stint: '85 L/sec cleared', desc: 'Deep channels shift massive standing water at 300 km/h to fight aquaplaning in downpours.' },
             ].map((tyre) => (
               <div
                 key={tyre.code}
@@ -387,7 +484,7 @@ export default function F1GuidePage() {
               >
                 <div className="flex items-center justify-between">
                   <span
-                    className="w-9 h-9 rounded-full border-2 flex items-center justify-center font-mono font-black text-sm"
+                    className="w-11 h-11 rounded-full border-[5px] bg-slate-900 flex items-center justify-center font-mono font-black text-sm shadow-inner"
                     style={{ borderColor: tyre.color, color: tyre.color }}
                   >
                     {tyre.code}
@@ -398,8 +495,8 @@ export default function F1GuidePage() {
                 </div>
                 <h4 className="font-bold text-base text-slate-900 dark:text-white">{tyre.name}</h4>
                 <div className="text-xs font-mono text-slate-700 dark:text-slate-300 space-y-0.5">
-                  <div><span className="text-slate-500 dark:text-slate-400">Pace:</span> {tyre.speed}</div>
-                  <div><span className="text-slate-500 dark:text-slate-400">Stint:</span> {tyre.life}</div>
+                  <div><span className="text-slate-500 dark:text-slate-400">Grip:</span> {tyre.grip}</div>
+                  <div><span className="text-slate-500 dark:text-slate-400">Life:</span> {tyre.stint}</div>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pt-2 border-t border-slate-200 dark:border-white/[0.06]">
                   {tyre.desc}
@@ -408,103 +505,156 @@ export default function F1GuidePage() {
             ))}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-5 space-y-2 shadow-sm dark:shadow-none">
-              <div className="text-xs font-mono font-bold uppercase text-[#E10600]">Mandatory Rule</div>
-              <h4 className="text-base font-black text-slate-900 dark:text-white">Two-Compound Rule</h4>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                In a dry Grand Prix, every driver <strong>must use at least two different slick compounds</strong> (e.g., Medium → Hard) — forcing at least one pit stop. If it rains and someone uses Intermediates or Wets, this rule no longer applies.
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-6 space-y-3 shadow-sm dark:shadow-none">
+              <div className="text-xs font-mono font-bold uppercase text-[#E10600]">Pit Stop Rules & Choreography</div>
+              <h4 className="text-lg font-black text-slate-900 dark:text-white">How a 2.1-Second Pit Stop Works</h4>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Up to 20 mechanics surround the car: front and rear jack operators lift it, four wheel gunners undo and tighten the single centre-lock nut, and eight tyre carriers swap all four corners simultaneously. Even with a 2.1s stop, driving the 80 km/h pit lane costs roughly <strong className="text-slate-900 dark:text-white">20–24 seconds</strong> of race time.
               </p>
+              <div className="pt-2 border-t border-slate-200 dark:border-white/[0.08] text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
+                <div><strong className="text-slate-900 dark:text-white">Two-Compound Rule:</strong> In a dry race, you must use at least two different slick compounds (forcing at least one stop). Wet-tyre usage waives this rule.</div>
+                <div><strong className="text-slate-900 dark:text-white">"Free" Safety Car Stop:</strong> Under SC or VSC everyone drives ~40% slower, cutting net pit time loss nearly in half (~10–12 seconds).</div>
+              </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-5 space-y-2 shadow-sm dark:shadow-none">
-              <div className="text-xs font-mono font-bold uppercase text-cyan-700 dark:text-[#00F0FF]">Strategy Battle</div>
-              <h4 className="text-base font-black text-slate-900 dark:text-white">Undercut vs. Overcut</h4>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                <strong>Undercut:</strong> Pit <em>earlier</em> than the car ahead so fresh sticky tyres let you set a fast out-lap and jump them when they pit a lap later.<br />
-                <strong>Overcut:</strong> Stay out <em>longer</em> on clean air while your rival gets stuck in slow traffic after pitting.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-5 space-y-2 shadow-sm dark:shadow-none">
-              <div className="text-xs font-mono font-bold uppercase text-amber-700 dark:text-amber-400">Timing Luck</div>
-              <h4 className="text-base font-black text-slate-900 dark:text-white">"Free" Safety Car Pit Stop</h4>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                A normal pit stop costs ~20–24 seconds relative to cars at full racing speed. Under a <strong>Safety Car</strong> or <strong>VSC</strong>, everyone on track drives ~40% slower, cutting your net pit loss roughly in half (~10–12 seconds).
-              </p>
+            <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-6 space-y-3 shadow-sm dark:shadow-none">
+              <div className="text-xs font-mono font-bold uppercase text-cyan-700 dark:text-[#00F0FF]">Pit Wall Tactics</div>
+              <h4 className="text-lg font-black text-slate-900 dark:text-white">Undercut, Overcut & Double Stack</h4>
+              <div className="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                <div>
+                  <strong className="text-slate-900 dark:text-white">The Undercut:</strong> Pit <em>earlier</em> than a rival ahead. Fresh rubber lets you blast a super-fast out-lap so you leapfrog ahead when they pit a lap later. Works best on high-abrasion circuits.
+                </div>
+                <div>
+                  <strong className="text-slate-900 dark:text-white">The Overcut:</strong> Stay out <em>longer</em> on light fuel in clean air while your pitted rival loses time stuck behind slower midfield cars or warming up hard tyres.
+                </div>
+                <div>
+                  <strong className="text-slate-900 dark:text-white">Double Stack:</strong> When a sudden Safety Car hits and a team pits both drivers on the same lap — the trailing teammate waits ~3 seconds in line behind the lead car.
+                </div>
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* TAB 4: CIRCUITS, TURNS (CHICANE, APEX, HAIRPIN) & DRIVING PHYSICS */}
+      {/* TAB 4: CIRCUITS, CORNERS & TRACK CRAFT (REAL CIRCUIT ARTWORK) */}
       {activeTab === 'circuits' && (
         <div className="space-y-8">
-          {/* Interactive Corner Geometry Visual */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-6 shadow-sm dark:shadow-none">
-            <div className="lg:col-span-6 space-y-3">
+          {/* 4-Step Racing Line Mechanics (Clean Visual Progression) */}
+          <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-6 space-y-5 shadow-sm dark:shadow-none">
+            <div>
               <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#E10600]">
-                Corner Anatomy
+                Cornering Technique
               </div>
-              <h3 className="text-xl font-black text-slate-900 dark:text-white">
-                Racing Line, Apex & Braking Zone
+              <h3 className="text-xl font-black text-slate-900 dark:text-white mt-0.5">
+                Anatomy of the Racing Line
               </h3>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                To carry maximum speed through a corner, drivers use the full width of the circuit: brake straight on the outside edge, turn in smoothly to kiss the <strong className="text-slate-900 dark:text-white">Apex</strong> (inner kerb midpoint), then unwind the steering to accelerate early onto the exit straight.
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-3xl leading-relaxed">
+                Drivers straighten the curve as much as possible to carry higher speed onto the next straight. Every turn breaks down into four phases:
               </p>
-              <div className="grid grid-cols-2 gap-3 pt-2 text-xs font-mono">
-                <div className="border-l-2 border-[#E10600] pl-3">
-                  <div className="font-bold text-slate-900 dark:text-white">1. Braking Zone</div>
-                  <div className="text-slate-600 dark:text-slate-400">Heavy deceleration (up to 5G) in a straight line before turning.</div>
-                </div>
-                <div className="border-l-2 border-amber-500 pl-3">
-                  <div className="font-bold text-slate-900 dark:text-white">2. Clipping the Apex</div>
-                  <div className="text-slate-600 dark:text-slate-400">Innermost point of the corner where the car comes closest to the inside kerb.</div>
-                </div>
-              </div>
             </div>
 
-            <div className="lg:col-span-6 rounded-xl bg-slate-100 dark:bg-[#090D15] border border-slate-200 dark:border-white/[0.08] p-4">
-              <svg viewBox="0 0 480 230" className="w-full h-auto" aria-label="Corner Apex and Chicane Diagram">
-                {/* Outer corner road */}
-                <path d="M 35 190 L 35 90 Q 35 30 95 30 L 245 30" fill="none" stroke="#1E293B" strokeWidth="64" strokeLinecap="round" />
-                <path d="M 35 190 L 35 90 Q 35 30 95 30 L 245 30" fill="none" stroke="#334155" strokeWidth="56" strokeLinecap="round" />
-                {/* Inside red/white apex kerb */}
-                <path d="M 65 95 Q 65 60 100 60" fill="none" stroke="#E10600" strokeWidth="7" strokeDasharray="8 6" />
-                {/* Racing line */}
-                <path d="M 18 188 L 18 100 Q 25 60 88 58 Q 145 55 245 16" fill="none" stroke="#00F0FF" strokeWidth="3.5" strokeDasharray="6 4" />
-                {/* Markers */}
-                <circle cx="18" cy="145" r="6" fill="#E10600" />
-                <text x="30" y="150" fill="#F8FAFC" fontSize="11" fontFamily="monospace" fontWeight="bold">BRAKING ZONE</text>
-                <circle cx="72" cy="60" r="7" fill="#FBBF24" />
-                <text x="86" y="88" fill="#FBBF24" fontSize="11" fontFamily="monospace" fontWeight="bold">APEX (Inside Kerb)</text>
-                <circle cx="215" cy="18" r="6" fill="#10B981" />
-                <text x="155" y="13" fill="#10B981" fontSize="11" fontFamily="monospace" fontWeight="bold">TRACK-OUT EXIT</text>
-
-                {/* Mini Chicane Preview on right */}
-                <g transform="translate(275, 25)">
-                  <rect x="0" y="0" width="190" height="175" rx="12" fill="#0F172A" stroke="#334155" strokeWidth="1.5" />
-                  <text x="14" y="24" fill="#94A3B8" fontSize="10" fontFamily="monospace" fontWeight="bold">CHICANE (S-BEND)</text>
-                  <path d="M 22 145 L 70 145 Q 92 145 92 110 Q 92 72 120 72 L 168 72" fill="none" stroke="#475569" strokeWidth="22" strokeLinecap="round" />
-                  <path d="M 22 145 L 70 145 Q 92 145 92 110 Q 92 72 120 72 L 168 72" fill="none" stroke="#FBBF24" strokeWidth="3" strokeDasharray="5 4" />
-                  <text x="14" y="164" fill="#CBD5E1" fontSize="9.5" fontFamily="monospace">Left-Right slows high speed</text>
-                </g>
-              </svg>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                {
+                  step: '01',
+                  title: 'Braking Zone',
+                  accent: 'border-t-[#E10600]',
+                  desc: 'Approach along the outer edge and slam the brakes in a straight line (experiencing up to 5G) at the 100m or 50m marker board.',
+                },
+                {
+                  step: '02',
+                  title: 'Turn-In & Trail Braking',
+                  accent: 'border-t-sky-500',
+                  desc: 'Ease off the brakes progressively while rotating the steering wheel inward so weight stays on the front tyres for sharp bite.',
+                },
+                {
+                  step: '03',
+                  title: 'Clipping the Apex',
+                  accent: 'border-t-amber-500',
+                  desc: 'The geometric innermost midpoint of the corner right beside the inside painted kerb — kissing it maximizes corner radius.',
+                },
+                {
+                  step: '04',
+                  title: 'Track-Out Exit',
+                  accent: 'border-t-emerald-500',
+                  desc: 'Unwind the steering toward the outside kerb while squeezing full throttle onto the straightaway as early as possible.',
+                },
+              ].map((phase) => (
+                <div
+                  key={phase.step}
+                  className={`rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] p-4 border-t-[3px] ${phase.accent} space-y-1.5`}
+                >
+                  <div className="text-[11px] font-mono font-black text-slate-500 dark:text-slate-400">
+                    PHASE {phase.step}
+                  </div>
+                  <h4 className="font-bold text-sm text-slate-900 dark:text-white">{phase.title}</h4>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{phase.desc}</p>
+                </div>
+              ))}
             </div>
           </div>
 
-          {/* Complete Glossary of Track & Corner Terms */}
+          {/* Real F1 Circuit Examples of Famous Corner Types */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-black text-slate-900 dark:text-white">
+              Signature Corner Types Around the Calendar
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[
+                {
+                  img: '/circuits/Italy_Circuit.webp',
+                  tag: 'Chicane • Low Downforce',
+                  venue: 'Monza — Variante del Rettifilo',
+                  desc: 'A tight left-right (or right-left) S-bend built along fast straights to slow cars before heavy corners and create intense slipstream braking battles.',
+                },
+                {
+                  img: '/circuits/Monaco_Circuit.webp',
+                  tag: 'Hairpin • Street Circuit',
+                  venue: 'Monte Carlo — Fairmont Hairpin',
+                  desc: 'An ~180° U-turn taken around 50 km/h on narrow closed city streets, demanding full steering lock, crisp low-speed traction, and zero margin near metal barriers.',
+                },
+                {
+                  img: '/circuits/Great_Britain_Circuit.webp',
+                  tag: 'Esses / Sweepers • High Speed',
+                  venue: 'Silverstone — Maggotts & Becketts',
+                  desc: 'Rapid flat-out directional changes taken at 260+ km/h where downforce glues the car to the asphalt and tiny setup flaws lose huge lap time.',
+                },
+              ].map((ex) => (
+                <div
+                  key={ex.venue}
+                  className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] overflow-hidden shadow-sm dark:shadow-none flex flex-col"
+                >
+                  <div className="h-44 bg-slate-100 dark:bg-[#090D16] flex items-center justify-center p-4 border-b border-slate-200 dark:border-white/[0.08]">
+                    <img
+                      src={ex.img}
+                      alt={ex.venue}
+                      className="max-h-full max-w-full object-contain"
+                      loading="lazy"
+                    />
+                  </div>
+                  <div className="p-5 space-y-2 flex-1">
+                    <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#E10600]">
+                      {ex.tag}
+                    </div>
+                    <h4 className="font-black text-base text-slate-900 dark:text-white">{ex.venue}</h4>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{ex.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Track Craft Glossary */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {[
-              { term: 'Apex', tag: 'Corner Geometry', desc: 'The geometric innermost point of a corner. Hitting ("clipping") the apex lets you straighten the car earlier and open throttle sooner. "Double-apex" corners bend tightly twice.' },
-              { term: 'Chicane', tag: 'Corner Type', desc: 'A tight sequence of quick alternating corners (e.g., right-left or left-right) added to slow cars before a dangerous bend or create an overtaking braking zone (e.g., Monza Turn 1–2).' },
-              { term: 'Hairpin', tag: 'Corner Type', desc: 'A very slow ~180° U-turn corner, usually taken at 60–80 km/h after a long straight — prime overtaking spot where cars dive down the inside (e.g., Monaco Loews, Bahrain T10).' },
-              { term: 'Esses / Sweepers', tag: 'Corner Type', desc: 'High-speed, flowing S-shaped curves taken at 230–280+ km/h where aerodynamic downforce and quick steering transitions shine (Suzuka S-Curves, Silverstone Maggotts–Becketts).' },
-              { term: 'Kerbs & Sausage Kerbs', tag: 'Track Edge', desc: 'Red-and-white painted edge strips marking track limits. Drivers ride flat kerbs for extra width, while raised "sausage kerbs" deter cutting chicanes.' },
-              { term: 'Slipstream (Tow)', tag: 'Racecraft', desc: 'Tucking closely behind the car ahead on a straight uses the hole it punches through the air, cutting wind resistance so your car accelerates faster to pass.' },
-              { term: 'Clean Air vs. Dirty Air', tag: 'Aerodynamics', desc: 'Clean air (leading) gives full grip and cooler brakes/tyres. Dirty air (turbulent wake behind another car) reduces front wing downforce and causes tyres to overheat.' },
-              { term: 'Downforce vs. Drag', tag: 'Car Setup', desc: 'Downforce is air pushing the car onto the tarmac for faster cornering; Drag is air resistance slowing straight-line top speed. Monza uses low downforce; Monaco uses maximum.' },
-              { term: 'Street vs. Permanent Circuit', tag: 'Venues', desc: 'Permanent circuits (Silverstone, Spa, Suzuka) have wide run-off zones. Street circuits (Monaco, Baku, Singapore, Las Vegas) use closed public roads lined by unforgiving barriers.' },
+              { term: 'Double-Apex Corner', tag: 'Geometry', desc: 'A long corner with two tight points separated by a brief drift outward, forcing drivers to hold patience until the second apex before hitting full gas.' },
+              { term: 'Kerbs & Sausage Kerbs', tag: 'Track Edge', desc: 'Red-and-white painted edge strips marking track bounds. Drivers straddle flat kerbs for extra width, while raised "sausage kerbs" stop corner-cutting.' },
+              { term: 'Slipstream (Tow)', tag: 'Racecraft', desc: 'Following close behind another car down a straight uses the low-pressure vacuum it punches in the air, cutting wind drag to boost top speed.' },
+              { term: 'Clean Air vs. Dirty Air', tag: 'Aerodynamics', desc: 'Leading in clean air gives predictable grip and cool temperatures. Following in turbulent "dirty air" robs front-wing grip and heats up tyres.' },
+              { term: 'Track Evolution', tag: 'Surface Grip', desc: 'As 22 cars lay rubber onto dusty tarmac across Friday–Sunday ("rubbering in"), lap times naturally improve by 1–3 seconds even with unchanged setups.' },
+              { term: 'Permanent vs. Street Tracks', tag: 'Venues', desc: 'Purpose-built tracks (Suzuka, Spa) feature wide gravel/tarmac run-offs; temporary street tracks (Baku, Singapore, Vegas) run over bumpy public roads walled by barriers.' },
             ].map((item) => (
               <div key={item.term} className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-5 space-y-2 shadow-sm dark:shadow-none">
                 <div className="flex items-center justify-between gap-2">
@@ -520,109 +670,111 @@ export default function F1GuidePage() {
         </div>
       )}
 
-      {/* TAB 5: DRS & 2026/2027 ACTIVE AERO */}
-      {activeTab === 'drs' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-6 rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-6 space-y-4 shadow-sm dark:shadow-none">
-            <div className="border-b border-slate-200 dark:border-white/[0.08] pb-3">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#E10600]">
-                Aerodynamic Passing Tools
-              </span>
+      {/* TAB 5: THE CAR, HYBRID POWER UNIT & ACTIVE AERO */}
+      {activeTab === 'cars' && (
+        <div className="space-y-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-5 space-y-3 shadow-sm dark:shadow-none">
+              <div className="flex items-center gap-2 text-[#E10600]">
+                <Wrench className="w-4 h-4" />
+                <span className="text-[11px] font-mono font-bold uppercase tracking-wider">Chassis & Safety</span>
+              </div>
+              <h3 className="text-lg font-black text-slate-900 dark:text-white">Survival Cell & Halo</h3>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Drivers sit inside a rigid carbon-fibre <strong className="text-slate-900 dark:text-white">monocoque survival cell</strong> topped by the titanium <strong className="text-slate-900 dark:text-white">Halo</strong> (built to resist 12 tonnes of impact — the weight of a London double-decker bus). Fireproof Nomex suits, HANS neck restraints, and wheel tethers make modern crashes dramatically survivable.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-5 space-y-3 shadow-sm dark:shadow-none">
+              <div className="flex items-center gap-2 text-cyan-700 dark:text-[#00F0FF]">
+                <BatteryCharging className="w-4 h-4" />
+                <span className="text-[11px] font-mono font-bold uppercase tracking-wider">2026–2027 Hybrid Engine</span>
+              </div>
+              <h3 className="text-lg font-black text-slate-900 dark:text-white">50/50 Electric & V6 Power</h3>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Modern Power Units combine a 1.6L V6 Turbo engine running 100% <strong className="text-slate-900 dark:text-white">advanced sustainable fuel</strong> with a beefed-up <strong className="text-slate-900 dark:text-white">350 kW MGU-K electric motor</strong> — delivering roughly half the car's 1,000+ bhp via rechargeable braking energy, with strict seasonal component limits (exceeding quotas brings grid penalties).
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-5 space-y-3 shadow-sm dark:shadow-none">
+              <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
+                <Activity className="w-4 h-4" />
+                <span className="text-[11px] font-mono font-bold uppercase tracking-wider">Setup Balance</span>
+              </div>
+              <h3 className="text-lg font-black text-slate-900 dark:text-white">Downforce vs. Drag</h3>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Shaped wings and underfloor tunnels push an upside-down-airplane amount of <strong className="text-slate-900 dark:text-white">downforce</strong> onto the tarmac so cars corner at up to 5G. The price is <strong className="text-slate-900 dark:text-white">drag</strong> (air resistance). Engineers run razor-thin wings at fast Monza, and steep high-downforce wings at twisty Monaco.
+              </p>
+            </div>
+          </div>
+
+          {/* DRS History vs Active Aero & Overtake Boost */}
+          <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-6 space-y-5 shadow-sm dark:shadow-none">
+            <div className="flex items-center gap-2 border-b border-slate-200 dark:border-white/[0.08] pb-3">
+              <Gauge className="w-4 h-4 text-[#E10600]" />
               <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                DRS & Active Wing Geometry
+                DRS, Active Aerodynamics & Overtake Boost Explained
               </h3>
             </div>
 
-            <div className="bg-slate-100 dark:bg-[#0B0F17] p-6 rounded-xl border border-slate-200 dark:border-white/[0.08] flex flex-col items-center justify-center">
-              <svg viewBox="0 0 450 200" className="w-full max-w-md">
-                <path d="M 50 150 C 100 150, 350 150, 400 150" stroke="#64748B" strokeWidth="8" strokeLinecap="round" />
-                <path d="M 80 150 L 120 70 L 330 70 L 370 150" fill="none" stroke="#475569" strokeWidth="4" />
-                <rect x="140" y="70" width="170" height="14" rx="3" fill="#64748B" />
-                <g className="animate-pulse">
-                  <rect x="140" y="25" width="170" height="14" rx="3" fill="#7C4DFF" />
-                  <line x1="225" y1="39" x2="225" y2="70" stroke="#7C4DFF" strokeWidth="3" strokeDasharray="3 3" />
-                  <text x="235" y="55" fill="#7C4DFF" fontSize="12" fontFamily="monospace" fontWeight="bold">Wing Flap Open (+12 km/h)</text>
-                </g>
-                <text x="50" y="180" fill="#94A3B8" fontSize="11" fontFamily="monospace">WING ENDPLATE</text>
-                <text x="320" y="180" fill="#94A3B8" fontSize="11" fontFamily="monospace">DIFFUSER EXIT</text>
-              </svg>
-            </div>
-
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              Wings push a Formula 1 car into the asphalt through corners — but create drag (air resistance) on straights. Flattening the wing angle slashes drag instantly, adding <strong>10–15 km/h</strong> on long straights.
-            </p>
-          </div>
-
-          <div className="lg:col-span-6 space-y-4">
-            <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-6 space-y-4 shadow-sm dark:shadow-none">
-              <div className="border-b border-slate-200 dark:border-white/[0.08] pb-3">
-                <div className="flex items-center gap-2">
-                  <Gauge className="w-4 h-4 text-[#E10600]" />
-                  <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                    How Overtaking Aids Work
-                  </h3>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] p-5 space-y-2">
+                <div className="text-[11px] font-mono font-bold uppercase text-slate-500 dark:text-slate-400">
+                  2011 – 2025 Era
                 </div>
+                <h4 className="font-black text-base text-slate-900 dark:text-white">Traditional DRS</h4>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <strong>Drag Reduction System:</strong> When chasing within <strong>1.000 second</strong> across a track detection line, a driver could open their rear wing slot through marked straight zones for an instant +10–15 km/h burst.
+                </p>
               </div>
 
-              <div className="divide-y divide-slate-200 dark:divide-white/[0.08] text-xs space-y-3">
-                <div className="pt-1 space-y-1">
-                  <div className="font-mono font-bold text-slate-900 dark:text-white">
-                    1. Traditional DRS (2011–2025 Seasons)
-                  </div>
-                  <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                    <strong>Drag Reduction System:</strong> If a chasing driver crossed the detection line within <strong>1.000 second</strong> of the car ahead (even a lapped car), a hydraulic flap opened the rear wing through designated DRS Zones.
-                  </p>
+              <div className="rounded-xl border border-cyan-500/40 bg-cyan-500/[0.05] p-5 space-y-2">
+                <div className="text-[11px] font-mono font-bold uppercase text-cyan-700 dark:text-[#00F0FF]">
+                  2026 – 2027 Active Aero
                 </div>
+                <h4 className="font-black text-base text-slate-900 dark:text-white">Corner & Straight Mode</h4>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Cars run movable elements on both front and rear wings. Every driver keeps wings steep in <strong>Corner Mode</strong> for maximum grip, then flattens them into low-drag <strong>Straight Mode</strong> on designated dry straights regardless of gaps.
+                </p>
+              </div>
 
-                <div className="pt-3 space-y-1">
-                  <div className="font-mono font-bold text-[#C80500] dark:text-[#00F0FF]">
-                    2. 2026 / 2027 Active Aero (Corner Mode & Straight Mode)
-                  </div>
-                  <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Every car runs movable front and rear wing elements. In <strong>Corner Mode</strong> wings stay steep for grip; on dry designated straights every driver switches to low-drag <strong>Straight Mode</strong> automatically regardless of gap.
-                  </p>
+              <div className="rounded-xl border border-[#E10600]/40 bg-[#E10600]/[0.05] p-5 space-y-2">
+                <div className="text-[11px] font-mono font-bold uppercase text-[#C80500] dark:text-[#FF453A]">
+                  Passing Weapon
                 </div>
-
-                <div className="pt-3 space-y-1">
-                  <div className="font-mono font-bold text-amber-700 dark:text-amber-400">
-                    3. Overtake Mode / Electrical Override Boost
-                  </div>
-                  <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Instead of DRS wings alone, chasing within <strong>1.000s</strong> unlocks extra electrical battery energy deployment at higher speeds (up to 337 km/h) so the trailing car gets a genuine power edge for passing. Disabled during rain, Safety Car, or yellow flags.
-                  </p>
-                </div>
+                <h4 className="font-black text-base text-slate-900 dark:text-white">Overtake Override Mode</h4>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Chasing within <strong>1.000 second</strong> unlocks extra high-speed electrical battery power delivery (up to 337 km/h) so trailing drivers get a genuine horsepower edge to complete passes cleanly.
+                </p>
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* TAB 6: FIA RACE FLAGS, SAFETY CAR & PENALTIES */}
+      {/* TAB 6: FIA FLAGS, SAFETY CAR & PENALTIES */}
       {activeTab === 'flags' && (
         <div className="space-y-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {[
-              { badge: 'GREEN', title: 'Green Flag', hex: '#10B981', desc: 'Track is clear. Full racing speed and overtaking allowed immediately.' },
-              { badge: 'YELLOW', title: 'Single Yellow Flag', hex: '#F59E0B', desc: 'Hazard near or beside track. Slow down, prepare to change direction, no overtaking.' },
-              { badge: 'DBL YELLOW', title: 'Double Yellow', hex: '#D97706', desc: 'Marshals or stranded car blocking part of track. Slow drastically and be ready to stop.' },
-              { badge: 'SC / VSC', title: 'Safety Car / VSC', hex: '#EAB308', desc: 'SC bunches field behind the Mercedes/Aston Martin Safety Car. VSC enforces a slow speed delta everywhere.' },
-              { badge: 'RED', title: 'Red Flag', hex: '#EF4444', desc: 'Session halted immediately due to crash or severe weather. Cars slowly return to the pit lane.' },
-              { badge: 'BLUE', title: 'Blue Flag', hex: '#3B82F6', desc: 'Shown to slower/lapped cars: move aside safely to let a lapping frontrunner pass within 3 sectors.' },
-              { badge: 'BLK/WHT', title: 'Black & White Flag', hex: '#475569', desc: 'Unsportsmanlike conduct or track-limits final warning — one more infraction brings a time penalty.' },
-              { badge: 'BLACK', title: 'Black Flag', hex: '#0F172A', desc: 'Immediate disqualification from the session or race. Driver must return to pits.' },
+              { swatch: 'green', title: 'Green Flag', desc: 'Track is clear. Full racing speed and overtaking are immediately permitted.' },
+              { swatch: 'yellow', title: 'Single Yellow Flag', desc: 'Danger off the racing line (e.g. spun car). Slow down cleanly; no overtaking.' },
+              { swatch: 'double-yellow', title: 'Double Waved Yellow', desc: 'Marshals or wreckage partially on track. Slow drastically and be ready to stop.' },
+              { swatch: 'red', title: 'Red Flag', desc: 'Session halted for severe crash or weather. Return carefully to pit lane; free tyre swaps allowed.' },
+              { swatch: 'blue', title: 'Blue Flag', desc: 'Shown to backmarkers: let a faster lapping car pass within 3 marshal sectors or get penalized.' },
+              { swatch: 'white', title: 'White Flag', desc: 'A slow-moving vehicle (e.g. damaged F1 car or medical/service vehicle) is ahead on circuit.' },
+              { swatch: 'slippery', title: 'Yellow & Red Striped', desc: 'Sudden grip drop ahead due to oil, coolant spill, debris, or localized rain.' },
+              { swatch: 'bw', title: 'Black & White Flag', desc: 'Unsportsmanlike driving or final track-limits warning before a time penalty.' },
+              { swatch: 'meatball', title: 'Black w/ Orange Disc', desc: '"Meatball" flag: car has unsafe loose bodywork/damage — must pit immediately for repair.' },
+              { swatch: 'black', title: 'Black Flag', desc: 'Disqualification from the race or session. Driver must return to the garage immediately.' },
+              { swatch: 'checkered', title: 'Checkered Flag', desc: 'Session ended or Grand Prix finish line reached. First car across wins the race!' },
             ].map((f) => (
               <div
                 key={f.title}
-                className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-5 shadow-sm dark:shadow-none border-t-4 space-y-2"
-                style={{ borderTopColor: f.hex }}
+                className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-5 shadow-sm dark:shadow-none space-y-3"
               >
-                <div className="flex items-center justify-between">
-                  <span
-                    className="px-2 py-0.5 rounded text-[10px] font-mono font-black text-white"
-                    style={{ backgroundColor: f.hex }}
-                  >
-                    {f.badge}
-                  </span>
+                <div className="flex items-center justify-between gap-3">
+                  <FlagSwatch type={f.swatch} />
                   <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">FIA SIGNAL</span>
                 </div>
                 <h4 className="font-bold text-sm text-slate-900 dark:text-white">{f.title}</h4>
@@ -640,12 +792,12 @@ export default function F1GuidePage() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 text-xs">
               {[
-                { type: '5s or 10s Time Penalty', how: 'Wait stationary 5/10s before mechanics touch the car at your next pit stop, or added to your total time after the finish.', why: 'Exceeding track limits 4+ times, forcing a rival off track, false start, or leaving track and gaining an advantage.' },
-                { type: 'Drive-Through Penalty', how: 'Drive down the pit lane at pit speed limit (usually 80 km/h) without stopping (~20 seconds lost).', why: 'Ignoring yellow flags, pit-lane speeding in race conditions.' },
-                { type: '10-Second Stop & Go', how: 'Stop stationary in your pit box for 10 seconds with NO tyre change or work permitted on the car.', why: 'Severe safety breach, ignoring red light at pit exit.' },
-                { type: 'Grid Drop Penalty', how: 'Move back 3, 5, or 10 spots (or back of the grid) on the starting grid.', why: 'Impeding a rival on a flying lap in Qualifying, or using more Engine/Gearbox parts than the seasonal limit.' },
-                { type: 'Track Limits Deletion', how: 'Single qualifying/practice lap time erased if all 4 tyres cross outside the white track boundary line.', why: '4 track-limit strikes in a race equals an automatic 5-second penalty.' },
-                { type: '12 Penalty Points Ban', how: 'Reaching 12 penalty points inside any rolling 12-month period triggers an automatic 1-race ban.', why: 'Cumulative on-track collisions or dangerous driving offences.' },
+                { type: '5s or 10s Time Penalty', how: 'Wait stationary before mechanics touch the car at your next pit stop, or added to finish time afterward.', why: 'Track limits strikes, crowding a rival off track, jump starts, or pit release errors.' },
+                { type: 'Drive-Through Penalty', how: 'Cruise straight down the 80 km/h pit lane without stopping (~20 seconds lost).', why: 'Ignoring yellow flags or speeding in the pit lane mid-race.' },
+                { type: '10-Second Stop & Go', how: 'Park stationary in your box for 10 seconds with NO tyre change permitted.', why: 'Major safety infringements or ignoring a red pit-exit light.' },
+                { type: 'Grid Drop / Pit-Lane Start', how: 'Drop 3, 5, 10+ grid slots (or start from pit lane after parc fermé changes).', why: 'Impeding in Qualifying or exceeding seasonal Power Unit / gearbox quotas.' },
+                { type: 'Track Limits Deletion', how: 'Qualifying/practice lap erased instantly if all 4 wheels leave the white track boundary.', why: 'Four track-limit strikes on Sunday triggers an automatic 5-second penalty.' },
+                { type: '12 Penalty Points = Ban', how: 'Accumulating 12 Super Licence penalty points inside 12 rolling months earns a 1-race ban.', why: 'Repeated collisions or dangerous driving incidents.' },
               ].map((pen) => (
                 <div key={pen.type} className="border-t border-slate-200 dark:border-white/[0.08] pt-3 space-y-1.5">
                   <div className="font-bold text-sm text-[#C80500] dark:text-[#FF453A]">{pen.type}</div>
@@ -658,6 +810,48 @@ export default function F1GuidePage() {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 7: TEAM RADIO & PADDOCK LINGO */}
+      {activeTab === 'radio' && (
+        <div className="space-y-6">
+          <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-6 space-y-2 shadow-sm dark:shadow-none">
+            <div className="flex items-center gap-2 text-[#E10600]">
+              <MessageSquare className="w-4 h-4" />
+              <span className="text-[11px] font-mono font-bold uppercase tracking-wider">Pit-to-Car Broadcasts</span>
+            </div>
+            <h3 className="text-lg font-black text-slate-900 dark:text-white">Decoding F1 Radio & Paddock Jargon</h3>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
+              Race engineers speak to drivers in concise code words over loud engine noise and rival strategists listening in. Here is what the most common Sunday calls really mean:
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {[
+              { phrase: '"Box, box!"', meaning: 'Pit this lap! Derived from the German "Boxenstopp" (pit box) — short, unmistakable, and impossible to mishear over engine noise.' },
+              { phrase: '"Lift and coast" (LiCo)', meaning: 'Lift off the throttle just before braking zones so inertia slows the car briefly — cooling brakes/power unit or conserving fuel and battery energy.' },
+              { phrase: '"Plan A / Plan B / Plan C"', meaning: 'Coded pre-race strategy menus discussed every morning (e.g. Plan A = 1-stop Medium→Hard, Plan B = aggressive 2-stop) so rival pit walls cannot eavesdrop.' },
+              { phrase: 'Graining vs. Blistering', meaning: 'Opposite tyre issues: Graining happens when a cold tyre tears rubber strips on its surface; Blistering happens when trapped internal heat boils pockets inside the tread.' },
+              { phrase: '"Lock-up" & Flat Spot', meaning: 'Front tyre stops rotating under extreme braking, sliding and shaving a flat edge onto the rubber — causing heavy steering vibration until the next pit stop.' },
+              { phrase: 'DRS / Overtake Train', meaning: 'Three or more cars nose-to-tail under 1.0 second: because everyone gets the same passing aid from the car ahead, nobody has enough speed differential to pass.' },
+              { phrase: 'Porpoising / Bouncing', meaning: 'At high speed on straights, underfloor suction pulls the car onto the tarmac until airflow stalls and the chassis snaps back up — repeating rapidly.' },
+              { phrase: '"Multi / Strat Mode / Diff"', meaning: 'Steering wheel dial instructions adjusting engine power delivery, electrical battery harvest, or corner-entry differential locking mid-stint.' },
+              { phrase: 'Team Orders ("Swap positions")', meaning: 'Engineers instructing a slower teammate on worn tyres to let their faster teammate through safely so neither loses race time battling.' },
+            ].map((item) => (
+              <div
+                key={item.phrase}
+                className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-5 space-y-2 shadow-sm dark:shadow-none"
+              >
+                <div className="font-mono font-black text-sm text-[#C80500] dark:text-[#00F0FF]">
+                  {item.phrase}
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {item.meaning}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       )}

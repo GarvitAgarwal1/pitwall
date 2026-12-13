@@ -466,6 +466,27 @@ async def test_rss_atom_og_image_enrichment_unescapes_html(dual_cache):
     await client.close()
 
 
+@pytest.mark.asyncio
+async def test_rss_picks_largest_media_content_width(dual_cache):
+    xml_multi_media = """<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+      <channel>
+        <item>
+          <title>F1 Silverstone preview</title>
+          <link>https://example.com/silverstone</link>
+          <pubDate>Sun, 13 Dec 2026 12:00:00 GMT</pubDate>
+          <media:content url="https://img.example.com/thumb.jpg?width=140" width="140" />
+          <media:content url="https://img.example.com/hires.jpg?width=960" width="960" />
+        </item>
+      </channel>
+    </rss>"""
+
+    client = RSSClient(cache_client=dual_cache)
+    articles = client.parse_feed_xml(xml_multi_media, "The Guardian")
+    assert len(articles) == 1
+    assert articles[0]["thumbnail_url"] == "https://img.example.com/hires.jpg?width=960"
+
+
 # =====================================================================
 # 8. Replay Engine Tests
 # =====================================================================

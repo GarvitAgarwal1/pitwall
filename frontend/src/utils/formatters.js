@@ -122,6 +122,49 @@ export function formatSessionInTimezone(dateStr, timeStr = '13:00:00Z', timeZone
   }
 }
 
+export function formatSessionWindowInTimezone(startUtc, endUtc, timeZone = 'UTC') {
+  if (!startUtc) return { dayLabel: 'TBD', timeRange: 'TBD', tzShort: '' };
+  try {
+    const start = new Date(startUtc);
+    if (isNaN(start.getTime())) return { dayLabel: 'TBD', timeRange: 'TBD', tzShort: '' };
+    const dayLabel = new Intl.DateTimeFormat('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      timeZone,
+    }).format(start);
+
+    const startTimeStr = new Intl.DateTimeFormat('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone,
+    }).format(start);
+
+    let timeRange = startTimeStr;
+    if (endUtc) {
+      const end = new Date(endUtc);
+      if (!isNaN(end.getTime())) {
+        const endTimeStr = new Intl.DateTimeFormat('en-US', {
+          hour: 'numeric',
+          minute: '2-digit',
+          timeZone,
+        }).format(end);
+        timeRange = `${startTimeStr} – ${endTimeStr}`;
+      }
+    }
+
+    const tzParts = new Intl.DateTimeFormat('en-US', {
+      timeZoneName: 'short',
+      timeZone,
+    }).formatToParts(start);
+    const tzShort = tzParts.find((p) => p.type === 'timeZoneName')?.value || '';
+
+    return { dayLabel, timeRange, tzShort };
+  } catch {
+    return { dayLabel: String(startUtc), timeRange: '', tzShort: '' };
+  }
+}
+
 /**
  * Formats ISO or standard date string to readable race date
  * Example: "2024-11-23" -> "Nov 23, 2024"

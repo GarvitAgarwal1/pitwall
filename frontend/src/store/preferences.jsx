@@ -12,7 +12,8 @@ const DEFAULT_COLUMNS = {
 
 function detectBrowserTimezone() {
   try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    return tz === 'Asia/Calcutta' ? 'Asia/Kolkata' : tz;
   } catch {
     return 'UTC';
   }
