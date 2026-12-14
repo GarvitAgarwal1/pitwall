@@ -685,6 +685,8 @@ class AnalyticsService:
                     "round": rnd,
                     "race_name": r.get("raceName", f"Round {rnd}"),
                     "date": r.get("date"),
+                    "d1_quali": None,
+                    "d2_quali": None,
                     "d1_grid": None,
                     "d2_grid": None,
                     "d1_finish": None,
@@ -765,6 +767,8 @@ class AnalyticsService:
                         stats[target]["round_points"].append({"round": rnd, "race_name": r.get("raceName"), "cumulative_points": round(stats[target]["points"], 1)})
 
                 q_round = quali_by_round.get(rnd, {})
+                round_entry["d1_quali"] = q_round.get(k1) if q_round.get(k1) is not None else round_entry["d1_grid"]
+                round_entry["d2_quali"] = q_round.get(k2) if q_round.get(k2) is not None else round_entry["d2_grid"]
                 if k1 in q_round and k2 in q_round:
                     if q_round[k1] < q_round[k2]:
                         round_entry["quali_winner"] = "d1"

@@ -120,88 +120,91 @@ function getStatusTag(status) {
   return 'DNF';
 }
 
-function PositionMove({ grid, finish, status }) {
-  if (!finish) return <span className="text-slate-400 font-mono text-xs">—</span>;
-  const statusTag = getStatusTag(status);
-  const delta = grid > 0 && finish > 0 && statusTag !== 'DNS' ? grid - finish : 0;
-
-  let finishStyle =
-    'bg-slate-100 text-slate-800 border-slate-300 dark:bg-white/[0.06] dark:text-slate-200 dark:border-white/15';
-  if (statusTag) {
-    finishStyle =
-      'bg-rose-500/12 text-rose-700 border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-400/30';
-  } else if (finish === 1) {
-    finishStyle =
-      'bg-amber-400/20 text-amber-800 border-amber-500/40 dark:bg-amber-400/15 dark:text-amber-300 dark:border-amber-400/35';
-  } else if (finish <= 3) {
-    finishStyle =
-      'bg-sky-500/12 text-sky-800 border-sky-500/30 dark:bg-sky-400/15 dark:text-sky-200 dark:border-sky-400/30';
-  } else if (finish <= 10) {
-    finishStyle =
-      'bg-emerald-500/10 text-emerald-800 border-emerald-500/25 dark:bg-emerald-500/12 dark:text-emerald-300 dark:border-emerald-400/25';
+function SessionDuelCell({ d1Code, d2Code, v1, v2, status1, status2, winner, c1, c2, isLight }) {
+  if (v1 == null && v2 == null) {
+    return <div className="text-center font-mono text-xs text-slate-400">—</div>;
   }
 
+  const sides = [
+    { key: 'd1', code: d1Code, val: v1, tag: getStatusTag(status1), color: c1 },
+    { key: 'd2', code: d2Code, val: v2, tag: getStatusTag(status2), color: c2 },
+  ];
+
   return (
-    <div className="inline-flex flex-wrap items-center gap-1.5 font-mono text-xs tabular-nums">
-      <span className="text-slate-500 dark:text-slate-400 text-[11px]">
-        P{grid || '?'}
-      </span>
-      <span className="text-slate-400 dark:text-slate-600" aria-hidden="true">→</span>
-      <span
-        title={status || undefined}
-        className={`inline-flex items-center justify-center rounded-md border px-1.5 py-0.5 text-[11px] font-black leading-none ${finishStyle}`}
-      >
-        P{finish}
-      </span>
-      {statusTag ? (
-        <span
-          title={status}
-          className="rounded px-1 py-0.5 text-[10px] font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300"
-        >
-          {statusTag}
-        </span>
-      ) : delta !== 0 ? (
-        <span
-          className={`text-[10px] font-bold ${
-            delta > 0
-              ? 'text-emerald-600 dark:text-emerald-400'
-              : 'text-rose-600 dark:text-rose-400'
-          }`}
-        >
-          {delta > 0 ? `▲${delta}` : `▼${Math.abs(delta)}`}
-        </span>
-      ) : (
-        <span className="text-[10px] text-slate-400 dark:text-slate-500">=</span>
-      )}
+    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 w-full font-mono text-xs tabular-nums">
+      {sides.map((side, idx) => {
+        const isWin = winner === side.key;
+        const winBg = isLight ? `${side.color}16` : `${side.color}24`;
+        const winBorder = `${side.color}85`;
+        return (
+          <React.Fragment key={side.key}>
+            {idx === 1 && (
+              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-600 select-none" aria-hidden="true">
+                vs
+              </span>
+            )}
+            <div
+              title={side.tag && idx === 0 ? status1 : side.tag && idx === 1 ? status2 : undefined}
+              className={`flex items-center justify-between gap-1.5 rounded-lg border px-2 py-1.5 transition-colors min-w-0 ${
+                isWin
+                  ? 'shadow-sm'
+                  : 'border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.02]'
+              }`}
+              style={isWin ? { backgroundColor: winBg, borderColor: winBorder } : undefined}
+            >
+              <span
+                className={`text-[10px] font-bold tracking-tight truncate ${
+                  isWin ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                {side.code}
+              </span>
+              <span className="inline-flex items-center gap-1 shrink-0">
+                {side.tag ? (
+                  <span className="rounded px-1 py-0.5 text-[9px] font-black leading-none bg-rose-500/15 text-rose-700 dark:text-rose-300">
+                    {side.tag}
+                  </span>
+                ) : (
+                  <span
+                    className={`font-black leading-none ${
+                      isWin ? '' : 'text-slate-600 dark:text-slate-300 font-bold'
+                    }`}
+                    style={isWin ? { color: side.color } : undefined}
+                  >
+                    {side.val != null ? `P${side.val}` : '—'}
+                  </span>
+                )}
+              </span>
+            </div>
+          </React.Fragment>
+        );
+      })}
     </div>
   );
 }
 
-function EdgeBadge({ winner, drv1Code, drv2Code, c1, c2, prefix }) {
-  if (winner !== 'd1' && winner !== 'd2' && winner !== 'tie') {
-    return <span className="text-slate-400 font-mono text-xs">—</span>;
-  }
-  if (winner === 'tie') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-white/15 bg-slate-100 dark:bg-white/[0.06] px-2 py-0.5 text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300">
-        {prefix && <span className="opacity-65">{prefix}</span>}TIE
-      </span>
-    );
-  }
-  const winColor = winner === 'd1' ? c1 : c2;
-  const winCode = winner === 'd1' ? drv1Code : drv2Code;
+function WeekendPointsCell({ p1, p2, c1, c2 }) {
+  const n1 = Number(p1) || 0;
+  const n2 = Number(p2) || 0;
+  const d1Lead = n1 > n2;
+  const d2Lead = n2 > n1;
+
   return (
-    <span
-      className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-mono font-black tracking-tight"
-      style={{
-        color: winColor,
-        borderColor: `${winColor}55`,
-        backgroundColor: `${winColor}16`,
-      }}
-    >
-      {prefix && <span className="opacity-75 font-semibold">{prefix}</span>}
-      {winCode}
-    </span>
+    <div className="inline-flex items-center justify-end gap-1.5 font-mono text-xs tabular-nums whitespace-nowrap">
+      <span
+        className={d1Lead ? 'font-black' : n1 > 0 ? 'font-semibold text-slate-700 dark:text-slate-300' : 'text-slate-400 dark:text-slate-500'}
+        style={d1Lead ? { color: c1 } : undefined}
+      >
+        +{n1}
+      </span>
+      <span className="text-slate-300 dark:text-slate-700">/</span>
+      <span
+        className={d2Lead ? 'font-black' : n2 > 0 ? 'font-semibold text-slate-700 dark:text-slate-300' : 'text-slate-400 dark:text-slate-500'}
+        style={d2Lead ? { color: c2 } : undefined}
+      >
+        +{n2}
+      </span>
+    </div>
   );
 }
 
@@ -575,13 +578,13 @@ export default function DriverCompareView({ compareParams = {} }) {
             </section>
           </div>
 
-          {/* Round-by-Round Weekend Breakdown — Responsive Cards (Mobile) + Telemetry Grid (Desktop) */}
+          {/* Round-by-Round Quali & Race Comparison */}
           {data?.round_by_round?.length > 0 && (
             <section className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] overflow-hidden shadow-sm dark:shadow-none">
               <div className="px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                   <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">
-                    Round-by-Round Weekend Breakdown
+                    Qualifying &amp; Race Head-to-Head by Round
                   </h3>
                   <span className="rounded-full bg-slate-100 dark:bg-white/[0.07] px-2.5 py-0.5 text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300">
                     {data.round_by_round.length} Grands Prix
@@ -591,42 +594,37 @@ export default function DriverCompareView({ compareParams = {} }) {
                 <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
                   <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] px-2.5 py-1">
                     <span className="text-slate-500 dark:text-slate-400 uppercase font-bold">Quali</span>
-                    <span className="font-black" style={{ color: c1 }}>{q1}</span>
+                    <span className="font-black" style={{ color: c1 }}>{drv1.code} {q1}</span>
                     <span className="text-slate-400">–</span>
-                    <span className="font-black" style={{ color: c2 }}>{q2}</span>
+                    <span className="font-black" style={{ color: c2 }}>{q2} {drv2.code}</span>
                   </div>
                   <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] px-2.5 py-1">
                     <span className="text-slate-500 dark:text-slate-400 uppercase font-bold">Race</span>
-                    <span className="font-black" style={{ color: c1 }}>{r1}</span>
+                    <span className="font-black" style={{ color: c1 }}>{drv1.code} {r1}</span>
                     <span className="text-slate-400">–</span>
-                    <span className="font-black" style={{ color: c2 }}>{r2}</span>
+                    <span className="font-black" style={{ color: c2 }}>{r2} {drv2.code}</span>
                   </div>
                 </div>
               </div>
 
-              {/* Desktop Telemetry Matrix */}
+              {/* Desktop Quali vs Race Comparison Grid */}
               <div className="hidden lg:block">
-                <div className="grid grid-cols-[minmax(9.5rem,1.2fr)_minmax(10rem,1fr)_minmax(10rem,1fr)_4.75rem_4.75rem] items-center gap-3 px-5 py-2.5 border-b border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.02] text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <div className="grid grid-cols-[minmax(10rem,1.15fr)_minmax(11.5rem,1fr)_minmax(11.5rem,1fr)_6.25rem] items-center gap-4 px-5 py-2.5 border-b border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.02] text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   <div>Grand Prix</div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: c1 }} />
-                    <span>{drv1.code} Grid → Fin · Pts</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: c2 }} />
-                    <span>{drv2.code} Grid → Fin · Pts</span>
-                  </div>
-                  <div className="text-center">Quali</div>
-                  <div className="text-center">Race</div>
+                  <div className="text-center">Qualifying Comparison</div>
+                  <div className="text-center">Race Comparison</div>
+                  <div className="text-right">Pts ({drv1.code}/{drv2.code})</div>
                 </div>
 
                 <div className="divide-y divide-slate-200 dark:divide-white/[0.05]">
                   {data.round_by_round.map((row) => {
                     const hasSprint = (row.d1_sprint_points || 0) > 0 || (row.d2_sprint_points || 0) > 0;
+                    const quali1 = row.d1_quali ?? row.d1_grid;
+                    const quali2 = row.d2_quali ?? row.d2_grid;
                     return (
                       <div
                         key={row.round}
-                        className="grid grid-cols-[minmax(9.5rem,1.2fr)_minmax(10rem,1fr)_minmax(10rem,1fr)_4.75rem_4.75rem] items-center gap-3 px-5 py-3 hover:bg-slate-50/90 dark:hover:bg-white/[0.025] transition-colors"
+                        className="grid grid-cols-[minmax(10rem,1.15fr)_minmax(11.5rem,1fr)_minmax(11.5rem,1fr)_6.25rem] items-center gap-4 px-5 py-3 hover:bg-slate-50/90 dark:hover:bg-white/[0.025] transition-colors"
                       >
                         <div className="min-w-0 flex items-center gap-2.5">
                           <span className="inline-flex h-6 min-w-[2.25rem] items-center justify-center rounded-md bg-slate-100 dark:bg-white/[0.06] px-1.5 font-mono text-[11px] font-black text-slate-700 dark:text-slate-200 shrink-0">
@@ -644,36 +642,32 @@ export default function DriverCompareView({ compareParams = {} }) {
                           </div>
                         </div>
 
-                        <div className="min-w-0 flex flex-wrap items-center justify-between gap-2 pr-2">
-                          <PositionMove grid={row.d1_grid} finish={row.d1_finish} status={row.d1_status} />
-                          <div className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
-                            <span className={`font-bold ${row.d1_points > 0 ? '' : 'text-slate-400 dark:text-slate-500'}`} style={row.d1_points > 0 ? { color: c1 } : undefined}>
-                              +{row.d1_points}
-                            </span>
-                            <span className="ml-1.5 text-[10px] text-slate-400 dark:text-slate-500">
-                              ({row.d1_cumulative})
-                            </span>
-                          </div>
-                        </div>
+                        <SessionDuelCell
+                          d1Code={drv1.code}
+                          d2Code={drv2.code}
+                          v1={quali1}
+                          v2={quali2}
+                          winner={row.quali_winner}
+                          c1={c1}
+                          c2={c2}
+                          isLight={isLight}
+                        />
 
-                        <div className="min-w-0 flex flex-wrap items-center justify-between gap-2 pr-2">
-                          <PositionMove grid={row.d2_grid} finish={row.d2_finish} status={row.d2_status} />
-                          <div className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
-                            <span className={`font-bold ${row.d2_points > 0 ? '' : 'text-slate-400 dark:text-slate-500'}`} style={row.d2_points > 0 ? { color: c2 } : undefined}>
-                              +{row.d2_points}
-                            </span>
-                            <span className="ml-1.5 text-[10px] text-slate-400 dark:text-slate-500">
-                              ({row.d2_cumulative})
-                            </span>
-                          </div>
-                        </div>
+                        <SessionDuelCell
+                          d1Code={drv1.code}
+                          d2Code={drv2.code}
+                          v1={row.d1_finish}
+                          v2={row.d2_finish}
+                          status1={row.d1_status}
+                          status2={row.d2_status}
+                          winner={row.race_winner}
+                          c1={c1}
+                          c2={c2}
+                          isLight={isLight}
+                        />
 
-                        <div className="flex justify-center">
-                          <EdgeBadge winner={row.quali_winner} drv1Code={drv1.code} drv2Code={drv2.code} c1={c1} c2={c2} />
-                        </div>
-
-                        <div className="flex justify-center">
-                          <EdgeBadge winner={row.race_winner} drv1Code={drv1.code} drv2Code={drv2.code} c1={c1} c2={c2} />
+                        <div className="flex justify-end">
+                          <WeekendPointsCell p1={row.d1_points} p2={row.d2_points} c1={c1} c2={c2} />
                         </div>
                       </div>
                     );
@@ -681,69 +675,73 @@ export default function DriverCompareView({ compareParams = {} }) {
                 </div>
               </div>
 
-              {/* Mobile & Tablet Responsive Weekend Cards */}
+              {/* Mobile & Tablet Quali vs Race Comparison Cards */}
               <div className="lg:hidden grid grid-cols-1 sm:grid-cols-2 gap-3 p-4">
-                {data.round_by_round.map((row) => (
-                  <div
-                    key={`m-${row.round}`}
-                    className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] p-3.5 space-y-3"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="inline-flex h-6 min-w-[2.1rem] items-center justify-center rounded-md bg-slate-200/80 dark:bg-white/[0.08] px-1.5 font-mono text-[11px] font-black text-slate-800 dark:text-slate-100 shrink-0">
-                          R{row.round}
-                        </span>
-                        <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                          {row.race_name}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <EdgeBadge prefix="Q" winner={row.quali_winner} drv1Code={drv1.code} drv2Code={drv2.code} c1={c1} c2={c2} />
-                        <EdgeBadge prefix="R" winner={row.race_winner} drv1Code={drv1.code} drv2Code={drv2.code} c1={c1} c2={c2} />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      {[
-                        {
-                          code: drv1.code,
-                          color: c1,
-                          grid: row.d1_grid,
-                          finish: row.d1_finish,
-                          status: row.d1_status,
-                          pts: row.d1_points,
-                          cum: row.d1_cumulative,
-                        },
-                        {
-                          code: drv2.code,
-                          color: c2,
-                          grid: row.d2_grid,
-                          finish: row.d2_finish,
-                          status: row.d2_status,
-                          pts: row.d2_points,
-                          cum: row.d2_cumulative,
-                        },
-                      ].map((side) => (
-                        <div
-                          key={side.code}
-                          className="rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D111A] p-2.5 space-y-1.5"
-                          style={{ borderLeftWidth: '3px', borderLeftColor: side.color }}
-                        >
-                          <div className="flex items-center justify-between gap-1 font-mono text-xs">
-                            <span className="font-black text-slate-900 dark:text-white">{side.code}</span>
-                            <span className="tabular-nums text-[11px]">
-                              <span className={`font-bold ${side.pts > 0 ? '' : 'text-slate-400'}`} style={side.pts > 0 ? { color: side.color } : undefined}>
-                                +{side.pts}
-                              </span>
-                              <span className="text-slate-400 ml-1">({side.cum})</span>
-                            </span>
+                {data.round_by_round.map((row) => {
+                  const hasSprint = (row.d1_sprint_points || 0) > 0 || (row.d2_sprint_points || 0) > 0;
+                  const quali1 = row.d1_quali ?? row.d1_grid;
+                  const quali2 = row.d2_quali ?? row.d2_grid;
+                  return (
+                    <div
+                      key={`m-${row.round}`}
+                      className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] p-3.5 space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="inline-flex h-6 min-w-[2.1rem] items-center justify-center rounded-md bg-slate-200/80 dark:bg-white/[0.08] px-1.5 font-mono text-[11px] font-black text-slate-800 dark:text-slate-100 shrink-0">
+                            R{row.round}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                              {row.race_name}
+                            </div>
+                            {hasSprint && (
+                              <div className="text-[9px] font-mono font-bold uppercase tracking-wider text-amber-600 dark:text-amber-300">
+                                Sprint Weekend
+                              </div>
+                            )}
                           </div>
-                          <PositionMove grid={side.grid} finish={side.finish} status={side.status} />
                         </div>
-                      ))}
+                        <WeekendPointsCell p1={row.d1_points} p2={row.d2_points} c1={c1} c2={c2} />
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <span className="w-11 shrink-0 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Quali
+                          </span>
+                          <SessionDuelCell
+                            d1Code={drv1.code}
+                            d2Code={drv2.code}
+                            v1={quali1}
+                            v2={quali2}
+                            winner={row.quali_winner}
+                            c1={c1}
+                            c2={c2}
+                            isLight={isLight}
+                          />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="w-11 shrink-0 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Race
+                          </span>
+                          <SessionDuelCell
+                            d1Code={drv1.code}
+                            d2Code={drv2.code}
+                            v1={row.d1_finish}
+                            v2={row.d2_finish}
+                            status1={row.d1_status}
+                            status2={row.d2_status}
+                            winner={row.race_winner}
+                            c1={c1}
+                            c2={c2}
+                            isLight={isLight}
+                          />
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
           )}
