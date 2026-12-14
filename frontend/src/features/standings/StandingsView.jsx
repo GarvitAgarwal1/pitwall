@@ -24,26 +24,38 @@ export default function StandingsView() {
   const [racePodiums, setRacePodiums] = useState([]);
   const [eraMeta, setEraMeta] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [podiumLoading, setPodiumLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setPodiumLoading(true);
 
     Promise.allSettled([
       standingsApi.getDriverStandings(season),
       standingsApi.getConstructorStandings(season),
       standingsApi.getEraMetadata(season),
-      racesApi.getSeasonPodiums(season),
     ])
-      .then(([dRes, cRes, eRes, pRes]) => {
+      .then(([dRes, cRes, eRes]) => {
         if (!active) return;
         setDrivers(dRes.status === 'fulfilled' ? dRes.value?.standings || [] : []);
         setConstructors(cRes.status === 'fulfilled' ? cRes.value?.standings || [] : []);
         setEraMeta(eRes.status === 'fulfilled' ? eRes.value : null);
-        setRacePodiums(pRes.status === 'fulfilled' ? pRes.value?.races || [] : []);
       })
       .finally(() => {
         if (active) setLoading(false);
+      });
+
+    racesApi
+      .getSeasonPodiums(season)
+      .then((res) => {
+        if (active) setRacePodiums(res?.races || []);
+      })
+      .catch(() => {
+        if (active) setRacePodiums([]);
+      })
+      .finally(() => {
+        if (active) setPodiumLoading(false);
       });
 
     return () => {
@@ -347,7 +359,11 @@ export default function StandingsView() {
       ) : (
         /* RACES TAB: Race Podium (P1, P2, P3) + Race Time for Each Grand Prix */
         <div className="space-y-4">
-          {racePodiums.length === 0 ? (
+          {podiumLoading && racePodiums.length === 0 ? (
+            <div className="py-16 text-center text-sm font-mono text-slate-600 dark:text-slate-400">
+              Loading {season} Grand Prix podiums...
+            </div>
+          ) : racePodiums.length === 0 ? (
             <div className="py-16 text-center text-sm font-mono text-slate-600 dark:text-slate-400">
               No Grand Prix podium records returned for {season}.
             </div>

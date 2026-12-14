@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections import OrderedDict
 import json
 import logging
 import time
@@ -41,12 +42,13 @@ class CacheBackend(ABC):
 
 
 class InMemoryCache(CacheBackend):
-    """Fast async-safe TTL dictionary cache."""
+    """Fast async-safe bounded LRU + TTL dictionary cache."""
 
     backend_name = "memory"
 
-    def __init__(self) -> None:
-        self._store: dict[str, tuple[Any, float]] = {}
+    def __init__(self, maxsize: int = 1024) -> None:
+        self._store: OrderedDict[str, tuple[Any, float]] = OrderedDict()
+        self._maxsize = max(64, maxsize)
         self._lock = asyncio.Lock()
 
     async def get(self, key: str) -> Optional[Any]:
@@ -58,12 +60,16 @@ class InMemoryCache(CacheBackend):
             if time.time() > expire_at:
                 del self._store[key]
                 return None
+            self._store.move_to_end(key)
             return val
 
     async def set(self, key: str, value: Any, ttl: int = 300) -> bool:
         async with self._lock:
             expire_at = time.time() + max(0, ttl)
             self._store[key] = (value, expire_at)
+            self._store.move_to_end(key)
+            while len(self._store) > self._maxsize:
+                self._store.popitem(last=False)
             return True
 
     async def delete(self, key: str) -> bool:
@@ -114,7 +120,7 @@ class SQLiteCacheBackend(CacheBackend):
                     parsed = row.value
 
                 remaining_ttl = max(1, int((expires_at - now).total_seconds()))
-                await self._l1.set(key, parsed, ttl=min(remaining_ttl, 300))
+                await self._l1.set(key, parsed, ttl=min(remaining_ttl, 86400))
                 return parsed
         except Exception as exc:
             logger.debug("L2 DB cache GET bypassed for '%s': %s", key, exc)

@@ -15,6 +15,7 @@ import {
   ArrowLeftRight,
   X,
 } from 'lucide-react';
+import { PitwallMark } from '../common/PitwallLogo';
 
 export const NAVIGATION_ITEMS = [
   { id: 'home', label: 'Command Center', icon: Home, live: false, path: '/' },
@@ -80,20 +81,27 @@ export default function Sidebar({
               title="Pitwall"
               className="flex items-center gap-2.5 cursor-pointer group focus:outline-none"
             >
-              <div className="w-8 h-8 rounded-lg bg-[#0F131C] border border-white/15 flex items-center justify-center shadow-md group-hover:scale-105 group-hover:border-[#E10600] transition-all duration-300 ease-out shrink-0">
-                <svg viewBox="0 0 32 32" className="w-5 h-5" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M5 24V8h11.5c4.2 0 7 2.4 7 6.2 0 3.8-2.8 6.2-7 6.2H10.5V24H5zm5.5-8.2h5.4c1.6 0 2.6-.7 2.6-1.9s-1-1.9-2.6-1.9h-5.4v3.8z" fill="#FFFFFF" />
-                  <path d="M16 24l4.5-6h6.5L22.5 24H16z" fill="#E10600" />
-                  <circle cx="26" cy="9" r="2.2" fill="#00F0FF" />
-                </svg>
-              </div>
-              <span
-                className={`font-black tracking-tight text-lg transition-all duration-200 group-hover:translate-x-0.5 whitespace-nowrap ${
-                  isLight ? 'text-slate-900' : 'text-white'
-                } ${isDesktopHidden ? 'lg:hidden' : 'inline-block'}`}
+              <PitwallMark
+                isLight={isLight}
+                className="w-8 h-8 shrink-0 transition-transform duration-300 ease-out group-hover:scale-105"
+              />
+              <div
+                className={`flex flex-col leading-none transition-all duration-200 group-hover:translate-x-0.5 whitespace-nowrap ${
+                  isDesktopHidden ? 'lg:hidden' : 'flex'
+                }`}
               >
-                PIT<span className="text-[#E10600]">WALL</span>
-              </span>
+                <div className="flex items-baseline font-black tracking-[0.04em] text-[17px]">
+                  <span className={isLight ? 'text-slate-950' : 'text-white'}>PIT</span>
+                  <span className="text-[#E10600]">WALL</span>
+                </div>
+                <span
+                  className={`text-[8px] font-mono uppercase tracking-[0.26em] mt-0.5 ${
+                    isLight ? 'text-slate-500' : 'text-slate-400'
+                  }`}
+                >
+                  TELEMETRY
+                </span>
+              </div>
             </button>
 
             <button

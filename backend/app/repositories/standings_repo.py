@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 from typing import Any, Dict, List, Optional, Tuple
@@ -18,6 +19,9 @@ logger = logging.getLogger(__name__)
 
 class StandingsRepository:
     """Fetches and caches driver/constructor standings across 1950–2027."""
+
+    def __init__(self) -> None:
+        self._snapshot_hashes: Dict[tuple, str] = {}
 
     def resolve_season(self, season: str) -> int:
         if season == "current":
@@ -44,6 +48,11 @@ class StandingsRepository:
     async def _save_db_snapshot(
         self, season: int, kind: str, payload: Dict[str, Any], round_num: int = 0
     ) -> None:
+        serialized = json.dumps(payload, sort_keys=True)
+        digest = hashlib.md5(serialized.encode("utf-8")).hexdigest()
+        snap_key = (season, kind, round_num)
+        if self._snapshot_hashes.get(snap_key) == digest:
+            return
         try:
             async with async_session_maker() as session:
                 stmt = select(StandingsSnapshot).where(
@@ -52,8 +61,10 @@ class StandingsRepository:
                     StandingsSnapshot.round_number == round_num,
                 )
                 existing = (await session.execute(stmt)).scalar_one_or_none()
-                serialized = json.dumps(payload)
                 if existing:
+                    if existing.payload_json == serialized:
+                        self._snapshot_hashes[snap_key] = digest
+                        return
                     existing.payload_json = serialized
                 else:
                     session.add(
@@ -65,6 +76,7 @@ class StandingsRepository:
                         )
                     )
                 await session.commit()
+                self._snapshot_hashes[snap_key] = digest
         except Exception as exc:
             logger.debug("Standings DB snapshot save skipped: %s", exc)
 
@@ -110,7 +122,7 @@ class StandingsRepository:
                     pos += 1
             return 0, items, "2027 Pre-Season Grid (0 Rounds Completed)"
 
-        # Try Jolpica for 1950–2026
+        # Try Jolpica for 1950–2026 (L1 RAM cached inside jolpica_client; _save_db_snapshot deduplicates DB commits)
         try:
             data = await jolpica_client.get_driver_standings(str(year))
             lists = data.get("StandingsTable", {}).get("StandingsLists", [])

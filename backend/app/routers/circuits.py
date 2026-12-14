@@ -28,6 +28,7 @@ router = APIRouter(prefix="/circuits", tags=["circuits"])
 ARCHIVE_START_YEAR = 2005
 CATALOG_PATH: FilePath = SEED_DATA_DIR / "circuits_catalog.json"
 _catalog_cache: Dict[str, Any] = {"mtime_ns": None, "data": None}
+_synced_seasons: set[int] = set()
 
 
 def _load_circuits_catalog() -> List[Dict[str, Any]]:
@@ -104,15 +105,13 @@ async def list_circuits(
         for c in catalog
     }
 
-    # Ensure current/upcoming 2027 seed rounds are marked cleanly
     s27 = load_season_2027()
     current_rounds: Dict[str, int] = {
         r["circuit_id"]: int(r["round"]) for r in s27.get("races", []) if r.get("circuit_id")
     }
 
-    # Query upstream Jolpica circuits metadata (TTL 24h) to keep coordinates/names synchronized
     try:
-        upstream_circuits = await jolpica_client.get_all_circuits(limit=limit, offset=offset)
+        upstream_circuits = await jolpica_client.get_all_circuits(limit=max(limit, 100), offset=0)
         for uc in upstream_circuits:
             cid = uc.get("circuitId")
             if cid and cid in by_id:
@@ -125,10 +124,9 @@ async def list_circuits(
     except Exception as exc:
         logger.debug(f"Upstream circuit metadata sync skipped: {exc}")
 
-    # Check Jolpica for current/future seasons (2027..target_season) so future tracks auto-expand the DB
     for yr in range(2027, target_season + 1):
         try:
-            races = await jolpica_client.get_season_schedule(yr)
+            races = await jolpica_client.get_race_schedule(str(yr))
             if races:
                 if yr == target_season:
                     current_rounds = {}
@@ -163,7 +161,6 @@ async def list_circuits(
         except Exception as exc:
             logger.debug(f"Upstream schedule check for {yr} skipped: {exc}")
 
-    # Apply current season status & round numbers
     merged: List[Dict[str, Any]] = []
     for cid, entry in by_id.items():
         years = sorted(set(entry.get("years_hosted", [])))
@@ -177,7 +174,6 @@ async def list_circuits(
         if season is None or season in years or (season == target_season and is_curr):
             merged.append(entry_copy)
 
-    # Sort current-season tracks first by round, then remaining archive tracks descending by latest year
     merged.sort(
         key=lambda c: (
             0 if c["is_current_season"] else 1,
@@ -187,7 +183,10 @@ async def list_circuits(
         )
     )
 
-    await _upsert_circuits_db(merged)
+    if target_season not in _synced_seasons and season is None:
+        await _upsert_circuits_db(merged)
+        _synced_seasons.add(target_season)
+
     sliced = merged[offset : offset + limit]
     return CircuitsListResponse(
         archive_start_year=ARCHIVE_START_YEAR,

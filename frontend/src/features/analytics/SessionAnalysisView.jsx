@@ -12,13 +12,13 @@ const label = 'block space-y-1.5 text-xs font-semibold text-slate-600 dark:text-
 const muted = 'text-sm leading-relaxed text-slate-600 dark:text-slate-400';
 const metrics = [
   { id: 'time', label: 'Lap Times', description: 'Recorded laps with a time. Pit out-laps are hidden by default.' },
-  { id: 'position', label: 'Lap Standings', description: 'Running race order at each lap finish across selected drivers.' },
+  { id: 'position', label: 'Lap Standings', description: 'Running race order at each lap finish across all recorded drivers.' },
   { id: 'delta', label: 'Pace Delta', description: 'Lap time minus the reference driver’s time on the same numbered lap. Negative is quicker.' },
   { id: 'gap', label: 'Gap at Line', description: 'Estimated gap when each driver completes the same numbered lap. Positive means they crossed after the reference driver.' },
 ];
 const colors = {
-  light: ['#ba1f31', '#006f81', '#8c4b00', '#6443a6', '#087447', '#2450a4', '#9c2768', '#545b08'],
-  dark: ['#ff7285', '#55d8e6', '#fbb35e', '#b9a5ff', '#59d7a1', '#88b1ff', '#ffa3d0', '#dde478'],
+  light: ['#C80500', '#007A6E', '#0056B3', '#D97706', '#7C3AED', '#DB2777', '#059669', '#2563EB', '#B45309', '#4F46E5', '#BE123C', '#0E7490'],
+  dark: ['#F43F5E', '#27F4D2', '#60A5FA', '#FBBF24', '#A78BFA', '#F472B6', '#34D399', '#38BDF8', '#FB923C', '#818CF8', '#FF5C77', '#22D3EE'],
 };
 const compounds = {
   SOFT: 'bg-[#bd243b] text-white',
@@ -122,17 +122,67 @@ function formatMetric(value, id) {
   return `${value > 0 ? '+' : ''}${value.toFixed(id === 'gap' ? 1 : 3)} s`;
 }
 
+function SessionTooltip({ active, payload, label: lapNum, metric, theme }) {
+  if (!active || !payload?.length) return null;
+  const sorted = [...payload]
+    .filter((entry) => Number.isFinite(entry.value))
+    .sort((a, b) => (a.value ?? 0) - (b.value ?? 0));
+  if (!sorted.length) return null;
+  const isDark = theme === 'dark';
+
+  return (
+    <div
+      className={`pointer-events-none rounded-xl border px-3 py-2.5 shadow-lg backdrop-blur-md text-xs font-mono ${
+        isDark
+          ? 'bg-[#0B0F19]/92 border-white/15 text-slate-100'
+          : 'bg-white/95 border-slate-300 text-slate-900'
+      }`}
+    >
+      <div className="mb-1.5 pb-1 border-b border-slate-200 dark:border-white/10 font-bold text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        Lap {lapNum}
+      </div>
+      <div className={`grid gap-x-3.5 gap-y-1 ${sorted.length > 12 ? 'grid-cols-3' : sorted.length > 4 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        {sorted.map((entry) => (
+          <div key={entry.dataKey} className="flex items-center justify-between gap-3 tabular-nums">
+            <span className="inline-flex items-center gap-1.5 font-bold">
+              <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: entry.color }} />
+              {entry.name}
+            </span>
+            <span className="font-semibold">{formatMetric(entry.value, metric)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function SessionCharts({ drivers }) {
   const { theme, speedUnit } = usePreferences();
-  const [selected, setSelected] = useState(() => drivers.slice(0, 5).map((driver) => driver.number));
+  const [hoveredDriver, setHoveredDriver] = useState(null);
   const [reference, setReference] = useState(drivers[0].number);
   const [metric, setMetric] = useState('time');
   const [includeOutLaps, setIncludeOutLaps] = useState(false);
+  const [includeScOutliers, setIncludeScOutliers] = useState(false);
   const maxLap = Math.max(...drivers.map(({ laps }) => laps.at(-1).number));
   const [firstLap, setFirstLap] = useState(1);
   const [lastLap, setLastLap] = useState(maxLap);
   const [inspectedLap, setInspectedLap] = useState(maxLap);
   const driversByLap = useMemo(() => new Map(drivers.map(({ number, laps }) => [number, new Map(laps.map((lap) => [lap.number, lap]))])), [drivers]);
+  const driverMedian = useMemo(() => {
+    const out = new Map();
+    drivers.forEach((d) => {
+      const times = d.laps
+        .filter((l) => l.time != null && !l.out_lap && l.number > 1)
+        .map((l) => l.time)
+        .sort((a, b) => a - b);
+      if (times.length) {
+        out.set(d.number, times[Math.floor(times.length / 2)]);
+      } else if (d.best_lap) {
+        out.set(d.number, d.best_lap);
+      }
+    });
+    return out;
+  }, [drivers]);
   const targetLap = Math.min(Math.max(1, inspectedLap), maxLap);
   const lapStandings = useMemo(() => (
     drivers
@@ -158,21 +208,33 @@ function SessionCharts({ drivers }) {
   ), [drivers, driversByLap, targetLap]);
   const driverColors = colors[theme] || colors.dark;
   const comparesDrivers = metric === 'delta' || metric === 'gap';
-  const active = drivers.flatMap((driver, index) => selected.includes(driver.number)
-    ? [{ ...driver, color: driverColors[index % driverColors.length], dash: ['', '6 3', '2 3'][Math.floor(index / driverColors.length) % 3] }]
-    : []);
+  const active = useMemo(
+    () =>
+      drivers.map((driver, index) => ({
+        ...driver,
+        color: driverColors[index % driverColors.length],
+        dash: index >= driverColors.length ? '5 3' : undefined,
+      })),
+    [drivers, driverColors],
+  );
   const lapNumbers = Array.from({ length: maxLap }, (_, index) => index + 1);
   const availableMetrics = metrics.filter(({ id }) => id === 'time' || id === 'delta'
     || drivers.some(({ laps }) => laps.some((lap) => lap[id === 'gap' ? 'finish_time' : id] != null)));
   const rows = lapNumbers.slice(firstLap - 1, lastLap).map((number) => {
     const row = { lap: number };
     const baseline = driversByLap.get(reference).get(number);
+    const refMedian = driverMedian.get(reference);
     active.forEach((driver) => {
       const lap = driversByLap.get(driver.number).get(number);
       if (!lap) return;
+      const med = driverMedian.get(driver.number);
       if (metric === 'time' || metric === 'delta') {
         if (lap.time == null || (!includeOutLaps && lap.out_lap)) return;
-        if (metric === 'delta' && (baseline?.time == null || (!includeOutLaps && baseline.out_lap))) return;
+        if (!includeScOutliers && med && lap.time > med * 1.12) return;
+        if (metric === 'delta') {
+          if (baseline?.time == null || (!includeOutLaps && baseline.out_lap)) return;
+          if (!includeScOutliers && refMedian && baseline.time > refMedian * 1.12) return;
+        }
       }
       if (metric === 'gap') {
         if (lap.finish_time == null || baseline?.finish_time == null) return;
@@ -191,109 +253,150 @@ function SessionCharts({ drivers }) {
   const stintDrivers = active.filter(({ stints }) => stints.length);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 sm:gap-x-5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
         <StatCard icon={Timer} label="Fastest lap" value={fastest ? formatLapTime(fastest.best_lap) : '—'} subtext={fastest && `${fastest.code} · Lap ${fastest.best_lap_number}`} accent="red" />
         <StatCard icon={Gauge} label="Speed trap" value={speed ? formatSpeed(speed.top_speed, true, speedUnit) : '—'} subtext={speed?.name} accent="cyan" />
         <StatCard icon={Activity} label="Drivers recorded" value={drivers.length} subtext={`Highest recorded lap: ${maxLap}`} />
       </div>
 
-      <section aria-label="Lap analysis" className={`${panel} grid lg:grid-cols-[minmax(0,1fr)_15rem]`}>
-        <div className="min-w-0 p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Lap trace</h3>
-            <div role="group" aria-label="Chart metric" className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-[#0d121a]">
-              {availableMetrics.map(({ id, label: metricLabel }) => (
-                <button key={id} aria-pressed={id === metric} onClick={() => setMetric(id)}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-bold ${id === metric
-                    ? 'bg-white text-slate-950 shadow-sm dark:bg-[#293345] dark:text-white'
-                    : 'text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'}`}>
-                  {metricLabel}
-                </button>
-              ))}
-            </div>
+      {/* Full-Width Spacious Lap Trace & Standings Chart */}
+      <section aria-label="Lap analysis" className={`${panel} p-5 sm:p-6 space-y-5`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
+              {metrics.find(({ id }) => id === metric).label}
+            </h3>
+            <p className={`mt-0.5 ${muted}`}>
+              {metrics.find(({ id }) => id === metric).description}
+              {(metric === 'time' || metric === 'delta') && !includeScOutliers
+                ? ' Safety Car / pit spikes bridged cleanly.'
+                : ''}
+            </p>
           </div>
-          <p className={`mt-2 ${muted}`}>{metrics.find(({ id }) => id === metric).description}</p>
-          {numeric ? (
-            <div className="mt-4 h-64 sm:h-80">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={rows} margin={{ top: 8, bottom: 4, left: 3, right: 15 }} accessibilityLayer>
-                  <CartesianGrid stroke={grid} vertical={false} strokeDasharray="3 4" />
-                  <XAxis dataKey="lap" stroke={axis} tickLine={false} tickMargin={8} fontSize={11} minTickGap={18} />
-                  <YAxis width={62} stroke={axis} tickLine={false} axisLine={false} fontSize={11}
-                    reversed={metric === 'position'} allowDecimals={metric !== 'position'} domain={['auto', 'auto']}
-                    tickFormatter={(value) => metric === 'time' ? formatLapTime(value).slice(0, -2) : formatMetric(value, metric).replace(/\.0+ s$/, ' s')} />
-                  {comparesDrivers && <ReferenceLine y={0} stroke={axis} strokeDasharray="5 4" />}
-                  <Tooltip labelFormatter={(lap) => `Lap ${lap}`} formatter={(value, name) => [formatMetric(value, metric), name]}
-                    contentStyle={{ background: theme === 'dark' ? '#171d29' : 'white', borderColor: grid, color: axis, borderRadius: 10, fontSize: 12 }} />
-                  {active.map((driver) => (
-                    <Line key={driver.number} name={driver.code} dataKey={`car${driver.number}`} stroke={driver.color} strokeDasharray={driver.dash}
-                      type={metric === 'position' ? 'stepAfter' : 'linear'} strokeWidth={2} isAnimationActive={false}
-                      dot={rows.filter((row) => Number.isFinite(row[`car${driver.number}`])).length === 1} />
-                  ))}
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          ) : <p role="status" className={`my-12 ${muted}`}>{active.length ? 'No readings for these drivers and laps.' : 'Select a driver to plot their laps.'}</p>}
-          <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
-            <label className={label}>First lap
-              <select className={select} value={firstLap} onChange={(event) => setFirstLap(Number(event.target.value))}>
-                {lapNumbers.slice(0, lastLap).map((lap) => <option key={lap}>{lap}</option>)}
-              </select>
-            </label>
-            <label className={label}>Last lap
-              <select className={select} value={lastLap} onChange={(event) => setLastLap(Number(event.target.value))}>
-                {lapNumbers.slice(firstLap - 1).map((lap) => <option key={lap}>{lap}</option>)}
-              </select>
-            </label>
-            {comparesDrivers && <label className={label}>Reference driver
-              <select className={select} value={reference} onChange={(event) => setReference(Number(event.target.value))}>
-                {drivers.map((driver) => <option key={driver.number} value={driver.number}>{driver.code}</option>)}
-              </select>
-            </label>}
-            {(metric === 'time' || metric === 'delta') && (
-              <label className="inline-flex min-h-10 items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                <input type="checkbox" checked={includeOutLaps} onChange={(event) => setIncludeOutLaps(event.target.checked)} className="accent-red-700" /> Include pit out-laps
-              </label>
-            )}
+          <div role="group" aria-label="Chart metric" className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-[#0d121a] border border-slate-200 dark:border-white/10">
+            {availableMetrics.map(({ id, label: metricLabel }) => (
+              <button key={id} aria-pressed={id === metric} onClick={() => setMetric(id)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${id === metric
+                  ? 'bg-white text-slate-950 shadow-sm dark:bg-[#293345] dark:text-white'
+                  : 'text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'}`}>
+                {metricLabel}
+              </button>
+            ))}
           </div>
         </div>
-        <div className="border-t border-slate-200 p-4 dark:border-white/10 lg:border-l lg:border-t-0">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-              Drivers <span className="font-mono text-xs text-slate-500 dark:text-slate-400">{selected.length}/{drivers.length}</span>
-            </h4>
-            <div className="flex items-center gap-1.5 font-mono text-[10px]">
-              <button
-                type="button"
-                onClick={() => setSelected(drivers.slice(0, 5).map((d) => d.number))}
-                className="px-1.5 py-0.5 rounded border border-slate-300 dark:border-white/15 text-slate-600 dark:text-slate-300 hover:border-red-600"
-              >
-                Top 5
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelected(drivers.slice(0, 10).map((d) => d.number))}
-                className="px-1.5 py-0.5 rounded border border-slate-300 dark:border-white/15 text-slate-600 dark:text-slate-300 hover:border-red-600"
-              >
-                Top 10
-              </button>
-            </div>
+
+        {numeric ? (
+          <div className="h-[400px] sm:h-[500px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={rows} margin={{ top: 12, bottom: 8, left: 6, right: 18 }} accessibilityLayer>
+                <CartesianGrid stroke={grid} vertical={false} strokeDasharray="3 4" />
+                <XAxis dataKey="lap" stroke={axis} tickLine={false} tickMargin={10} fontSize={12} minTickGap={22} />
+                <YAxis width={68} stroke={axis} tickLine={false} axisLine={false} fontSize={12}
+                  reversed={metric === 'position'} allowDecimals={metric !== 'position'}
+                  domain={metric === 'position' ? [1, drivers.length] : ['auto', 'auto']}
+                  tickFormatter={(value) => metric === 'time' ? formatLapTime(value).slice(0, -2) : formatMetric(value, metric).replace(/\.0+ s$/, ' s')} />
+                {comparesDrivers && <ReferenceLine y={0} stroke={axis} strokeDasharray="5 4" />}
+                <Tooltip
+                  cursor={{ stroke: axis, strokeDasharray: '3 3', strokeOpacity: 0.6 }}
+                  content={(props) => <SessionTooltip {...props} metric={metric} theme={theme} />}
+                />
+                {active.map((driver) => {
+                  const isDimmed = hoveredDriver != null && hoveredDriver !== driver.number;
+                  const isFocused = hoveredDriver === driver.number;
+                  return (
+                    <Line
+                      key={driver.number}
+                      name={driver.code}
+                      dataKey={`car${driver.number}`}
+                      stroke={driver.color}
+                      strokeDasharray={driver.dash}
+                      strokeOpacity={isDimmed ? 0.14 : isFocused ? 1 : 0.9}
+                      type={metric === 'position' ? 'stepAfter' : 'monotone'}
+                      strokeWidth={hoveredDriver != null ? (isFocused ? 3.5 : 1.4) : 1.95}
+                      connectNulls
+                      isAnimationActive={false}
+                      dot={false}
+                      activeDot={{ r: 4.5, strokeWidth: 0 }}
+                    />
+                  );
+                })}
+              </LineChart>
+            </ResponsiveContainer>
           </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5 lg:grid-cols-3" role="group" aria-label="Drivers to plot">
-            {drivers.map((driver, index) => {
-              const isSelected = selected.includes(driver.number);
-              return (
-                <button key={driver.number} aria-pressed={isSelected} aria-label={`${driver.code} ${driver.name}`} title={driver.name}
-                  className={`rounded-md border px-1.5 py-1.5 font-mono text-xs font-bold ${isSelected
-                    ? 'bg-slate-100 text-slate-900 dark:bg-[#232d3d] dark:text-white'
-                    : 'border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10'}`}
-                  style={isSelected ? { borderColor: driverColors[index % driverColors.length] } : undefined}
-                  onClick={() => setSelected((prev) => isSelected ? prev.filter((number) => number !== driver.number) : [...prev, driver.number])}>
-                  {driver.code}
-                </button>
-              );
-            })}
+        ) : <p role="status" className={`my-16 text-center ${muted}`}>No readings recorded for these laps.</p>}
+
+        {/* Clean Controls + Full-Grid Legend */}
+        <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-white/10">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-wrap items-end gap-3">
+              <label className={label}>First lap
+                <select className={select} value={firstLap} onChange={(event) => setFirstLap(Number(event.target.value))}>
+                  {lapNumbers.slice(0, lastLap).map((lap) => <option key={lap}>{lap}</option>)}
+                </select>
+              </label>
+              <label className={label}>Last lap
+                <select className={select} value={lastLap} onChange={(event) => setLastLap(Number(event.target.value))}>
+                  {lapNumbers.slice(firstLap - 1).map((lap) => <option key={lap}>{lap}</option>)}
+                </select>
+              </label>
+              {comparesDrivers && <label className={label}>Reference driver
+                <select className={select} value={reference} onChange={(event) => setReference(Number(event.target.value))}>
+                  {drivers.map((driver) => <option key={driver.number} value={driver.number}>{driver.code}</option>)}
+                </select>
+              </label>}
+            </div>
+
+            {(metric === 'time' || metric === 'delta') && (
+              <div className="flex flex-wrap items-center gap-4">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <input type="checkbox" checked={includeOutLaps} onChange={(event) => setIncludeOutLaps(event.target.checked)} className="accent-red-700" />
+                  Include pit out-laps
+                </label>
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <input type="checkbox" checked={includeScOutliers} onChange={(event) => setIncludeScOutliers(event.target.checked)} className="accent-red-700" />
+                  Include SC / pit-in spikes
+                </label>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <h4 className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              All {active.length} Drivers Plotted · Hover a driver to highlight curve
+            </h4>
+            <div className="flex flex-wrap gap-1.5" aria-label="Driver color legend">
+              {active.map((driver) => {
+                const isFocused = hoveredDriver === driver.number;
+                return (
+                  <span
+                    key={driver.number}
+                    title={driver.name}
+                    onMouseEnter={() => setHoveredDriver(driver.number)}
+                    onMouseLeave={() => setHoveredDriver(null)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 font-mono text-xs font-bold transition-colors cursor-default ${
+                      isFocused
+                        ? 'bg-slate-100 text-slate-950 dark:bg-[#232d3d] dark:text-white shadow-sm'
+                        : 'border-slate-200 bg-slate-50/70 text-slate-800 dark:border-white/10 dark:bg-[#171d29]/60 dark:text-slate-200'
+                    }`}
+                    style={isFocused ? { borderColor: driver.color } : undefined}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="w-3.5 shrink-0 border-t-2"
+                      style={{
+                        borderColor: driver.color,
+                        borderTopStyle: driver.dash ? 'dashed' : 'solid',
+                      }}
+                    />
+                    <span>{driver.code}</span>
+                    {driver.last_position != null && (
+                      <span className="text-[10px] opacity-60 font-normal">P{driver.last_position}</span>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>
@@ -402,7 +505,7 @@ function SessionCharts({ drivers }) {
       {!!stintDrivers.length && (
         <section className={`${panel} p-4 sm:p-5`}>
           <h3 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Tyre stints</h3>
-          <p className={`mt-1 ${muted}`}>Recorded compounds across the full session for selected drivers.</p>
+          <p className={`mt-1 ${muted}`}>Recorded compounds across the full session for all drivers.</p>
           <div className="my-4 flex flex-wrap gap-x-3 gap-y-2 text-xs text-slate-600 dark:text-slate-300">
             {Object.entries(compounds).filter(([name]) => stintDrivers.some(({ stints }) => stints.some(({ compound }) => compound === name))).map(([name, style]) => (
               <span key={name} className="inline-flex items-center gap-1.5"><span aria-hidden="true" className={`size-2.5 rounded-sm ${style}`} />{name}</span>

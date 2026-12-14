@@ -507,8 +507,10 @@ class TestSystemRobustnessHighThroughput:
             "/api/circuits",
         ]
 
-        # Use fast limiter to test FastAPI ASGI concurrency and stability under burst
-        with patch.object(openf1_client.rate_limiter, "acquire", new_callable=AsyncMock):
+        # Use fast limiters to test FastAPI ASGI concurrency and stability under burst
+        with patch.object(openf1_client.rate_limiter, "acquire", new_callable=AsyncMock), patch.object(
+            jolpica_client.rate_limiter, "acquire", new_callable=AsyncMock
+        ):
             transport = httpx.ASGITransport(app=app)
             async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as async_client:
                 tasks = []

@@ -269,11 +269,13 @@ class RSSClient:
         self.cache = cache_client or cache
         self.timeout = timeout
         self._client: Optional[httpx.AsyncClient] = None
+        self._inflight: Dict[tuple, asyncio.Future] = {}
 
     async def _get_http_client(self) -> httpx.AsyncClient:
         if self._client is None or self._client.is_closed:
             self._client = httpx.AsyncClient(
-                timeout=self.timeout,
+                timeout=httpx.Timeout(self.timeout, connect=3.0),
+                limits=httpx.Limits(max_keepalive_connections=20, max_connections=30),
                 headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) PitWall/2.0"},
                 follow_redirects=True,
             )
@@ -297,7 +299,7 @@ class RSSClient:
         """Fetch og:image (and publish time for official F1) when feeds omit enclosures (30m cached)."""
         candidates = [
             (idx, art)
-            for idx, art in enumerate(articles[:25])
+            for idx, art in enumerate(articles[:8])
             if not art.get("thumbnail_url")
             or (source_name == "Formula 1" and not art.get("pub_date"))
         ]
@@ -325,10 +327,10 @@ class RSSClient:
 
             async with sem:
                 try:
-                    resp = await client.get(url, timeout=6.0)
+                    resp = await client.get(url, timeout=2.5)
                     if resp.status_code != 200:
                         return
-                    body = resp.text
+                    body = resp.text[:32768]
                     img = _extract_og_image_from_html(body)
                     ts, iso_dt = (0.0, "")
                     if not art.get("pub_date"):
@@ -343,7 +345,7 @@ class RSSClient:
                             iso_dt = datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
                     meta = {"thumbnail_url": img, "pub_date": iso_dt, "_ts": ts}
-                    await self.cache.set(meta_key, meta, ttl=1800)
+                    await self.cache.set(meta_key, meta, ttl=21600)
                     if img and not art.get("thumbnail_url"):
                         art["thumbnail_url"] = img
                         art["image_url"] = img
@@ -363,13 +365,21 @@ class RSSClient:
     async def fetch_feed(
         self, source_name: str, url: str, force_refresh: bool = False
     ) -> List[Dict[str, Any]]:
-        """Fetch, parse, and cleanse a single RSS/Atom feed with 2-minute TTL."""
+        """Fetch, parse, and cleanse a single RSS/Atom feed with 5-minute TTL & coalescing."""
         cache_key = f"rss:v4:feed:{source_name}"
         if not force_refresh:
             cached = await self.cache.get(cache_key)
             if cached is not None and isinstance(cached, list):
                 return cached
 
+        loop = asyncio.get_running_loop()
+        flight_key = (id(loop), f"{cache_key}:{int(force_refresh)}")
+        inflight = self._inflight.get(flight_key)
+        if inflight is not None and not inflight.done():
+            return await asyncio.shield(inflight)
+
+        fut: asyncio.Future = loop.create_future()
+        self._inflight[flight_key] = fut
         client = await self._get_http_client()
         try:
             response = await client.get(url)
@@ -377,11 +387,17 @@ class RSSClient:
             articles = self.parse_feed_xml(response.text, source_name)
             if articles:
                 await self._enrich_article_metadata(articles, source_name=source_name)
-            await self.cache.set(cache_key, articles, ttl=120)
+            await self.cache.set(cache_key, articles, ttl=300)
+            if not fut.done():
+                fut.set_result(articles)
             return articles
         except Exception as exc:
             logger.warning(f"Error fetching RSS feed from {source_name} ({url}): {exc}")
+            if not fut.done():
+                fut.set_result([])
             return []
+        finally:
+            self._inflight.pop(flight_key, None)
 
     def parse_feed_xml(self, xml_content: str, source_name: str) -> List[Dict[str, Any]]:
         """Parse RSS 2.0 or Atom XML string into cleansed, normalized article dicts."""
@@ -501,6 +517,12 @@ class RSSClient:
         force_refresh: bool = False,
     ) -> List[Dict[str, Any]]:
         """Concurrently fetch, cleanse, deduplicate, and sort F1 news descending by timestamp."""
+        agg_key = f"rss:v5:agg:{source.lower()}"
+        if not force_refresh:
+            cached_agg = await self.cache.get(agg_key)
+            if isinstance(cached_agg, list) and cached_agg:
+                return cached_agg[:limit]
+
         all_articles: List[Dict[str, Any]] = []
 
         if source != "all":
@@ -553,6 +575,8 @@ class RSSClient:
                 seen_titles.add(title_sig)
             deduped.append(art)
 
+        if deduped:
+            await self.cache.set(agg_key, deduped, ttl=300)
         return deduped[:limit]
 
 

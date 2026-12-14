@@ -7,6 +7,7 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from app.clients.jolpica import jolpica_client
+from app.core.cache import cache
 from app.repositories.season_data_repo import (
     load_constructors_history,
     load_season_2027,
@@ -36,6 +37,11 @@ class TeamsRepository:
             return None
 
         cid = team["constructor_id"]
+        cache_key = f"teams:career:v2:{cid}"
+        cached = await cache.get(cache_key)
+        if isinstance(cached, dict) and cached.get("constructor_id") == cid:
+            return cached
+
         history_map = load_constructors_history()
         hist = history_map.get(cid, {})
         jolpica_id = hist.get("jolpica_id", cid)
@@ -83,7 +89,7 @@ class TeamsRepository:
             except Exception as exc:
                 logger.debug("Jolpica constructor enrichment skipped for %s: %s", cid, exc)
 
-        return {
+        result = {
             **team,
             "founded_year": hist.get("founded_year"),
             "first_entry": hist.get("first_entry"),
@@ -98,20 +104,34 @@ class TeamsRepository:
             "all_time_drivers": all_drivers,
             "first_recorded_wins": landmark_wins,
         }
+        ttl = 86400 if (all_drivers or cid == "cadillac") else 300
+        await cache.set(cache_key, result, ttl=ttl)
+        return result
 
     async def get_historical_constructors(self, season: int) -> Dict[str, Any]:
-        rnd, items, note = await standings_repo.get_constructor_standings(str(season))
-        try:
-            raw_list = await jolpica_client.get_all_constructors(limit=100)
-        except Exception:
-            raw_list = []
-        return {
+        cache_key = f"teams:history:v2:{season}"
+        cached = await cache.get(cache_key)
+        if isinstance(cached, dict) and "standings" in cached:
+            return cached
+
+        standings_res, raw_res = await asyncio.gather(
+            standings_repo.get_constructor_standings(str(season)),
+            jolpica_client.get_all_constructors(limit=100),
+            return_exceptions=True,
+        )
+        rnd, items, note = (None, [], None)
+        if not isinstance(standings_res, Exception):
+            rnd, items, note = standings_res
+        raw_list = [] if isinstance(raw_res, Exception) or not isinstance(raw_res, list) else raw_res
+        payload = {
             "season": season,
             "round": rnd,
             "era_notice": note,
             "standings": items,
             "registry_count": len(raw_list),
         }
+        await cache.set(cache_key, payload, ttl=86400)
+        return payload
 
 
 teams_repo = TeamsRepository()

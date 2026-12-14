@@ -5,6 +5,7 @@ import httpx
 
 from app.cache import cache, DualModeCache
 from app.config import settings
+from app.rate_limiter import RateLimiter, jolpica_limiter
 
 logger = logging.getLogger(__name__)
 
@@ -13,7 +14,7 @@ class JolpicaClient:
     """
     Async client for Jolpica Ergast F1 API (https://api.jolpi.ca/ergast/f1).
     Provides access to 1950-present historical F1 data, standings, results,
-    circuits, and driver/constructor statistics with caching.
+    circuits, and driver/constructor statistics with caching and rate limiting.
     """
 
     def __init__(
@@ -21,17 +22,21 @@ class JolpicaClient:
         base_url: Optional[str] = None,
         cache_client: Optional[DualModeCache] = None,
         timeout: float = 15.0,
+        limiter: Optional[RateLimiter] = None,
     ) -> None:
         self.base_url = (base_url or settings.JOLPICA_BASE_URL).rstrip("/")
         self.cache = cache_client or cache
         self.timeout = timeout
+        self.rate_limiter = limiter or jolpica_limiter
         self._client: Optional[httpx.AsyncClient] = None
+        self._inflight: Dict[tuple, asyncio.Future] = {}
 
     async def _get_http_client(self) -> httpx.AsyncClient:
         if self._client is None or self._client.is_closed:
             self._client = httpx.AsyncClient(
-                timeout=self.timeout,
-                headers={"User-Agent": "PitWall/1.0 (Formula1-Strategy-Dashboard)"},
+                timeout=httpx.Timeout(self.timeout, connect=4.0),
+                limits=httpx.Limits(max_keepalive_connections=20, max_connections=30),
+                headers={"User-Agent": "PitWall/2.0 (Formula1-Strategy-Dashboard)"},
             )
         return self._client
 
@@ -65,7 +70,35 @@ class JolpicaClient:
                 return cached
             return {}
 
-        # 2. Perform Request
+        # 2. Single-flight coalesce identical concurrent requests
+        loop = asyncio.get_running_loop()
+        flight_key = (id(loop), cache_key)
+        inflight = self._inflight.get(flight_key)
+        if inflight is not None and not inflight.done():
+            return await asyncio.shield(inflight)
+
+        fut: asyncio.Future = loop.create_future()
+        self._inflight[flight_key] = fut
+        try:
+            result = await self._perform_request(path, clean_params, cache_key, ttl)
+            if not fut.done():
+                fut.set_result(result)
+            return result
+        except BaseException as exc:
+            if not fut.done():
+                fut.set_exception(exc)
+            raise
+        finally:
+            self._inflight.pop(flight_key, None)
+
+    async def _perform_request(
+        self,
+        path: str,
+        clean_params: Dict[str, Any],
+        cache_key: str,
+        ttl: int,
+    ) -> Dict[str, Any]:
+        # Perform Rate-Limited Request with 429 Backoff Retry
         client = await self._get_http_client()
         clean_path = path.lstrip("/")
         if not clean_path.endswith(".json"):
@@ -73,7 +106,22 @@ class JolpicaClient:
         url = f"{self.base_url}/{clean_path}"
 
         try:
+            await self.rate_limiter.acquire()
             response = await client.get(url, params=clean_params)
+            if response.status_code == 429:
+                retry_hdr = response.headers.get("Retry-After")
+                try:
+                    wait_s = float(retry_hdr) if retry_hdr else 0.8
+                except (TypeError, ValueError):
+                    wait_s = 0.8
+                # Retry only short burst limits; degrade fast on longer cooldowns
+                if wait_s <= 2.0:
+                    await asyncio.sleep(wait_s)
+                    await self.rate_limiter.acquire()
+                    response = await client.get(url, params=clean_params)
+
+            if response is None:
+                return {}
             if response.status_code == 404:
                 logger.debug(f"Jolpica 404 for {url}")
                 return {}
@@ -141,48 +189,93 @@ class JolpicaClient:
         self,
         path: str,
         row_key: str,
-        max_rows: int = 900,
+        max_rows: int = 1000,
         ttl: int = 86400,
     ) -> List[Dict[str, Any]]:
-        """Fetch and merge paginated RaceTable endpoints (Jolpica enforces limit <= 100 per call)."""
-        agg_key = f"jolpica:paged:{path}:{row_key}"
+        """Fetch and merge paginated RaceTable endpoints in parallel chunks with single-flight coalescing."""
+        agg_key = f"jolpica:paged:v2:{path}:{row_key}"
         cached = await self.cache.get(agg_key)
         if isinstance(cached, list) and cached:
             return cached
 
-        page_size = min(100, max(1, max_rows))
-        offset = 0
-        merged_by_round: Dict[tuple, Dict[str, Any]] = {}
+        loop = asyncio.get_running_loop()
+        flight_key = (id(loop), f"paged:{agg_key}")
+        inflight = self._inflight.get(flight_key)
+        if inflight is not None and not inflight.done():
+            return await asyncio.shield(inflight)
 
-        while offset < max_rows:
-            mr_data = await self._request(
-                path, params={"limit": page_size, "offset": offset}, ttl=ttl
-            )
+        fut: asyncio.Future = loop.create_future()
+        self._inflight[flight_key] = fut
+        try:
+            result = await self._perform_paginated_fetch(path, row_key, agg_key, max_rows, ttl)
+            if not fut.done():
+                fut.set_result(result)
+            return result
+        except BaseException as exc:
+            if not fut.done():
+                fut.set_exception(exc)
+            raise
+        finally:
+            self._inflight.pop(flight_key, None)
+
+    async def _perform_paginated_fetch(
+        self,
+        path: str,
+        row_key: str,
+        agg_key: str,
+        max_rows: int,
+        ttl: int,
+    ) -> List[Dict[str, Any]]:
+        page_size = min(100, max(1, max_rows))
+        first_mr = await self._request(path, params={"limit": page_size, "offset": 0}, ttl=ttl)
+        if not first_mr:
+            return []
+
+        first_races = first_mr.get("RaceTable", {}).get("Races", [])
+        if not first_races:
+            return []
+
+        try:
+            expected_total = int(first_mr.get("total", 0) or 0)
+        except (TypeError, ValueError):
+            expected_total = 0
+
+        pages: List[tuple[int, Optional[Dict[str, Any]]]] = [(0, first_mr)]
+        incomplete = False
+
+        target_cap = min(expected_total, max_rows) if expected_total > 0 else 0
+        if target_cap > page_size:
+            offsets = list(range(page_size, target_cap, page_size))
+            sem = asyncio.Semaphore(3)
+
+            async def _fetch_page(off: int) -> tuple[int, Optional[Dict[str, Any]]]:
+                async with sem:
+                    mr = await self._request(path, params={"limit": page_size, "offset": off}, ttl=ttl)
+                    return off, mr
+
+            extra_pages = await asyncio.gather(*(_fetch_page(off) for off in offsets))
+            pages.extend(sorted(extra_pages, key=lambda item: item[0]))
+
+        merged_by_round: Dict[tuple, Dict[str, Any]] = {}
+        for off, mr_data in pages:
+            if not mr_data:
+                if off > 0:
+                    incomplete = True
+                continue
             races = mr_data.get("RaceTable", {}).get("Races", [])
             if not races:
-                break
-
-            rows_in_page = 0
+                if expected_total > off:
+                    incomplete = True
+                continue
             for race in races:
                 r_key = (str(race.get("season", "")), str(race.get("round", "")))
                 rows = race.get(row_key, []) or []
-                rows_in_page += len(rows)
                 if r_key not in merged_by_round:
                     entry = dict(race)
                     entry[row_key] = list(rows)
                     merged_by_round[r_key] = entry
                 else:
                     merged_by_round[r_key][row_key].extend(rows)
-
-            try:
-                total = int(mr_data.get("total", 0) or 0)
-            except (TypeError, ValueError):
-                total = 0
-
-            offset += page_size
-            if total <= offset or rows_in_page == 0:
-                break
-            await asyncio.sleep(0.15)
 
         def _round_sort(item: Dict[str, Any]) -> int:
             try:
@@ -191,7 +284,7 @@ class JolpicaClient:
                 return 0
 
         merged_list = sorted(merged_by_round.values(), key=_round_sort)
-        if merged_list:
+        if merged_list and not incomplete:
             await self.cache.set(agg_key, merged_list, ttl=ttl)
         return merged_list
 
@@ -278,14 +371,12 @@ class JolpicaClient:
 
     async def get_circuit_history(self, circuit_id: str) -> Dict[str, Any]:
         """
-        Fetch circuit historical winners and pole sitters.
+        Fetch circuit historical winners and pole sitters concurrently.
         Queries /circuits/{id}/results/1.json and /circuits/{id}/qualifying/1.json.
         """
-        wins_data = await self._request(
-            f"circuits/{circuit_id}/results/1", params={"limit": 100}, ttl=86400
-        )
-        poles_data = await self._request(
-            f"circuits/{circuit_id}/qualifying/1", params={"limit": 100}, ttl=86400
+        wins_data, poles_data = await asyncio.gather(
+            self._request(f"circuits/{circuit_id}/results/1", params={"limit": 100}, ttl=86400),
+            self._request(f"circuits/{circuit_id}/qualifying/1", params={"limit": 100}, ttl=86400),
         )
 
         winners_races = wins_data.get("RaceTable", {}).get("Races", [])

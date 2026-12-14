@@ -5,8 +5,6 @@ import {
   Users,
   Trophy,
   Download,
-  Sliders,
-  Filter,
   Flag,
 } from 'lucide-react';
 import {
@@ -30,8 +28,8 @@ import { EraNotice, SeasonSelect, SectionHeader } from '../../components/ui/Prim
 import SessionAnalysisView from './SessionAnalysisView';
 
 const DISTINCT_DRIVER_PALETTE = {
-  light: ['#007A6E', '#004E98', '#2563EB', '#EA580C', '#C80500', '#991B1B', '#D97706', '#0F766E', '#4F46E5', '#BE185D'],
-  dark: ['#27F4D2', '#60A5FA', '#3671C6', '#FF8000', '#F43F5E', '#FB7185', '#FBBF24', '#34D399', '#A78BFA', '#F472B6'],
+  light: ['#C80500', '#007A6E', '#0056B3', '#D97706', '#7C3AED', '#DB2777', '#059669', '#2563EB', '#B45309', '#4F46E5', '#BE123C', '#0E7490'],
+  dark: ['#F43F5E', '#27F4D2', '#60A5FA', '#FBBF24', '#A78BFA', '#F472B6', '#34D399', '#38BDF8', '#FB923C', '#818CF8', '#FF5C77', '#22D3EE'],
 };
 
 const DRIVER_OPTIONS_22 = [
@@ -49,6 +47,39 @@ const DRIVER_OPTIONS_22 = [
   { num: 11, code: 'PER', name: 'Sergio Pérez', id: 'perez', color: '#D4AF37' },
 ];
 
+function PaceTooltip({ active, payload, label, paceChartMode, isLight }) {
+  if (!active || !payload?.length) return null;
+  const sorted = [...payload]
+    .filter((entry) => Number.isFinite(entry.value))
+    .sort((a, b) => (a.value ?? 0) - (b.value ?? 0));
+  if (!sorted.length) return null;
+
+  return (
+    <div
+      className={`pointer-events-none rounded-xl border px-3 py-2.5 shadow-lg backdrop-blur-md text-xs font-mono ${
+        isLight
+          ? 'bg-white/95 border-slate-300 text-slate-900'
+          : 'bg-[#0B0F19]/92 border-white/15 text-slate-100'
+      }`}
+    >
+      <div className="mb-1.5 pb-1 border-b border-slate-200 dark:border-white/10 font-bold text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        {paceChartMode === 'laps' ? `Race Lap ${label}` : `Stint Age: Lap ${label}`}
+      </div>
+      <div className={`grid gap-x-3.5 gap-y-1 ${sorted.length > 12 ? 'grid-cols-3' : sorted.length > 4 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        {sorted.map((entry) => (
+          <div key={entry.dataKey} className="flex items-center justify-between gap-2.5 tabular-nums">
+            <span className="inline-flex items-center gap-1.5 font-bold">
+              <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: entry.color }} />
+              {entry.name}
+            </span>
+            <span className="font-semibold">{formatLapTime(entry.value)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function AnalyticsSuiteView({ initialTab = 'session' }) {
   const { speedUnit, selectedSeason, theme } = usePreferences();
   const isLight = theme === 'light';
@@ -64,12 +95,13 @@ export default function AnalyticsSuiteView({ initialTab = 'session' }) {
   // Tab A state
   const [cleanAirOnly, setCleanAirOnly] = useState(true);
   const [paceData, setPaceData] = useState(null);
-  const [selectedPaceDrivers, setSelectedPaceDrivers] = useState([]);
+  const [paceChartMode, setPaceChartMode] = useState('laps');
+  const [hoveredPaceDriver, setHoveredPaceDriver] = useState(null);
 
-  // Tab B state
+  // Tab B state (0 = auto fastest clean lap for each driver)
   const [telD1, setTelD1] = useState(12);
   const [telD2, setTelD2] = useState(3);
-  const [telLap, setTelLap] = useState(15);
+  const [telLap, setTelLap] = useState(0);
   const [telData, setTelData] = useState(null);
 
   // Tab D state
@@ -114,13 +146,6 @@ export default function AnalyticsSuiteView({ initialTab = 'session' }) {
         .then((res) => {
           if (!active) return;
           setPaceData(res);
-          const avail = (res?.drivers || []).map((d) => d.driver_code);
-          if (avail.length > 0) {
-            setSelectedPaceDrivers((prev) => {
-              const valid = prev.filter((c) => avail.includes(c));
-              return valid.length > 0 ? valid : avail.slice(0, 5);
-            });
-          }
         })
         .catch(() => {});
     } else if (activeTab === 'telemetry') {
@@ -147,17 +172,24 @@ export default function AnalyticsSuiteView({ initialTab = 'session' }) {
     };
   }, [activeTab, season, roundNum, cleanAirOnly, telD1, telD2, telLap, eraFilter]);
 
-  // Transform degradation curves for Recharts by tyre_age
-  const degChartRows = useMemo(() => {
+  // Transform either lap-by-lap pace evolution or longest single-stint degradation for all drivers
+  const paceChartRows = useMemo(() => {
+    if (paceChartMode === 'laps' && paceData?.lap_pace_series?.length) {
+      const byLap = {};
+      paceData.lap_pace_series.forEach((pt) => {
+        if (!byLap[pt.lap]) byLap[pt.lap] = { x: pt.lap };
+        byLap[pt.lap][pt.driver_code] = pt.lap_time;
+      });
+      return Object.values(byLap).sort((a, b) => a.x - b.x);
+    }
     if (!paceData?.degradation_curves?.length) return [];
     const byAge = {};
     paceData.degradation_curves.forEach((pt) => {
-      if (!selectedPaceDrivers.includes(pt.driver_code)) return;
-      if (!byAge[pt.tyre_age]) byAge[pt.tyre_age] = { tyre_age: pt.tyre_age };
+      if (!byAge[pt.tyre_age]) byAge[pt.tyre_age] = { x: pt.tyre_age };
       byAge[pt.tyre_age][pt.driver_code] = pt.lap_time;
     });
-    return Object.values(byAge).sort((a, b) => a.tyre_age - b.tyre_age);
-  }, [paceData, selectedPaceDrivers]);
+    return Object.values(byAge).sort((a, b) => a.x - b.x);
+  }, [paceData, paceChartMode]);
 
   // Convert telemetry speeds if user prefers mph
   const telTraceDisplay = useMemo(() => {
@@ -433,34 +465,9 @@ export default function AnalyticsSuiteView({ initialTab = 'session' }) {
           {paceData?.telemetry_available && (
             <>
               <div className="pb-4 border-b border-slate-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-slate-500 mr-1 flex items-center gap-1">
-                    <Filter className="w-3.5 h-3.5" /> Drivers:
-                  </span>
-                  {(paceData.drivers || []).slice(0, 10).map((d) => {
-                    const active = selectedPaceDrivers.includes(d.driver_code);
-                    return (
-                      <button
-                        key={d.driver_code}
-                        onClick={() =>
-                          setSelectedPaceDrivers((prev) =>
-                            prev.includes(d.driver_code)
-                              ? prev.filter((x) => x !== d.driver_code)
-                              : [...prev, d.driver_code]
-                          )
-                        }
-                        className={`px-2.5 py-1 rounded-lg border font-bold transition-all ${
-                          active
-                            ? 'text-black border-transparent'
-                            : 'border-slate-300 dark:border-white/15 text-slate-600 dark:text-slate-300 hover:border-slate-400 dark:hover:border-white/30'
-                        }`}
-                        style={active ? { backgroundColor: d.team_colour } : undefined}
-                      >
-                        {d.driver_code}
-                      </button>
-                    );
-                  })}
-                </div>
+                <span className="text-slate-600 dark:text-slate-300 font-bold">
+                  Full Grid Comparison · {(paceData.drivers || []).length} Drivers Plotted
+                </span>
 
                 <button
                   onClick={() => setCleanAirOnly(!cleanAirOnly)}
@@ -474,45 +481,91 @@ export default function AnalyticsSuiteView({ initialTab = 'session' }) {
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                <div className="pt-2">
-                  <h3 className="font-bold uppercase text-sm text-slate-900 dark:text-white mb-4">
-                    Tyre Age vs. Lap Time Degradation
-                  </h3>
-                  <div className="h-72">
+              <div className="space-y-6">
+                <div className="pt-2 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-bold uppercase text-sm text-slate-900 dark:text-white">
+                      {paceChartMode === 'laps' ? 'Clean Race Pace Progression' : 'Longest Stint Tyre Degradation'}
+                    </h3>
+                    <div className="flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-[#0D111A] p-0.5 border border-slate-200 dark:border-white/10 font-mono text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => setPaceChartMode('laps')}
+                        className={`px-2 py-1 rounded-md font-bold ${paceChartMode === 'laps' ? 'bg-white dark:bg-[#232D3D] text-slate-950 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400'}`}
+                      >
+                        Race Laps
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPaceChartMode('stint')}
+                        className={`px-2 py-1 rounded-md font-bold ${paceChartMode === 'stint' ? 'bg-white dark:bg-[#232D3D] text-slate-950 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400'}`}
+                      >
+                        Single Stint
+                      </button>
+                    </div>
+                  </div>
+                  <div className="h-80 sm:h-96">
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={degChartRows}>
+                      <LineChart data={paceChartRows}>
                         <CartesianGrid strokeDasharray="3 3" stroke={isLight ? '#E2E8F0' : '#2A3245'} opacity={isLight ? 0.8 : 0.4} />
-                        <XAxis dataKey="tyre_age" tick={{ fill: isLight ? '#475569' : '#94A3B8', fontSize: 11 }} />
+                        <XAxis dataKey="x" tick={{ fill: isLight ? '#475569' : '#94A3B8', fontSize: 11 }} />
                         <YAxis tick={{ fill: isLight ? '#475569' : '#94A3B8', fontSize: 11 }} domain={['auto', 'auto']} tickFormatter={(v) => formatLapTime(v).slice(0, -2)} />
                         <Tooltip
-                          labelFormatter={(age) => `Tyre Age: ${age} Laps`}
-                          formatter={(val) => [formatLapTime(val), 'Lap Time']}
-                          contentStyle={{
-                            backgroundColor: isLight ? '#FFFFFF' : '#12161F',
-                            borderColor: isLight ? '#CBD5E1' : '#2A3245',
-                            color: isLight ? '#0F172A' : '#FFFFFF',
-                            borderRadius: '0.75rem',
-                            fontSize: 12,
-                          }}
+                          cursor={{ stroke: isLight ? '#475569' : '#94A3B8', strokeDasharray: '3 3', strokeOpacity: 0.6 }}
+                          content={(props) => <PaceTooltip {...props} paceChartMode={paceChartMode} isLight={isLight} />}
                         />
-                        <Legend />
-                        {selectedPaceDrivers.map((code, i) => {
+                        {(paceData.drivers || []).map((drv, i) => {
                           const palette = isLight ? DISTINCT_DRIVER_PALETTE.light : DISTINCT_DRIVER_PALETTE.dark;
+                          const isDimmed = hoveredPaceDriver != null && hoveredPaceDriver !== drv.driver_code;
+                          const isFocused = hoveredPaceDriver === drv.driver_code;
                           return (
                             <Line
-                              key={code}
+                              key={drv.driver_code}
                               type="monotone"
-                              dataKey={code}
+                              dataKey={drv.driver_code}
                               stroke={palette[i % palette.length]}
-                              strokeWidth={2.25}
+                              strokeDasharray={i >= palette.length ? '5 3' : undefined}
+                              strokeOpacity={isDimmed ? 0.14 : isFocused ? 1 : 0.9}
+                              strokeWidth={hoveredPaceDriver != null ? (isFocused ? 3.5 : 1.4) : 1.85}
                               connectNulls
-                              dot={{ r: 2 }}
+                              isAnimationActive={false}
+                              dot={false}
                             />
                           );
                         })}
                       </LineChart>
                     </ResponsiveContainer>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 pt-1" aria-label="Pace driver legend">
+                    {(paceData.drivers || []).map((drv, i) => {
+                      const palette = isLight ? DISTINCT_DRIVER_PALETTE.light : DISTINCT_DRIVER_PALETTE.dark;
+                      const stroke = palette[i % palette.length];
+                      const isFocused = hoveredPaceDriver === drv.driver_code;
+                      return (
+                        <span
+                          key={drv.driver_code}
+                          title={drv.driver_name}
+                          onMouseEnter={() => setHoveredPaceDriver(drv.driver_code)}
+                          onMouseLeave={() => setHoveredPaceDriver(null)}
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 font-mono text-xs font-bold cursor-default transition-colors ${
+                            isFocused
+                              ? 'bg-slate-100 text-slate-950 dark:bg-[#232D3D] dark:text-white'
+                              : 'border-slate-200 bg-slate-50/70 text-slate-800 dark:border-white/10 dark:bg-[#171d29]/60 dark:text-slate-200'
+                          }`}
+                          style={isFocused ? { borderColor: stroke } : undefined}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="w-3.5 shrink-0 border-t-2"
+                            style={{
+                              borderColor: stroke,
+                              borderTopStyle: i >= palette.length ? 'dashed' : 'solid',
+                            }}
+                          />
+                          {drv.driver_code}
+                        </span>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -532,7 +585,7 @@ export default function AnalyticsSuiteView({ initialTab = 'session' }) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-[#2A3245]/50">
-                      {(paceData.lap_distributions || []).slice(0, 12).map((row) => (
+                      {(paceData.lap_distributions || []).map((row) => (
                         <tr key={row.driver_number}>
                           <td className="py-2 font-bold text-slate-900 dark:text-white flex items-center gap-2">
                             <span className="w-1.5 h-4 rounded-full" style={{ backgroundColor: row.team_colour }} />
@@ -596,15 +649,21 @@ export default function AnalyticsSuiteView({ initialTab = 'session' }) {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[10px] text-slate-500 uppercase mb-1">Lap ({telLap})</label>
-                  <input
-                    type="range"
-                    min="1"
-                    max="58"
-                    value={telLap}
-                    onChange={(e) => setTelLap(Number(e.target.value))}
-                    className="w-full accent-[#E10600]"
-                  />
+                  <label className="block text-[10px] text-slate-500 uppercase mb-1">
+                    Lap Selection ({telLap === 0 ? 'Fastest Clean Lap Each' : `Lap ${telLap}`})
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={telLap}
+                      onChange={(e) => setTelLap(Number(e.target.value))}
+                      className="w-full bg-white dark:bg-[#111520] border border-slate-300 dark:border-white/15 rounded-lg px-3 py-2 text-slate-900 dark:text-white"
+                    >
+                      <option value={0}>Fastest Clean Laps (Auto)</option>
+                      {Array.from({ length: 65 }, (_, i) => i + 1).map((n) => (
+                        <option key={n} value={n}>Lap {n}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               </div>
 
@@ -615,7 +674,7 @@ export default function AnalyticsSuiteView({ initialTab = 'session' }) {
                     12-Segment Track Dominance Map
                   </h3>
                   <span className="text-xs font-mono text-slate-500">
-                    {telData.driver1?.driver_code} vs {telData.driver2?.driver_code} · Source: {telData.source || 'OpenF1'}
+                    {telData.driver1?.driver_code} (Lap {telData.lap1 ?? telData.lap}) vs {telData.driver2?.driver_code} (Lap {telData.lap2 ?? telData.lap}) · Source: {telData.source || 'OpenF1'}
                   </span>
                 </div>
                 <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2 font-mono text-[10px]">

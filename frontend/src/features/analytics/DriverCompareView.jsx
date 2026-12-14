@@ -13,7 +13,6 @@ import { ArrowLeftRight } from 'lucide-react';
 import { analyticsApi } from '../../api/analyticsApi';
 import { standingsApi } from '../../api/domainApis';
 import { SeasonSelect, SectionHeader } from '../../components/ui/Primitives';
-import { getDriverProfile } from '../../utils/drivers';
 import { getAccessibleAccentColor, getTeamColor } from '../../utils/theme';
 import { usePreferences } from '../../store/preferences';
 
@@ -44,32 +43,13 @@ const FALLBACK_2026_DRIVERS = [
   { driver_id: 'bottas', driver_code: 'BOT', given_name: 'Valtteri', family_name: 'Bottas', constructor_name: 'Cadillac' },
 ];
 
-function DriverAvatar({ code, name, color }) {
-  const profile = getDriverProfile(code);
-  const [err, setErr] = useState(false);
-
-  if (!profile?.image || err) {
-    return (
-      <div
-        className="w-16 h-16 rounded-2xl flex items-center justify-center font-mono font-black text-white text-lg shrink-0 shadow-sm"
-        style={{ backgroundColor: color }}
-      >
-        {code || 'DRV'}
-      </div>
-    );
-  }
-
+function DriverBadge({ code, color }) {
   return (
     <div
-      className="w-16 h-16 rounded-2xl overflow-hidden border-2 shrink-0 bg-slate-100 dark:bg-slate-900"
-      style={{ borderColor: color }}
+      className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center font-mono font-black text-white text-base sm:text-lg tracking-wider shrink-0 shadow-sm border border-white/15"
+      style={{ backgroundColor: color }}
     >
-      <img
-        src={profile.image}
-        alt={name}
-        className="w-full h-full object-cover object-top"
-        onError={() => setErr(true)}
-      />
+      {code || 'DRV'}
     </div>
   );
 }
@@ -131,6 +111,100 @@ function DuelBar({ label, v1, v2, c1, c2, formatFn = (v) => v, lowerIsBetter = f
   );
 }
 
+function getStatusTag(status) {
+  if (!status) return null;
+  const s = String(status).toLowerCase();
+  if (s.includes('disqualified') || s === 'dsq') return 'DSQ';
+  if (s.includes('did not start') || s === 'dns') return 'DNS';
+  if (s.includes('finished') || s.includes('lap')) return null;
+  return 'DNF';
+}
+
+function PositionMove({ grid, finish, status }) {
+  if (!finish) return <span className="text-slate-400 font-mono text-xs">—</span>;
+  const statusTag = getStatusTag(status);
+  const delta = grid > 0 && finish > 0 && statusTag !== 'DNS' ? grid - finish : 0;
+
+  let finishStyle =
+    'bg-slate-100 text-slate-800 border-slate-300 dark:bg-white/[0.06] dark:text-slate-200 dark:border-white/15';
+  if (statusTag) {
+    finishStyle =
+      'bg-rose-500/12 text-rose-700 border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-400/30';
+  } else if (finish === 1) {
+    finishStyle =
+      'bg-amber-400/20 text-amber-800 border-amber-500/40 dark:bg-amber-400/15 dark:text-amber-300 dark:border-amber-400/35';
+  } else if (finish <= 3) {
+    finishStyle =
+      'bg-sky-500/12 text-sky-800 border-sky-500/30 dark:bg-sky-400/15 dark:text-sky-200 dark:border-sky-400/30';
+  } else if (finish <= 10) {
+    finishStyle =
+      'bg-emerald-500/10 text-emerald-800 border-emerald-500/25 dark:bg-emerald-500/12 dark:text-emerald-300 dark:border-emerald-400/25';
+  }
+
+  return (
+    <div className="inline-flex flex-wrap items-center gap-1.5 font-mono text-xs tabular-nums">
+      <span className="text-slate-500 dark:text-slate-400 text-[11px]">
+        P{grid || '?'}
+      </span>
+      <span className="text-slate-400 dark:text-slate-600" aria-hidden="true">→</span>
+      <span
+        title={status || undefined}
+        className={`inline-flex items-center justify-center rounded-md border px-1.5 py-0.5 text-[11px] font-black leading-none ${finishStyle}`}
+      >
+        P{finish}
+      </span>
+      {statusTag ? (
+        <span
+          title={status}
+          className="rounded px-1 py-0.5 text-[10px] font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300"
+        >
+          {statusTag}
+        </span>
+      ) : delta !== 0 ? (
+        <span
+          className={`text-[10px] font-bold ${
+            delta > 0
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : 'text-rose-600 dark:text-rose-400'
+          }`}
+        >
+          {delta > 0 ? `▲${delta}` : `▼${Math.abs(delta)}`}
+        </span>
+      ) : (
+        <span className="text-[10px] text-slate-400 dark:text-slate-500">=</span>
+      )}
+    </div>
+  );
+}
+
+function EdgeBadge({ winner, drv1Code, drv2Code, c1, c2, prefix }) {
+  if (winner !== 'd1' && winner !== 'd2' && winner !== 'tie') {
+    return <span className="text-slate-400 font-mono text-xs">—</span>;
+  }
+  if (winner === 'tie') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-white/15 bg-slate-100 dark:bg-white/[0.06] px-2 py-0.5 text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300">
+        {prefix && <span className="opacity-65">{prefix}</span>}TIE
+      </span>
+    );
+  }
+  const winColor = winner === 'd1' ? c1 : c2;
+  const winCode = winner === 'd1' ? drv1Code : drv2Code;
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-mono font-black tracking-tight"
+      style={{
+        color: winColor,
+        borderColor: `${winColor}55`,
+        backgroundColor: `${winColor}16`,
+      }}
+    >
+      {prefix && <span className="opacity-75 font-semibold">{prefix}</span>}
+      {winCode}
+    </span>
+  );
+}
+
 export default function DriverCompareView({ compareParams = {} }) {
   const { theme } = usePreferences();
   const isLight = theme === 'light';
@@ -138,7 +212,8 @@ export default function DriverCompareView({ compareParams = {} }) {
   const [season, setSeason] = useState(() => Number(compareParams?.season) || CURRENT_SEASON);
   const [d1, setD1] = useState(() => String(compareParams?.d1 || 'antonelli'));
   const [d2, setD2] = useState(() => String(compareParams?.d2 || 'russell'));
-  const [roster, setRoster] = useState(FALLBACK_2026_DRIVERS);
+  const [rosterState, setRosterState] = useState({ season: 2026, drivers: FALLBACK_2026_DRIVERS });
+  const roster = rosterState.drivers;
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -158,7 +233,7 @@ export default function DriverCompareView({ compareParams = {} }) {
     }
   }, [season, d1, d2]);
 
-  // Load drivers roster for selected season (1950–2026)
+  // Load drivers roster for selected season (1950–2026) before H2H when changing seasons
   useEffect(() => {
     let active = true;
     standingsApi
@@ -167,7 +242,7 @@ export default function DriverCompareView({ compareParams = {} }) {
         if (!active) return;
         const drivers = res?.standings || [];
         if (drivers.length > 0) {
-          setRoster(drivers);
+          setRosterState({ season, drivers });
           const ids = drivers.map((x) => String(x.driver_id || '').toLowerCase());
           if (!ids.includes(d1.toLowerCase()) && drivers[0]) {
             setD1(drivers[0].driver_id);
@@ -176,19 +251,30 @@ export default function DriverCompareView({ compareParams = {} }) {
             setD2(drivers[1].driver_id);
           }
         } else if (season === 2026) {
-          setRoster(FALLBACK_2026_DRIVERS);
+          setRosterState({ season: 2026, drivers: FALLBACK_2026_DRIVERS });
+        } else {
+          setRosterState((prev) => ({ season, drivers: prev.drivers }));
         }
       })
       .catch(() => {
-        if (active && season === 2026) setRoster(FALLBACK_2026_DRIVERS);
+        if (!active) return;
+        if (season === 2026) {
+          setRosterState({ season: 2026, drivers: FALLBACK_2026_DRIVERS });
+        } else {
+          setRosterState((prev) => ({ season, drivers: prev.drivers }));
+        }
       });
     return () => {
       active = false;
     };
   }, [season]);
 
-  // Load detailed H2H comparison
+  // Load detailed H2H comparison only once selected season roster is synchronized
   useEffect(() => {
+    if (rosterState.season !== season) {
+      setLoading(true);
+      return undefined;
+    }
     let active = true;
     setLoading(true);
     analyticsApi
@@ -205,7 +291,7 @@ export default function DriverCompareView({ compareParams = {} }) {
     return () => {
       active = false;
     };
-  }, [season, d1, d2]);
+  }, [season, d1, d2, rosterState.season]);
 
   const drv1 = data?.driver1 || { driver_id: d1, name: d1, code: d1.slice(0, 3).toUpperCase(), constructor: '—', points: 0, wins: 0, podiums: 0, poles: 0, fastest_laps: 0, starts: 0, dnfs: 0, reliability_pct: 0, avg_grid: 0, avg_finish: 0, avg_positions_gained: 0, round_points: [] };
   const drv2 = data?.driver2 || { driver_id: d2, name: d2, code: d2.slice(0, 3).toUpperCase(), constructor: '—', points: 0, wins: 0, podiums: 0, poles: 0, fastest_laps: 0, starts: 0, dnfs: 0, reliability_pct: 0, avg_grid: 0, avg_finish: 0, avg_positions_gained: 0, round_points: [] };
@@ -260,22 +346,22 @@ export default function DriverCompareView({ compareParams = {} }) {
 
       {/* Selection Bar */}
       <section className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-4 sm:p-5 shadow-sm dark:shadow-none">
-        <div className="grid grid-cols-1 md:grid-cols-[160px_1fr_auto_1fr] gap-3 items-end">
-          <div>
+        <div className="grid grid-cols-1 md:grid-cols-[150px_minmax(0,1fr)_auto_minmax(0,1fr)] gap-3 items-end">
+          <div className="min-w-0">
             <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
               Season (1950–2026)
             </label>
             <SeasonSelect value={season} onChange={setSeason} maxYear={2026} className="w-full" />
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
               Driver 1
             </label>
             <select
               value={d1}
               onChange={(e) => setD1(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-[#090D16] px-3 py-2 text-xs font-mono font-bold text-slate-900 dark:text-white"
+              className="w-full rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-[#090D16] px-3 py-2 text-xs font-mono font-bold text-slate-900 dark:text-white truncate"
             >
               {roster.map((drv) => (
                 <option key={`d1-${drv.driver_id}`} value={drv.driver_id}>
@@ -289,19 +375,19 @@ export default function DriverCompareView({ compareParams = {} }) {
             type="button"
             onClick={handleSwap}
             title="Swap drivers"
-            className="h-9 px-3 rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 flex items-center justify-center transition-colors"
+            className="h-9 w-full md:w-10 px-3 rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 flex items-center justify-center transition-colors"
           >
             <ArrowLeftRight className="w-4 h-4" />
           </button>
 
-          <div>
+          <div className="min-w-0">
             <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
               Driver 2
             </label>
             <select
               value={d2}
               onChange={(e) => setD2(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-[#090D16] px-3 py-2 text-xs font-mono font-bold text-slate-900 dark:text-white"
+              className="w-full rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-[#090D16] px-3 py-2 text-xs font-mono font-bold text-slate-900 dark:text-white truncate"
             >
               {roster.map((drv) => (
                 <option key={`d2-${drv.driver_id}`} value={drv.driver_id}>
@@ -319,6 +405,12 @@ export default function DriverCompareView({ compareParams = {} }) {
         </div>
       ) : (
         <>
+          {data?.scoring_note && (
+            <div className="rounded-xl border-l-2 border-amber-500 bg-amber-50/70 dark:bg-amber-500/[0.06] px-4 py-2.5 text-xs text-slate-700 dark:text-slate-200 font-mono">
+              {data.scoring_note}
+            </div>
+          )}
+
           {/* Faceoff Hero Cards */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {[
@@ -337,7 +429,7 @@ export default function DriverCompareView({ compareParams = {} }) {
                 <div className="absolute top-0 left-0 right-0 h-1.5" style={{ backgroundColor: raw }} />
                 <div className="flex items-center justify-between gap-4 pt-1">
                   <div className="flex items-center gap-4 min-w-0">
-                    <DriverAvatar code={drv.code} name={drv.name} color={color} />
+                    <DriverBadge code={drv.code} color={color} />
                     <div className="min-w-0">
                       <div className="text-[10px] font-mono font-bold uppercase tracking-widest" style={{ color }}>
                         {side} · {drv.constructor}
@@ -360,7 +452,7 @@ export default function DriverCompareView({ compareParams = {} }) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-4 gap-2 mt-5 pt-4 border-t border-slate-200 dark:border-white/[0.06] text-center">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-4 border-t border-slate-200 dark:border-white/[0.06] text-center">
                   <div>
                     <div className="text-lg font-black font-mono tabular-nums text-slate-900 dark:text-white">{drv.wins}</div>
                     <div className="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400">Wins</div>
@@ -427,7 +519,7 @@ export default function DriverCompareView({ compareParams = {} }) {
             </section>
 
             <section className="xl:col-span-7 rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-5 space-y-4 shadow-sm dark:shadow-none">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">
                     {season} Cumulative Points Progression
@@ -448,9 +540,14 @@ export default function DriverCompareView({ compareParams = {} }) {
                     <XAxis dataKey="round" tick={{ fill: isLight ? '#475569' : '#94A3B8', fontSize: 11 }} />
                     <YAxis tick={{ fill: isLight ? '#475569' : '#94A3B8', fontSize: 11 }} />
                     <Tooltip
+                      labelFormatter={(rnd, payload) => {
+                        const raceName = payload?.[0]?.payload?.race_name;
+                        return raceName ? `${rnd} · ${raceName}` : rnd;
+                      }}
                       contentStyle={{
                         backgroundColor: isLight ? '#FFFFFF' : '#090B10',
                         borderColor: isLight ? '#CBD5E1' : 'rgba(255,255,255,0.14)',
+                        color: isLight ? '#0F172A' : '#F8FAFC',
                         borderRadius: '0.75rem',
                         fontSize: '12px',
                       }}
@@ -478,72 +575,175 @@ export default function DriverCompareView({ compareParams = {} }) {
             </section>
           </div>
 
-          {/* Round-by-Round Duel Table */}
+          {/* Round-by-Round Weekend Breakdown — Responsive Cards (Mobile) + Telemetry Grid (Desktop) */}
           {data?.round_by_round?.length > 0 && (
             <section className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] overflow-hidden shadow-sm dark:shadow-none">
-              <div className="px-5 py-4 border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between">
-                <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">
-                  Round-by-Round Weekend Breakdown ({data.round_by_round.length} Grands Prix)
-                </h3>
-                <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                  Q {q1}–{q2} · Race {r1}–{r2}
-                </span>
+              <div className="px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                  <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">
+                    Round-by-Round Weekend Breakdown
+                  </h3>
+                  <span className="rounded-full bg-slate-100 dark:bg-white/[0.07] px-2.5 py-0.5 text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300">
+                    {data.round_by_round.length} Grands Prix
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                  <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] px-2.5 py-1">
+                    <span className="text-slate-500 dark:text-slate-400 uppercase font-bold">Quali</span>
+                    <span className="font-black" style={{ color: c1 }}>{q1}</span>
+                    <span className="text-slate-400">–</span>
+                    <span className="font-black" style={{ color: c2 }}>{q2}</span>
+                  </div>
+                  <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] px-2.5 py-1">
+                    <span className="text-slate-500 dark:text-slate-400 uppercase font-bold">Race</span>
+                    <span className="font-black" style={{ color: c1 }}>{r1}</span>
+                    <span className="text-slate-400">–</span>
+                    <span className="font-black" style={{ color: c2 }}>{r2}</span>
+                  </div>
+                </div>
               </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-mono">
-                  <thead>
-                    <tr className="border-b border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.02] text-slate-600 dark:text-slate-400">
-                      <th className="py-2.5 px-4">Rnd</th>
-                      <th className="py-2.5 px-4">Grand Prix</th>
-                      <th className="py-2.5 px-4">{drv1.code} Grid→Fin</th>
-                      <th className="py-2.5 px-4">{drv2.code} Grid→Fin</th>
-                      <th className="py-2.5 px-4 text-right">{drv1.code} Pts</th>
-                      <th className="py-2.5 px-4 text-right">{drv2.code} Pts</th>
-                      <th className="py-2.5 px-4 text-right">Quali Edge</th>
-                      <th className="py-2.5 px-4 text-right">Race Edge</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 dark:divide-white/[0.05]">
-                    {data.round_by_round.map((row) => (
-                      <tr key={row.round} className="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
-                        <td className="py-2.5 px-4 font-bold text-slate-700 dark:text-slate-300">R{row.round}</td>
-                        <td className="py-2.5 px-4 font-sans font-semibold text-slate-900 dark:text-white">
+
+              {/* Desktop Telemetry Matrix */}
+              <div className="hidden lg:block">
+                <div className="grid grid-cols-[minmax(9.5rem,1.2fr)_minmax(10rem,1fr)_minmax(10rem,1fr)_4.75rem_4.75rem] items-center gap-3 px-5 py-2.5 border-b border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.02] text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <div>Grand Prix</div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: c1 }} />
+                    <span>{drv1.code} Grid → Fin · Pts</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: c2 }} />
+                    <span>{drv2.code} Grid → Fin · Pts</span>
+                  </div>
+                  <div className="text-center">Quali</div>
+                  <div className="text-center">Race</div>
+                </div>
+
+                <div className="divide-y divide-slate-200 dark:divide-white/[0.05]">
+                  {data.round_by_round.map((row) => {
+                    const hasSprint = (row.d1_sprint_points || 0) > 0 || (row.d2_sprint_points || 0) > 0;
+                    return (
+                      <div
+                        key={row.round}
+                        className="grid grid-cols-[minmax(9.5rem,1.2fr)_minmax(10rem,1fr)_minmax(10rem,1fr)_4.75rem_4.75rem] items-center gap-3 px-5 py-3 hover:bg-slate-50/90 dark:hover:bg-white/[0.025] transition-colors"
+                      >
+                        <div className="min-w-0 flex items-center gap-2.5">
+                          <span className="inline-flex h-6 min-w-[2.25rem] items-center justify-center rounded-md bg-slate-100 dark:bg-white/[0.06] px-1.5 font-mono text-[11px] font-black text-slate-700 dark:text-slate-200 shrink-0">
+                            R{row.round}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                              {row.race_name}
+                            </div>
+                            {hasSprint && (
+                              <span className="inline-block text-[9px] font-mono font-bold uppercase tracking-wider text-amber-600 dark:text-amber-300">
+                                Sprint Weekend
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="min-w-0 flex flex-wrap items-center justify-between gap-2 pr-2">
+                          <PositionMove grid={row.d1_grid} finish={row.d1_finish} status={row.d1_status} />
+                          <div className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                            <span className={`font-bold ${row.d1_points > 0 ? '' : 'text-slate-400 dark:text-slate-500'}`} style={row.d1_points > 0 ? { color: c1 } : undefined}>
+                              +{row.d1_points}
+                            </span>
+                            <span className="ml-1.5 text-[10px] text-slate-400 dark:text-slate-500">
+                              ({row.d1_cumulative})
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="min-w-0 flex flex-wrap items-center justify-between gap-2 pr-2">
+                          <PositionMove grid={row.d2_grid} finish={row.d2_finish} status={row.d2_status} />
+                          <div className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                            <span className={`font-bold ${row.d2_points > 0 ? '' : 'text-slate-400 dark:text-slate-500'}`} style={row.d2_points > 0 ? { color: c2 } : undefined}>
+                              +{row.d2_points}
+                            </span>
+                            <span className="ml-1.5 text-[10px] text-slate-400 dark:text-slate-500">
+                              ({row.d2_cumulative})
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex justify-center">
+                          <EdgeBadge winner={row.quali_winner} drv1Code={drv1.code} drv2Code={drv2.code} c1={c1} c2={c2} />
+                        </div>
+
+                        <div className="flex justify-center">
+                          <EdgeBadge winner={row.race_winner} drv1Code={drv1.code} drv2Code={drv2.code} c1={c1} c2={c2} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Mobile & Tablet Responsive Weekend Cards */}
+              <div className="lg:hidden grid grid-cols-1 sm:grid-cols-2 gap-3 p-4">
+                {data.round_by_round.map((row) => (
+                  <div
+                    key={`m-${row.round}`}
+                    className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] p-3.5 space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="inline-flex h-6 min-w-[2.1rem] items-center justify-center rounded-md bg-slate-200/80 dark:bg-white/[0.08] px-1.5 font-mono text-[11px] font-black text-slate-800 dark:text-slate-100 shrink-0">
+                          R{row.round}
+                        </span>
+                        <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
                           {row.race_name}
-                        </td>
-                        <td className="py-2.5 px-4 tabular-nums">
-                          {row.d1_finish ? `P${row.d1_grid || '?'} → P${row.d1_finish}` : '—'}
-                        </td>
-                        <td className="py-2.5 px-4 tabular-nums">
-                          {row.d2_finish ? `P${row.d2_grid || '?'} → P${row.d2_finish}` : '—'}
-                        </td>
-                        <td className="py-2.5 px-4 text-right tabular-nums text-slate-800 dark:text-slate-200">
-                          +{row.d1_points} ({row.d1_cumulative})
-                        </td>
-                        <td className="py-2.5 px-4 text-right tabular-nums text-slate-800 dark:text-slate-200">
-                          +{row.d2_points} ({row.d2_cumulative})
-                        </td>
-                        <td className="py-2.5 px-4 text-right font-bold">
-                          {row.quali_winner === 'd1' ? (
-                            <span style={{ color: c1 }}>{drv1.code}</span>
-                          ) : row.quali_winner === 'd2' ? (
-                            <span style={{ color: c2 }}>{drv2.code}</span>
-                          ) : (
-                            <span className="text-slate-400">—</span>
-                          )}
-                        </td>
-                        <td className="py-2.5 px-4 text-right font-bold">
-                          {row.race_winner === 'd1' ? (
-                            <span style={{ color: c1 }}>{drv1.code}</span>
-                          ) : row.race_winner === 'd2' ? (
-                            <span style={{ color: c2 }}>{drv2.code}</span>
-                          ) : (
-                            <span className="text-slate-400">—</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <EdgeBadge prefix="Q" winner={row.quali_winner} drv1Code={drv1.code} drv2Code={drv2.code} c1={c1} c2={c2} />
+                        <EdgeBadge prefix="R" winner={row.race_winner} drv1Code={drv1.code} drv2Code={drv2.code} c1={c1} c2={c2} />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      {[
+                        {
+                          code: drv1.code,
+                          color: c1,
+                          grid: row.d1_grid,
+                          finish: row.d1_finish,
+                          status: row.d1_status,
+                          pts: row.d1_points,
+                          cum: row.d1_cumulative,
+                        },
+                        {
+                          code: drv2.code,
+                          color: c2,
+                          grid: row.d2_grid,
+                          finish: row.d2_finish,
+                          status: row.d2_status,
+                          pts: row.d2_points,
+                          cum: row.d2_cumulative,
+                        },
+                      ].map((side) => (
+                        <div
+                          key={side.code}
+                          className="rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D111A] p-2.5 space-y-1.5"
+                          style={{ borderLeftWidth: '3px', borderLeftColor: side.color }}
+                        >
+                          <div className="flex items-center justify-between gap-1 font-mono text-xs">
+                            <span className="font-black text-slate-900 dark:text-white">{side.code}</span>
+                            <span className="tabular-nums text-[11px]">
+                              <span className={`font-bold ${side.pts > 0 ? '' : 'text-slate-400'}`} style={side.pts > 0 ? { color: side.color } : undefined}>
+                                +{side.pts}
+                              </span>
+                              <span className="text-slate-400 ml-1">({side.cum})</span>
+                            </span>
+                          </div>
+                          <PositionMove grid={side.grid} finish={side.finish} status={side.status} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
             </section>
           )}

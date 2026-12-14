@@ -581,3 +581,77 @@ async def test_jolpica_paginated_season_results_merges_pages(dual_cache):
     assert [r["round"] for r in races] == ["1", "2", "3"]
     assert len(races[1]["Results"]) == 2
     await client.close()
+
+
+@pytest.mark.asyncio
+async def test_jolpica_does_not_cache_partial_429_pagination(dual_cache, test_rate_limiter):
+    attempts = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal attempts
+        attempts += 1
+        offset = int(request.url.params.get("offset", "0"))
+        if offset == 0:
+            return httpx.Response(
+                200,
+                json={
+                    "MRData": {
+                        "total": "150",
+                        "limit": "100",
+                        "offset": "0",
+                        "RaceTable": {
+                            "Races": [{"season": "2024", "round": "1", "raceName": "Bahrain GP", "Results": [{"position": "1"}]}]
+                        },
+                    }
+                },
+            )
+        return httpx.Response(429, headers={"Retry-After": "0"})
+
+    client = JolpicaClient(cache_client=dual_cache, limiter=test_rate_limiter)
+    client._client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    partial = await client.get_season_results("2024")
+    assert len(partial) == 1
+    assert await dual_cache.get("jolpica:paged:v2:2024/results:Results") is None
+    await client.close()
+
+
+@pytest.mark.asyncio
+async def test_jolpica_paginated_coalesces_concurrent_calls(dual_cache, test_rate_limiter):
+    requests_made = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal requests_made
+        requests_made += 1
+        return httpx.Response(
+            200,
+            json={
+                "MRData": {
+                    "total": "105",
+                    "limit": "100",
+                    "offset": request.url.params.get("offset", "0"),
+                    "RaceTable": {
+                        "Races": [{"season": "2026", "round": "1", "raceName": "Australian GP", "Results": [{"position": "1"}]}]
+                    },
+                }
+            },
+        )
+
+    client = JolpicaClient(cache_client=dual_cache, limiter=test_rate_limiter)
+    client._client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    res_a, res_b = await asyncio.gather(
+        client.get_season_results("2026"),
+        client.get_season_results("2026"),
+    )
+    assert len(res_a) == 1 and res_a == res_b
+    # Coalescing prevents duplicate page storms for concurrent callers
+    assert requests_made == 2
+    await client.close()
+
+
+@pytest.mark.asyncio
+async def test_in_memory_cache_lru_eviction():
+    lru = InMemoryCache(maxsize=64)
+    for idx in range(70):
+        await lru.set(f"k:{idx}", idx, ttl=60)
+    assert await lru.get("k:0") is None
+    assert await lru.get("k:69") == 69

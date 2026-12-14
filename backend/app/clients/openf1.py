@@ -44,12 +44,14 @@ class OpenF1Client:
         self.cache = cache_client or cache
         self.timeout = timeout
         self._client: Optional[httpx.AsyncClient] = None
+        self._inflight: Dict[tuple, asyncio.Future] = {}
 
     async def _get_http_client(self) -> httpx.AsyncClient:
         if self._client is None or self._client.is_closed:
             self._client = httpx.AsyncClient(
-                timeout=self.timeout,
-                headers={"User-Agent": "PitWall/1.0 (Formula1-Strategy-Dashboard)"},
+                timeout=httpx.Timeout(self.timeout, connect=4.0),
+                limits=httpx.Limits(max_keepalive_connections=20, max_connections=30),
+                headers={"User-Agent": "PitWall/2.0 (Formula1-Strategy-Dashboard)"},
             )
         return self._client
 
@@ -82,10 +84,38 @@ class OpenF1Client:
                 return cached
             return []
 
-        # 2. Acquire Rate Limiter Token
+        # 2. Single-flight coalesce identical concurrent upstream requests per loop
+        loop = asyncio.get_running_loop()
+        flight_key = (id(loop), cache_key)
+        inflight = self._inflight.get(flight_key)
+        if inflight is not None and not inflight.done():
+            return await asyncio.shield(inflight)
+
+        fut: asyncio.Future = loop.create_future()
+        self._inflight[flight_key] = fut
+        try:
+            result = await self._perform_request(endpoint, clean_params, cache_key, ttl)
+            if not fut.done():
+                fut.set_result(result)
+            return result
+        except BaseException as exc:
+            if not fut.done():
+                fut.set_exception(exc)
+            raise
+        finally:
+            self._inflight.pop(flight_key, None)
+
+    async def _perform_request(
+        self,
+        endpoint: str,
+        clean_params: Dict[str, Any],
+        cache_key: str,
+        ttl: int,
+    ) -> List[Dict[str, Any]]:
+        # Acquire Rate Limiter Token
         await self.rate_limiter.acquire()
 
-        # 3. Perform Request
+        # Perform Request
         client = await self._get_http_client()
         url = f"{self.base_url}/{endpoint.lstrip('/')}"
         has_range_op = any(op in k for k in clean_params for op in (">", "<"))
@@ -104,9 +134,10 @@ class OpenF1Client:
         try:
             response = await client.get(url, params=req_params)
             if response.status_code == 429:
-                delay = max(1.2, _retry_after_seconds(response.headers.get("Retry-After")))
-                if delay <= 5.0:
-                    await asyncio.sleep(delay)
+                delay = _retry_after_seconds(response.headers.get("Retry-After"))
+                # Retry only short burst limits; degrade quickly on longer cooldowns
+                if delay <= 1.5:
+                    await asyncio.sleep(min(delay, 0.8))
                     await self.rate_limiter.acquire()
                     response = await client.get(url, params=req_params)
             # OpenF1 returns 404 when 0 records match the query
@@ -170,7 +201,8 @@ class OpenF1Client:
             "meeting_key": meeting_key,
             "session_key": session_key,
         }
-        return await self._request("sessions", params=params, ttl=3600)
+        ttl = 86400 if (year is not None and year <= settings.CURRENT_SEASON) or session_key is not None else 3600
+        return await self._request("sessions", params=params, ttl=ttl)
 
     async def get_drivers(
         self,
@@ -196,7 +228,7 @@ class OpenF1Client:
             "driver_number": driver_number,
             "lap_number": lap_number,
         }
-        return await self._request("laps", params=params, ttl=3600)
+        return await self._request("laps", params=params, ttl=86400)
 
     async def get_stints(
         self,
@@ -204,7 +236,7 @@ class OpenF1Client:
         driver_number: Optional[int] = None,
     ) -> List[Dict[str, Any]]:
         params = {"session_key": session_key, "driver_number": driver_number}
-        return await self._request("stints", params=params, ttl=3600)
+        return await self._request("stints", params=params, ttl=86400)
 
     async def get_pit(
         self,
@@ -212,7 +244,7 @@ class OpenF1Client:
         driver_number: Optional[int] = None,
     ) -> List[Dict[str, Any]]:
         params = {"session_key": session_key, "driver_number": driver_number}
-        return await self._request("pit", params=params, ttl=3600)
+        return await self._request("pit", params=params, ttl=86400)
 
     async def get_positions(
         self,
@@ -220,7 +252,7 @@ class OpenF1Client:
         driver_number: Optional[int] = None,
     ) -> List[Dict[str, Any]]:
         params = {"session_key": session_key, "driver_number": driver_number}
-        return await self._request("position", params=params, ttl=1800)
+        return await self._request("position", params=params, ttl=86400)
 
     async def get_intervals(
         self,
@@ -228,7 +260,7 @@ class OpenF1Client:
         driver_number: Optional[int] = None,
     ) -> List[Dict[str, Any]]:
         params = {"session_key": session_key, "driver_number": driver_number}
-        return await self._request("intervals", params=params, ttl=1800)
+        return await self._request("intervals", params=params, ttl=86400)
 
     async def get_car_data(
         self,

@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import logging
 import math
 import statistics
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
 from app.clients.openf1 import openf1_client
 from app.core.config import settings
@@ -82,6 +82,37 @@ def _resample_car_data(raw: List[Dict[str, Any]], samples: int = 120) -> List[Di
 class AnalyticsService:
     """Powers Analytics Suite tabs and 1v1 Driver Comparison with accurate multi-era data."""
 
+    def __init__(self) -> None:
+        self._inflight: Dict[tuple, asyncio.Future] = {}
+
+    async def _coalesced(
+        self,
+        cache_key: str,
+        ttl: int,
+        builder: Callable[[], Awaitable[Any]],
+        should_cache: Optional[Callable[[Any], bool]] = None,
+    ) -> Any:
+        # Coalesce simultaneous in-flight callers without bypassing lower repo/client caches
+        loop = asyncio.get_running_loop()
+        flight_key = (id(loop), cache_key)
+        inflight = self._inflight.get(flight_key)
+        if inflight is not None and not inflight.done():
+            return await asyncio.shield(inflight)
+
+        fut: asyncio.Future = loop.create_future()
+        self._inflight[flight_key] = fut
+        try:
+            result = await builder()
+            if not fut.done():
+                fut.set_result(result)
+            return result
+        except BaseException as exc:
+            if not fut.done():
+                fut.set_exception(exc)
+            raise
+        finally:
+            self._inflight.pop(flight_key, None)
+
     async def _get_session_driver_lookup(self, session_key: Optional[int]) -> Dict[int, Dict[str, Any]]:
         """Build accurate driver metadata dict for a specific OpenF1 session instead of 2027 defaults."""
         fallback = {d["driver_number"]: dict(d) for d in DEFAULT_GRID}
@@ -132,11 +163,30 @@ class AnalyticsService:
                 "position_evolution": [],
             }
 
-        laps_resp = await race_service.get_race_laps(str(season), round_num)
-        stints_resp = await race_service.get_race_stints(str(season), round_num)
-        driver_lookup = await self._get_session_driver_lookup(laps_resp.session_key)
-        gaps_resp = await race_service.get_race_gaps(str(season), round_num)
-        pos_resp = await race_service.get_race_positions(str(season), round_num)
+        cache_key = f"analytics:pace:v2:{season}:{round_num}:{int(clean_air_only)}"
+        ttl = 86400 if season < settings.CURRENT_SEASON else 21600
+        return await self._coalesced(
+            cache_key,
+            ttl,
+            lambda: self._build_race_pace_and_degradation(season, round_num, clean_air_only),
+            should_cache=lambda res: bool(res.get("lap_distributions")),
+        )
+
+    async def _build_race_pace_and_degradation(
+        self,
+        season: int,
+        round_num: int,
+        clean_air_only: bool,
+    ) -> Dict[str, Any]:
+        resolved_key = await race_repo.resolve_openf1_session_key(season, round_num)
+        session_key = resolved_key or 9165
+        laps_resp, stints_resp, driver_lookup, gaps_resp, pos_resp = await asyncio.gather(
+            race_service.get_race_laps(str(season), round_num, session_key=session_key),
+            race_service.get_race_stints(str(season), round_num, session_key=session_key),
+            self._get_session_driver_lookup(resolved_key),
+            race_service.get_race_gaps(str(season), round_num, session_key=session_key),
+            race_service.get_race_positions(str(season), round_num, session_key=session_key),
+        )
 
         stints_by_driver: Dict[int, List[Any]] = {}
         for s in stints_resp.stints:
@@ -147,7 +197,7 @@ class AnalyticsService:
         for l in laps_resp.laps:
             if l.lap_duration is None or l.lap_duration <= 0:
                 continue
-            if clean_air_only and l.is_pit_out_lap:
+            if clean_air_only and (l.is_pit_out_lap or l.lap_number == 1):
                 continue
             by_driver.setdefault(l.driver_number, []).append(l.lap_duration)
             lap_series.setdefault(l.driver_number, []).append(
@@ -156,6 +206,7 @@ class AnalyticsService:
 
         distributions: List[Dict[str, Any]] = []
         degradation_curves: List[Dict[str, Any]] = []
+        lap_pace_series: List[Dict[str, Any]] = []
 
         for dnum, times in by_driver.items():
             if not times:
@@ -183,34 +234,48 @@ class AnalyticsService:
                 }
             )
 
-            # Build real tyre-stint degradation using stint boundaries (reset tyre_age after each pit stop)
+            drv_laps = sorted(lap_series.get(dnum, []), key=lambda x: x["lap"])
+            for pt in drv_laps:
+                if clean_air_only and (pt["time"] > med * 1.07 or pt["time"] < med * 0.90):
+                    continue
+                lap_pace_series.append(
+                    {
+                        "lap": pt["lap"],
+                        "driver_number": dnum,
+                        "driver_code": meta["driver_code"],
+                        "lap_time": round(pt["time"], 3),
+                    }
+                )
+
+            # Build degradation from driver's longest green-flag stint so heavy-fuel & soft late stints never mix
             drv_stints = sorted(stints_by_driver.get(dnum, []), key=lambda x: x.lap_start)
-            age_samples: Dict[int, List[float]] = {}
-            for pt in lap_series.get(dnum, []):
+            longest_stint = max(
+                drv_stints,
+                key=lambda s: s.lap_end - s.lap_start,
+                default=None,
+            )
+            for pt in drv_laps:
                 if clean_air_only and (pt["time"] > med * 1.07 or pt["time"] < med * 0.90):
                     continue
                 lap_n = pt["lap"]
-                matching_stint = next(
-                    (s for s in drv_stints if s.lap_start <= lap_n <= s.lap_end),
-                    None,
-                )
-                tyre_age = (
-                    (lap_n - matching_stint.lap_start) + 1 + max(0, int(matching_stint.tyre_age_at_start))
-                    if matching_stint
-                    else lap_n
-                )
-                if 1 <= tyre_age <= 35:
-                    age_samples.setdefault(tyre_age, []).append(pt["time"])
-
-            for age in sorted(age_samples.keys()):
-                degradation_curves.append(
-                    {
-                        "tyre_age": age,
-                        "driver_number": dnum,
-                        "driver_code": meta["driver_code"],
-                        "lap_time": round(statistics.median(age_samples[age]), 3),
-                    }
-                )
+                if longest_stint is not None:
+                    if not (longest_stint.lap_start <= lap_n <= longest_stint.lap_end):
+                        continue
+                    tyre_age = (lap_n - longest_stint.lap_start) + 1 + max(0, int(longest_stint.tyre_age_at_start))
+                    compound = longest_stint.compound
+                else:
+                    tyre_age = lap_n
+                    compound = "UNKNOWN"
+                if 1 <= tyre_age <= 40:
+                    degradation_curves.append(
+                        {
+                            "tyre_age": tyre_age,
+                            "driver_number": dnum,
+                            "driver_code": meta["driver_code"],
+                            "compound": compound,
+                            "lap_time": round(pt["time"], 3),
+                        }
+                    )
 
         distributions.sort(key=lambda x: x["median_pace"])
 
@@ -231,6 +296,7 @@ class AnalyticsService:
                 for d in distributions
             ],
             "lap_distributions": distributions,
+            "lap_pace_series": lap_pace_series,
             "degradation_curves": degradation_curves,
             "stints": [s.model_dump() for s in stints_resp.stints[:44]],
             "gap_evolution": [g.model_dump() for g in gaps_resp.intervals[:160]],
@@ -259,21 +325,98 @@ class AnalyticsService:
                 "mini_sectors": [],
             }
 
-        target_lap = lap or 15
+        cache_key = f"analytics:tel:v2:{season}:{round_num}:{d1}:{d2}:{lap or 0}"
+        ttl = 86400 if season < settings.CURRENT_SEASON else 21600
+        return await self._coalesced(
+            cache_key,
+            ttl,
+            lambda: self._build_telemetry_dominance(season, round_num, d1, d2, lap),
+            should_cache=lambda res: res.get("source") == "OpenF1",
+        )
+
+    async def _build_telemetry_dominance(
+        self,
+        season: int,
+        round_num: int,
+        d1: int,
+        d2: int,
+        lap: Optional[int],
+    ) -> Dict[str, Any]:
         session_key = await race_repo.resolve_openf1_session_key(season, round_num)
-        driver_lookup = await self._get_session_driver_lookup(session_key)
+        if session_key:
+            driver_lookup, laps_all = await asyncio.gather(
+                self._get_session_driver_lookup(session_key),
+                openf1_client.get_laps(session_key=session_key),
+            )
+        else:
+            driver_lookup = await self._get_session_driver_lookup(None)
+            laps_all = []
         m1 = driver_lookup.get(d1, {"driver_code": f"D{d1}", "driver_name": f"Driver #{d1}", "team_colour": "27F4D2"})
         m2 = driver_lookup.get(d2, {"driver_code": f"D{d2}", "driver_name": f"Driver #{d2}", "team_colour": "E8002D"})
 
+        lap1 = lap if (lap and lap > 0) else None
+        lap2 = lap if (lap and lap > 0) else None
         raw1: List[Dict[str, Any]] = []
         raw2: List[Dict[str, Any]] = []
+        pit_warning: Optional[str] = None
         if session_key:
             try:
-                raw1 = await openf1_client.get_lap_car_data(session_key, d1, target_lap)
-                raw2 = await openf1_client.get_lap_car_data(session_key, d2, target_lap)
+                if lap1 is None:
+                    def _best_clean_lap(num: int) -> int:
+                        cand = [
+                            x for x in laps_all
+                            if x.get("driver_number") == num
+                            and not x.get("is_pit_out_lap")
+                            and isinstance(x.get("lap_duration"), (int, float))
+                            and float(x["lap_duration"]) > 40
+                            and int(x.get("lap_number") or 0) > 1
+                        ]
+                        if not cand:
+                            return 15
+                        return int(min(cand, key=lambda x: float(x["lap_duration"]))["lap_number"])
+                    lap1 = _best_clean_lap(d1)
+                    lap2 = _best_clean_lap(d2)
+                else:
+                    l1_rows = [x for x in laps_all if x.get("driver_number") == d1 and int(x.get("lap_number") or 0) == lap1]
+                    l2_rows = [x for x in laps_all if x.get("driver_number") == d2 and int(x.get("lap_number") or 0) == lap2]
+                    pit_flags = []
+                    if l1_rows and l1_rows[0].get("is_pit_out_lap"):
+                        pit_flags.append(m1["driver_code"])
+                    if l2_rows and l2_rows[0].get("is_pit_out_lap"):
+                        pit_flags.append(m2["driver_code"])
+                    if pit_flags:
+                        pit_warning = f"Lap {lap1} includes a pit out-lap for {', '.join(pit_flags)}; select Fastest Lap mode or another racing lap for pure pace telemetry."
+
+                def _lap_car_coro(dnum: int, lnum: int):
+                    row = next(
+                        (x for x in laps_all if x.get("driver_number") == dnum and int(x.get("lap_number") or 0) == lnum),
+                        None,
+                    )
+                    if row and row.get("date_start"):
+                        dt_end_str = None
+                        dur = row.get("lap_duration")
+                        if dur:
+                            try:
+                                dt_start = datetime.fromisoformat(str(row["date_start"]).replace("Z", "+00:00"))
+                                dt_end_str = (dt_start + timedelta(seconds=float(dur))).isoformat()
+                            except Exception:
+                                dt_end_str = None
+                        return openf1_client.get_car_data(
+                            session_key=session_key,
+                            driver_number=dnum,
+                            date_start=row["date_start"],
+                            date_end=dt_end_str,
+                        )
+                    return openf1_client.get_lap_car_data(session_key, dnum, lnum)
+
+                raw1, raw2 = await asyncio.gather(
+                    _lap_car_coro(d1, lap1),
+                    _lap_car_coro(d2, lap2),
+                )
             except Exception as exc:
                 logger.debug("OpenF1 lap car_data fetch fallback: %s", exc)
 
+        target_lap = lap1 or 15
         bins1 = _resample_car_data(raw1, samples=120) if raw1 else []
         bins2 = _resample_car_data(raw2, samples=120) if raw2 else []
 
@@ -363,10 +506,13 @@ class AnalyticsService:
             "season": season,
             "round": round_num,
             "lap": target_lap,
+            "lap1": lap1,
+            "lap2": lap2,
+            "mode": "same_lap" if (lap and lap > 0) else "fastest_lap",
             "source": data_source,
             "telemetry_available": True,
             "era_notice": (
-                None
+                pit_warning
                 if data_source == "OpenF1"
                 else "Recorded car telemetry unavailable for that specific car/lap on OpenF1; showing estimated trace."
             ),
@@ -402,14 +548,71 @@ class AnalyticsService:
         except (TypeError, ValueError):
             return fallback
 
+    async def _get_season_h2h_inputs(self, season: int) -> Dict[str, Any]:
+        """Fetch all seasonal datasets needed for H2H concurrently once per season."""
+        ttl = 86400 if season < settings.CURRENT_SEASON else 21600
+        return await self._coalesced(
+            f"analytics:h2h_inputs:v2:{season}",
+            ttl,
+            lambda: self._fetch_season_h2h_inputs(season),
+            should_cache=lambda bundle: bool(bundle.get("races")),
+        )
+
+    async def _fetch_season_h2h_inputs(self, season: int) -> Dict[str, Any]:
+        s_str = str(season)
+        if season >= 2021:
+            races, quali, sprints, std_tuple = await asyncio.gather(
+                race_repo.get_season_results(s_str),
+                race_repo.get_season_qualifying(s_str),
+                race_repo.get_season_sprints(s_str),
+                standings_repo.get_driver_standings(s_str),
+            )
+        elif season >= 1994:
+            races, quali, std_tuple = await asyncio.gather(
+                race_repo.get_season_results(s_str),
+                race_repo.get_season_qualifying(s_str),
+                standings_repo.get_driver_standings(s_str),
+            )
+            sprints = []
+        else:
+            races, std_tuple = await asyncio.gather(
+                race_repo.get_season_results(s_str),
+                standings_repo.get_driver_standings(s_str),
+            )
+            quali, sprints = [], []
+        _, std_drivers, std_note = std_tuple
+        return {
+            "races": races or [],
+            "quali": quali or [],
+            "sprints": sprints or [],
+            "std_drivers": std_drivers or [],
+            "std_note": std_note,
+        }
+
     async def get_head_to_head(
         self, season: int, d1_id: str, d2_id: str
     ) -> Dict[str, Any]:
-        """Tab C: Driver & Constructor H2H (1950–2026) via Jolpica race, sprint, and qualifying results."""
-        races_coro = race_repo.get_season_results(str(season))
-        quali_coro = race_repo.get_season_qualifying(str(season)) if season >= 1994 else asyncio.sleep(0, result=[])
-        sprint_coro = race_repo.get_season_sprints(str(season)) if season >= 2021 else asyncio.sleep(0, result=[])
-        races, quali, sprints = await asyncio.gather(races_coro, quali_coro, sprint_coro)
+        """Tab C: Driver & Constructor H2H (1950–2026) with cached response & concurrent season index."""
+        k1 = d1_id.lower()
+        k2 = d2_id.lower()
+        cache_key = f"analytics:h2h:v3:{season}:{k1}:{k2}"
+        ttl = 86400 if season < settings.CURRENT_SEASON else 21600
+        return await self._coalesced(
+            cache_key,
+            ttl,
+            lambda: self._build_head_to_head(season, d1_id, d2_id),
+            should_cache=lambda res: res.get("data_source") == "jolpica",
+        )
+
+    async def _build_head_to_head(
+        self, season: int, d1_id: str, d2_id: str
+    ) -> Dict[str, Any]:
+        bundle = await self._get_season_h2h_inputs(season)
+        races = bundle["races"]
+        quali = bundle["quali"]
+        sprints = bundle["sprints"]
+        std_drivers = bundle["std_drivers"]
+        std_note = bundle["std_note"]
 
         def _empty(did: str) -> Dict[str, Any]:
             return {
@@ -569,6 +772,18 @@ class AnalyticsService:
                         round_entry["quali_winner"] = "d2"
                     else:
                         round_entry["quali_winner"] = "tie"
+                elif season < 1994 and round_entry["d1_grid"] and round_entry["d2_grid"]:
+                    g1 = int(round_entry["d1_grid"])
+                    g2 = int(round_entry["d2_grid"])
+                    if g1 < g2:
+                        quali_h2h[k1] += 1
+                        round_entry["quali_winner"] = "d1"
+                    elif g2 < g1:
+                        quali_h2h[k2] += 1
+                        round_entry["quali_winner"] = "d2"
+                    else:
+                        quali_ties += 1
+                        round_entry["quali_winner"] = "tie"
 
                 if k1 in round_pos and k2 in round_pos:
                     if round_pos[k1] < round_pos[k2]:
@@ -583,8 +798,8 @@ class AnalyticsService:
 
                 round_by_round.append(round_entry)
 
-        data_source = "jolpica" if races else "snapshot"
-        if stats[k1]["starts"] == 0 and stats[k2]["starts"] == 0:
+        data_source = "jolpica" if races else ("snapshot" if season == 2026 else "unavailable")
+        if stats[k1]["starts"] == 0 and stats[k2]["starts"] == 0 and season == 2026:
             s26 = load_season_2026().get("driver_standings", [])
             for target in (k1, k2):
                 match = next(
@@ -611,17 +826,34 @@ class AnalyticsService:
                             {"round": r_idx, "cumulative_points": round((st["points"] / 23.0) * r_idx, 1)}
                         )
 
+        official_std_valid = bool(std_drivers) and not (std_note and "2026 baseline" in std_note)
+
+        def _find_official_points(st: Dict[str, Any]) -> Optional[float]:
+            if not official_std_valid:
+                return None
+            did_l = str(st["driver_id"]).lower()
+            code_l = str(st["code"]).lower()
+            for item in std_drivers:
+                sdid = str(item.get("driver_id", "")).lower()
+                scode = str(item.get("driver_code", "")).lower()
+                if did_l == sdid or (code_l and code_l == scode):
+                    return float(item.get("points", 0.0) or 0.0)
+            return None
+
         def _finalize(st: Dict[str, Any]) -> Dict[str, Any]:
             starts = max(1, st["starts"])
             avg_grid = round(sum(st["grid_positions"]) / len(st["grid_positions"]), 2) if st["grid_positions"] else 0.0
             avg_finish = round(sum(st["finish_positions"]) / len(st["finish_positions"]), 2) if st["finish_positions"] else 0.0
+            gross_pts = round(st["points"], 1)
+            off_pts = _find_official_points(st)
             return {
                 "driver_id": st["driver_id"],
                 "name": st["name"],
                 "code": st["code"],
                 "constructor": st["constructor"],
                 "constructor_id": st["constructor_id"],
-                "points": round(st["points"], 1),
+                "points": round(off_pts, 1) if (season < 1991 and off_pts is not None) else gross_pts,
+                "gross_points": gross_pts,
                 "wins": st["wins"],
                 "podiums": st["podiums"],
                 "poles": st["poles"],
@@ -636,11 +868,18 @@ class AnalyticsService:
                 "round_points": st["round_points"],
             }
 
+        fin1 = _finalize(stats[k1])
+        fin2 = _finalize(stats[k2])
+        scoring_note = None
+        if season < 1991 and (fin1["points"] != fin1["gross_points"] or fin2["points"] != fin2["gross_points"]):
+            scoring_note = "Official FIA championship total reflects pre-1991 best-N dropped rounds rule; progression chart traces gross race points scored."
+
         return {
             "season": season,
             "data_source": data_source,
-            "driver1": _finalize(stats[k1]),
-            "driver2": _finalize(stats[k2]),
+            "scoring_note": scoring_note,
+            "driver1": fin1,
+            "driver2": fin2,
             "qualifying_h2h": {d1_id: quali_h2h[k1], d2_id: quali_h2h[k2]},
             "race_h2h": {d1_id: race_h2h[k1], d2_id: race_h2h[k2]},
             "quali_ties": quali_ties,
@@ -651,15 +890,42 @@ class AnalyticsService:
     async def get_teammate_h2h_grid(self, season: int = 2026) -> Dict[str, Any]:
         """All-constructor teammate H2H matrix with accurate constructor-scoped GP + Sprint points."""
         target_season = min(max(season, 1958), settings.CURRENT_SEASON)
-        races_coro = race_repo.get_season_results(str(target_season))
-        quali_coro = race_repo.get_season_qualifying(str(target_season)) if target_season >= 1994 else asyncio.sleep(0, result=[])
-        sprint_coro = race_repo.get_season_sprints(str(target_season)) if target_season >= 2021 else asyncio.sleep(0, result=[])
-        c_coro = standings_repo.get_constructor_standings(str(target_season))
-        d_coro = standings_repo.get_driver_standings(str(target_season))
-
-        races, quali, sprints, (_, constructors, c_note), (rnd, driver_standings, d_note) = await asyncio.gather(
-            races_coro, quali_coro, sprint_coro, c_coro, d_coro
+        cache_key = f"analytics:teammates:v3:{target_season}"
+        ttl = 86400 if target_season < settings.CURRENT_SEASON else 21600
+        return await self._coalesced(
+            cache_key,
+            ttl,
+            lambda: self._build_teammate_h2h_grid(target_season),
+            should_cache=lambda res: res.get("data_source") == "jolpica",
         )
+
+    async def _build_teammate_h2h_grid(self, target_season: int) -> Dict[str, Any]:
+        s_str = str(target_season)
+        if target_season >= 2021:
+            races, quali, sprints, c_tuple, d_tuple = await asyncio.gather(
+                race_repo.get_season_results(s_str),
+                race_repo.get_season_qualifying(s_str),
+                race_repo.get_season_sprints(s_str),
+                standings_repo.get_constructor_standings(s_str),
+                standings_repo.get_driver_standings(s_str),
+            )
+        elif target_season >= 1994:
+            races, quali, c_tuple, d_tuple = await asyncio.gather(
+                race_repo.get_season_results(s_str),
+                race_repo.get_season_qualifying(s_str),
+                standings_repo.get_constructor_standings(s_str),
+                standings_repo.get_driver_standings(s_str),
+            )
+            sprints = []
+        else:
+            races, c_tuple, d_tuple = await asyncio.gather(
+                race_repo.get_season_results(s_str),
+                standings_repo.get_constructor_standings(s_str),
+                standings_repo.get_driver_standings(s_str),
+            )
+            quali, sprints = [], []
+        _, constructors, c_note = c_tuple
+        rnd, driver_standings, d_note = d_tuple
 
         standings_pts = {str(d.get("driver_id", "")).lower(): float(d.get("points", 0.0) or 0.0) for d in driver_standings}
         team_drivers: Dict[str, Dict[str, Dict[str, Any]]] = {}
@@ -850,13 +1116,33 @@ class AnalyticsService:
 
     async def get_season_explorer(self, season: int, era: str = "all") -> Dict[str, Any]:
         """Tab D: Season & Era Explorer (1950–2026) real cumulative GP + Sprint battle & racecraft matrix."""
-        sprint_coro = race_repo.get_season_sprints(str(season)) if season >= 2021 else asyncio.sleep(0, result=[])
-        (rnd, drivers, note), (_, constructors, c_note), races, sprints = await asyncio.gather(
-            standings_repo.get_driver_standings(str(season)),
-            standings_repo.get_constructor_standings(str(season)),
-            race_repo.get_season_results(str(season)),
-            sprint_coro,
+        cache_key = f"analytics:explorer:v3:{season}:{era}"
+        ttl = 86400 if season < settings.CURRENT_SEASON else 21600
+        return await self._coalesced(
+            cache_key,
+            ttl,
+            lambda: self._build_season_explorer(season, era),
+            should_cache=lambda res: res.get("data_source") == "jolpica",
         )
+
+    async def _build_season_explorer(self, season: int, era: str = "all") -> Dict[str, Any]:
+        s_str = str(season)
+        if season >= 2021:
+            d_tuple, c_tuple, races, sprints = await asyncio.gather(
+                standings_repo.get_driver_standings(s_str),
+                standings_repo.get_constructor_standings(s_str),
+                race_repo.get_season_results(s_str),
+                race_repo.get_season_sprints(s_str),
+            )
+        else:
+            d_tuple, c_tuple, races = await asyncio.gather(
+                standings_repo.get_driver_standings(s_str),
+                standings_repo.get_constructor_standings(s_str),
+                race_repo.get_season_results(s_str),
+            )
+            sprints = []
+        rnd, drivers, note = d_tuple
+        _, constructors, c_note = c_tuple
 
         top_drivers = drivers[:10]
         top_codes = [d.get("driver_code") or d.get("driver_id", "DRV")[:3].upper() for d in top_drivers]
@@ -965,18 +1251,20 @@ class AnalyticsService:
             data_source = "jolpica"
         else:
             total_rounds = rnd or 23
-            data_source = "snapshot"
-            for r_idx in range(1, total_rounds + 1):
-                frac = r_idx / max(1, total_rounds)
-                d_row = {"round": r_idx, "race_name": f"Round {r_idx}"}
-                for d, code in zip(top_drivers, top_codes):
-                    d_row[code] = round(float(d.get("points", 0.0) or 0.0) * frac, 1)
-                progression.append(d_row)
-                if top_constructors and season >= 1958:
-                    c_row = {"round": r_idx, "race_name": f"Round {r_idx}"}
-                    for c in top_constructors:
-                        c_row[c.get("constructor_name")] = round(float(c.get("points", 0.0) or 0.0) * frac, 1)
-                    constructor_progression.append(c_row)
+            is_wrong_year_fallback = bool(note and "2026 baseline" in note and season != 2026)
+            data_source = "unavailable" if is_wrong_year_fallback else "snapshot"
+            if not is_wrong_year_fallback:
+                for r_idx in range(1, total_rounds + 1):
+                    frac = r_idx / max(1, total_rounds)
+                    d_row = {"round": r_idx, "race_name": f"Round {r_idx}"}
+                    for d, code in zip(top_drivers, top_codes):
+                        d_row[code] = round(float(d.get("points", 0.0) or 0.0) * frac, 1)
+                    progression.append(d_row)
+                    if top_constructors and season >= 1958:
+                        c_row = {"round": r_idx, "race_name": f"Round {r_idx}"}
+                        for c in top_constructors:
+                            c_row[c.get("constructor_name")] = round(float(c.get("points", 0.0) or 0.0) * frac, 1)
+                        constructor_progression.append(c_row)
 
         racecraft_matrix = []
         for d in drivers[:16]:

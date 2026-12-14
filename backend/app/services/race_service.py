@@ -11,6 +11,7 @@ from fastapi import HTTPException
 
 from app.clients.jolpica import jolpica_client
 from app.clients.openf1 import openf1_client
+from app.core.cache import cache
 from app.core.config import settings
 from app.repositories.race_repo import race_repo
 from app.repositories.season_data_repo import load_season_2026
@@ -81,14 +82,20 @@ class RaceService:
     async def get_season_podiums(self, season: str) -> Dict[str, Any]:
         """Return each Grand Prix of a season along with its P1/P2/P3 podium & finishing times."""
         year = self.validate_season(season)
-        schedule = await race_repo.get_schedule(str(year))
+        cache_key = f"races:podiums:v2:{year}"
+        cached = await cache.get(cache_key)
+        if isinstance(cached, dict) and cached.get("races"):
+            return cached
 
-        p1_raw, p2_raw, p3_raw = await asyncio.gather(
+        schedule, p1_raw, p2_raw, p3_raw = await asyncio.gather(
+            race_repo.get_schedule(str(year)),
             jolpica_client.get_season_position_results(str(year), 1),
             jolpica_client.get_season_position_results(str(year), 2),
             jolpica_client.get_season_position_results(str(year), 3),
             return_exceptions=True,
         )
+        if isinstance(schedule, Exception) or not isinstance(schedule, list):
+            schedule = await race_repo.get_schedule(str(year))
 
         podium_by_round: Dict[int, Dict[int, Dict[str, Any]]] = {}
         for pos, bundle in ((1, p1_raw), (2, p2_raw), (3, p3_raw)):
@@ -179,7 +186,10 @@ class RaceService:
                 }
             )
 
-        return {"season": str(year), "races": races_out}
+        result_payload = {"season": str(year), "races": races_out}
+        if any(r.get("podium") for r in races_out):
+            await cache.set(cache_key, result_payload, ttl=86400 if year < settings.CURRENT_SEASON else 3600)
+        return result_payload
 
     async def get_race_results(self, season: str, round_num: int) -> RaceResultsResponse:
         self.validate_season(season)
@@ -274,6 +284,7 @@ class RaceService:
         round_num: int,
         driver_number: Optional[int] = None,
         lap_number: Optional[int] = None,
+        session_key: Optional[int] = None,
     ) -> RaceLapsResponse:
         year = self.validate_season(season)
         self.validate_round(round_num)
@@ -281,7 +292,8 @@ class RaceService:
         if driver_number is not None and driver_number not in valid_driver_numbers:
             return RaceLapsResponse(season=season, round=round_num, session_key=9165, laps=[])
 
-        session_key = (await race_repo.resolve_openf1_session_key(year, round_num)) or 9165
+        resolved_key = session_key or (await race_repo.resolve_openf1_session_key(year, round_num)) or 9165
+        session_key = resolved_key
         laps_list: List[LapItem] = []
         try:
             raw_laps = await openf1_client.get_laps(
@@ -348,7 +360,11 @@ class RaceService:
         )
 
     async def get_race_stints(
-        self, season: str, round_num: int, driver_number: Optional[int] = None
+        self,
+        season: str,
+        round_num: int,
+        driver_number: Optional[int] = None,
+        session_key: Optional[int] = None,
     ) -> RaceStintsResponse:
         year = self.validate_season(season)
         self.validate_round(round_num)
@@ -356,7 +372,7 @@ class RaceService:
         if driver_number is not None and driver_number not in valid_driver_numbers:
             return RaceStintsResponse(season=season, round=round_num, stints=[])
 
-        session_key = (await race_repo.resolve_openf1_session_key(year, round_num)) or 9165
+        session_key = session_key or (await race_repo.resolve_openf1_session_key(year, round_num)) or 9165
         stints_list: List[StintItem] = []
         try:
             raw_stints = await openf1_client.get_stints(session_key=session_key, driver_number=driver_number)
@@ -461,10 +477,12 @@ class RaceService:
 
         return RacePitStopsResponse(season=season, round=round_num, pit_stops=stops_list)
 
-    async def get_race_positions(self, season: str, round_num: int) -> RacePositionsResponse:
+    async def get_race_positions(
+        self, season: str, round_num: int, session_key: Optional[int] = None
+    ) -> RacePositionsResponse:
         year = self.validate_season(season)
         self.validate_round(round_num)
-        session_key = (await race_repo.resolve_openf1_session_key(year, round_num)) or 9165
+        session_key = session_key or (await race_repo.resolve_openf1_session_key(year, round_num)) or 9165
         positions_list: List[DriverLapPosition] = []
         try:
             raw_pos = await openf1_client.get_positions(session_key=session_key)
@@ -491,11 +509,15 @@ class RaceService:
         return RacePositionsResponse(season=season, round=round_num, positions=positions_list)
 
     async def get_race_gaps(
-        self, season: str, round_num: int, driver_numbers: Optional[List[int]] = None
+        self,
+        season: str,
+        round_num: int,
+        driver_numbers: Optional[List[int]] = None,
+        session_key: Optional[int] = None,
     ) -> RaceGapsResponse:
         year = self.validate_season(season)
         self.validate_round(round_num)
-        session_key = (await race_repo.resolve_openf1_session_key(year, round_num)) or 9165
+        session_key = session_key or (await race_repo.resolve_openf1_session_key(year, round_num)) or 9165
         intervals_list: List[IntervalItem] = []
         try:
             raw_intervals = await openf1_client.get_intervals(session_key=session_key)
