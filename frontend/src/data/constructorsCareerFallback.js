@@ -42,6 +42,7 @@ export const CONSTRUCTORS_LIST = [
     "power_unit": "Ferrari",
     "color": "#E8002D",
     "team_principal": "Frédéric Vasseur",
+    "leadership_status": "appointment_pending",
     "championships": 16,
     "drivers": [
       {
@@ -163,7 +164,7 @@ export const CONSTRUCTORS_LIST = [
   {
     "constructor_id": "alpine",
     "constructor_name": "Alpine",
-    "full_name": "BWT Alpine Formula One Team",
+    "full_name": "Gucci Racing Alpine Formula One Team",
     "nationality": "French",
     "base": "Enstone, United Kingdom",
     "chassis": "A527",
@@ -559,6 +560,7 @@ export const CONSTRUCTORS_CAREER_ARCHIVE = {
     "power_unit": "Ferrari",
     "color": "#E8002D",
     "team_principal": "Frédéric Vasseur",
+    "leadership_status": "appointment_pending",
     "championships": 16,
     "drivers": [
       {
@@ -1272,7 +1274,7 @@ export const CONSTRUCTORS_CAREER_ARCHIVE = {
   "alpine": {
     "constructor_id": "alpine",
     "constructor_name": "Alpine",
-    "full_name": "BWT Alpine Formula One Team",
+    "full_name": "Gucci Racing Alpine Formula One Team",
     "nationality": "French",
     "base": "Enstone, United Kingdom",
     "chassis": "A527",

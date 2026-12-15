@@ -1,9 +1,9 @@
 """Flagship Analytics v1 endpoints (Pace/Deg, Telemetry Dominance, H2H, Season Explorer)."""
 
 from typing import Optional
-from fastapi import APIRouter, Path, Query
+from fastapi import APIRouter, HTTPException, Path, Query
 
-from app.services.analytics_service import analytics_service
+from app.services.analytics_service import SameDriverComparison, analytics_service
 from app.services.race_service import race_service
 from app.services.session_analysis import get_season_sessions, get_session_analysis
 
@@ -51,7 +51,10 @@ async def get_head_to_head(
     d2: str = Query("russell", description="Driver 2 ID or code"),
 ):
     race_service.validate_season(str(season))
-    return await analytics_service.get_head_to_head(season, d1, d2)
+    try:
+        return await analytics_service.get_head_to_head(season, d1.strip(), d2.strip())
+    except SameDriverComparison as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/teammate-h2h")

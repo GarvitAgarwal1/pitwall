@@ -21,8 +21,8 @@ class CircuitInfo(BaseModel):
     country: str
     lat: float
     long: float
-    length_km: float
-    turns: int
+    length_km: Optional[float] = None
+    turns: Optional[int] = None
     laps: Optional[int] = None
     race_distance_km: Optional[float] = None
     drs_zones: Optional[int] = None
@@ -53,7 +53,7 @@ class CircuitPoleItem(BaseModel):
 class CircuitHistoryResponse(BaseModel):
     circuit_id: str
     circuit_name: str
-    first_held_year: int
+    first_held_year: Optional[int] = None
     races_held_count: int
     past_winners: List[CircuitWinnerItem]
     past_pole_sitters: List[CircuitPoleItem]

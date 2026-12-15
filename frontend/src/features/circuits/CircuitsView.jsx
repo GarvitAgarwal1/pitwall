@@ -36,12 +36,11 @@ function normalizeApiCircuit(item) {
     circuit_name: item.circuit_name || local.circuit_name || item.circuit_id,
     locality: item.locality || local.locality || '',
     country: item.country || local.country || '',
-    length_km: item.length_km ?? local.length_km ?? 5.3,
-    turns: item.turns ?? local.turns ?? 16,
-    laps: item.laps ?? local.laps ?? 57,
-    race_distance_km: item.race_distance_km ?? local.race_distance_km ?? 305.0,
-    drs_zones: item.drs_zones ?? local.drs_zones ?? 2,
-    first_grand_prix: item.first_grand_prix ?? local.first_grand_prix ?? 2026,
+    length_km: item.length_km ?? local.length_km,
+    turns: item.turns ?? local.turns,
+    laps: item.laps ?? local.laps,
+    race_distance_km: item.race_distance_km ?? local.race_distance_km,
+    first_grand_prix: item.first_grand_prix ?? local.first_grand_prix,
     lap_record: item.lap_record_time
       ? {
           time: item.lap_record_time,
@@ -88,7 +87,7 @@ function CircuitDiagram({ circuit, large = false }) {
 
 export default function CircuitsView() {
   const [activeTab, setActiveTab] = useState('current');
-  const [sortBy, setSortBy] = useState('current');
+  const [sortBy, setSortBy] = useState('latest');
   const [circuits, setCircuits] = useState(OFFICIAL_CIRCUITS);
   const [currentSeason, setCurrentSeason] = useState(2027);
   const [selectedCircuit, setSelectedCircuit] = useState(null);
@@ -163,7 +162,7 @@ export default function CircuitsView() {
   }, [selectedCircuit?.circuit_id]);
 
   const visibleTracks = useMemo(() => {
-    if (activeTab === 'current') {
+    if (activeTab === 'current' || sortBy === 'current') {
       return circuits
         .filter((c) => c.is_current_season)
         .slice()
@@ -184,25 +183,12 @@ export default function CircuitsView() {
         if (aFirst !== bFirst) return aFirst - bFirst;
         return a.circuit_name.localeCompare(b.circuit_name);
       }
-      if (sortBy === 'latest') {
-        const aMax = Math.max(...(a.years_hosted || [0]));
-        const bMax = Math.max(...(b.years_hosted || [0]));
-        if (bMax !== aMax) return bMax - aMax;
-        const aFirst = a.first_grand_prix ?? 0;
-        const bFirst = b.first_grand_prix ?? 0;
-        if (bFirst !== aFirst) return bFirst - aFirst;
-        return a.circuit_name.localeCompare(b.circuit_name);
-      }
-      // 'current': current-season calendar order first, then most recently hosted
-      if (a.is_current_season !== b.is_current_season) {
-        return a.is_current_season ? -1 : 1;
-      }
-      if ((a.round_current ?? 999) !== (b.round_current ?? 999)) {
-        return (a.round_current ?? 999) - (b.round_current ?? 999);
-      }
       const aMax = Math.max(...(a.years_hosted || [0]));
       const bMax = Math.max(...(b.years_hosted || [0]));
       if (bMax !== aMax) return bMax - aMax;
+      const aFirst = a.first_grand_prix ?? 0;
+      const bFirst = b.first_grand_prix ?? 0;
+      if (bFirst !== aFirst) return bFirst - aFirst;
       return a.circuit_name.localeCompare(b.circuit_name);
     });
   }, [circuits, activeTab, sortBy]);
@@ -264,7 +250,10 @@ export default function CircuitsView() {
               </button>
               <button
                 type="button"
-                onClick={() => setActiveTab('all')}
+                onClick={() => {
+                  setActiveTab('all');
+                  setSortBy((prev) => (prev === 'current' ? 'latest' : prev));
+                }}
                 className={`px-3.5 py-2 rounded-lg text-xs font-mono font-bold transition-colors ${
                   activeTab === 'all'
                     ? 'bg-[#E10600] text-white shadow-sm'
@@ -309,15 +298,15 @@ export default function CircuitsView() {
             <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-200 dark:border-white/[0.08] text-center font-mono text-xs tabular-nums">
               <div>
                 <span className="block text-[10px] text-slate-500 dark:text-slate-400">LENGTH</span>
-                <strong className="text-slate-900 dark:text-white">{circuit.length_km} km</strong>
+                <strong className="text-slate-900 dark:text-white">{circuit.length_km == null ? '—' : `${circuit.length_km} km`}</strong>
               </div>
               <div>
                 <span className="block text-[10px] text-slate-500 dark:text-slate-400">TURNS</span>
-                <strong className="text-slate-900 dark:text-white">{circuit.turns}</strong>
+                <strong className="text-slate-900 dark:text-white">{circuit.turns ?? '—'}</strong>
               </div>
               <div>
                 <span className="block text-[10px] text-slate-500 dark:text-slate-400">FIRST GP</span>
-                <strong className="text-slate-900 dark:text-white">{circuit.first_grand_prix}</strong>
+                <strong className="text-slate-900 dark:text-white">{circuit.first_grand_prix ?? '—'}</strong>
               </div>
             </div>
           </button>
@@ -343,20 +332,23 @@ export default function CircuitsView() {
             <div className="rounded-xl bg-slate-100 dark:bg-[#EAEFF5] border border-slate-200 dark:border-white/15 p-5 flex items-center justify-center h-64 sm:h-72">
               <CircuitDiagram circuit={selectedCircuit} large />
             </div>
+            {selectedCircuit.map_image && (
+              <p className="text-xs text-slate-600 dark:text-slate-400">Reference map. DRS markings on older maps describe their original era.</p>
+            )}
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs tabular-nums">
               <div className="border-t border-slate-200 dark:border-white/10 pt-3">
                 <span className="block text-[10px] text-slate-500 dark:text-slate-400">LENGTH</span>
-                <strong className="text-slate-900 dark:text-white">{selectedCircuit.length_km} km</strong>
+                <strong className="text-slate-900 dark:text-white">{selectedCircuit.length_km == null ? '—' : `${selectedCircuit.length_km} km`}</strong>
               </div>
               <div className="border-t border-slate-200 dark:border-white/10 pt-3">
                 <span className="block text-[10px] text-slate-500 dark:text-slate-400">TURNS</span>
-                <strong className="text-slate-900 dark:text-white">{selectedCircuit.turns} Turns</strong>
+                <strong className="text-slate-900 dark:text-white">{selectedCircuit.turns ?? '—'}</strong>
               </div>
               <div className="border-t border-slate-200 dark:border-white/10 pt-3">
-                <span className="block text-[10px] text-slate-500 dark:text-slate-400">LAPS / DIST</span>
+                <span className="block text-[10px] text-slate-500 dark:text-slate-400">REFERENCE LAPS / DISTANCE</span>
                 <strong className="text-slate-900 dark:text-white">
-                  {selectedCircuit.laps || '—'} ({selectedCircuit.race_distance_km || '—'} km)
+                  {[selectedCircuit.laps && `${selectedCircuit.laps} laps`, selectedCircuit.race_distance_km && `${selectedCircuit.race_distance_km} km`].filter(Boolean).join(' · ') || '—'}
                 </strong>
               </div>
               <div className="border-t border-slate-200 dark:border-white/10 pt-3">

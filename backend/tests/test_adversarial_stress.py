@@ -291,21 +291,27 @@ class TestUpstreamFailureGracefulDegradation:
         httpx.ConnectError("Connection refused by upstream host"),
     ])
     def test_jolpica_network_outage_graceful_standings(self, error_cls):
-        with patch.object(jolpica_client, "_request", side_effect=error_cls):
+        from app.repositories.standings_repo import standings_repo
+
+        with (
+            patch.object(jolpica_client, "_request", side_effect=error_cls),
+            patch.object(standings_repo, "_get_db_snapshot", return_value=None),
+        ):
             # 1. Driver Standings
             res = client.get("/api/standings/drivers/2024")
             assert res.status_code == 200
             data = res.json()
             model = DriverStandingsResponse(**data)
-            assert len(model.standings) > 0
-            assert model.standings[0].driver_id != ""
+            assert model.season == "2024" and not model.standings
+            assert model.round is None and "unavailable for 2024" in model.notice
 
             # 2. Constructor Standings
             res = client.get("/api/standings/constructors/2024")
             assert res.status_code == 200
             data = res.json()
             model = ConstructorStandingsResponse(**data)
-            assert len(model.standings) > 0
+            assert model.season == "2024" and not model.standings
+            assert model.round is None and "unavailable for 2024" in model.notice
 
     @pytest.mark.parametrize("error_cls", [
         httpx.ConnectTimeout("Connection timed out"),

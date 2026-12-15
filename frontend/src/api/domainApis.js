@@ -3,13 +3,15 @@ import http from './http';
 export const calendarApi = {
   getMeta: () => http.get('/calendar/meta'),
   getSeasonCalendar: (season = 2027) => http.get(`/calendar/${season}`),
-  get2027IcsUrl: () => `${http.defaults.baseURL}/calendar/2027/ics`,
 };
 
+const hasStandings = (response) => Boolean(response?.standings?.length);
+
 export const standingsApi = {
-  getDriverStandings: (season = 2026) => http.get(`/standings/drivers/${season}`),
-  getConstructorStandings: (season = 2026) => http.get(`/standings/constructors/${season}`),
-  getEraMetadata: (season = 2026) => http.get(`/standings/era-check/${season}`),
+  getDriverStandings: (season = 2026) =>
+    http.get(`/standings/drivers/${season}`, { cacheResponse: hasStandings }),
+  getConstructorStandings: (season = 2026) =>
+    http.get(`/standings/constructors/${season}`, { cacheResponse: hasStandings }),
 };
 
 export const teamsApi = {

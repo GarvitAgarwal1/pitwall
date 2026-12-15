@@ -41,11 +41,23 @@ def test_v1_calendar_2027_and_ics():
             assert {"fp1", "qualifying", "race"}.issubset(session_ids)
         circuit_ids = {r["circuit_id"] for r in payload["races"]}
         assert {"portimao", "madring", "istanbul"}.issubset(circuit_ids)
+        expected_practice = {
+            "shanghai": ("2027-04-16T05:30:00Z", "2027-04-16T09:00:00Z"),
+            "baku": ("2027-09-24T08:30:00Z", "2027-09-24T12:00:00Z"),
+            "rodriguez": ("2027-10-29T17:30:00Z", "2027-10-29T21:00:00Z"),
+        }
+        for race in payload["races"]:
+            if race["circuit_id"] in expected_practice:
+                starts = {s["id"]: s["start_utc"] for s in race["sessions"]}
+                assert (starts["fp1"], starts["fp2"]) == expected_practice[race["circuit_id"]]
 
         ics = client.get("/api/v1/calendar/2027/ics")
         assert ics.status_code == 200
         assert "BEGIN:VCALENDAR" in ics.text
         assert "2027 Pre-Season" in ics.text
+        assert ics.text.count("BEGIN:VEVENT") == 124
+        assert "UID:pitwall-2027-round-1-sq@pitwall.app" in ics.text
+        assert "DTSTART:20271121T040000Z" in ics.text
 
 
 def test_v1_teams_2027_11_teams_22_drivers():
@@ -58,6 +70,10 @@ def test_v1_teams_2027_11_teams_22_drivers():
         assert driver_count == 22
         team_ids = {t["constructor_id"] for t in data["teams"]}
         assert {"audi", "cadillac", "mercedes", "ferrari"}.issubset(team_ids)
+        teams = {team["constructor_id"]: team for team in data["teams"]}
+        assert teams["ferrari"]["team_principal"] == "Frédéric Vasseur"
+        assert teams["ferrari"]["leadership_status"] == "appointment_pending"
+        assert teams["alpine"]["full_name"] == "Gucci Racing Alpine Formula One Team"
 
         merc = client.get("/api/v1/teams/mercedes/career")
         assert merc.status_code == 200
@@ -255,7 +271,7 @@ def test_v1_analytics_teammate_h2h_and_standings_progression(monkeypatch):
                 {
                     "number": "12",
                     "position": "3",
-                    "grid": "4",
+                    "grid": "0",
                     "points": "15",
                     "status": "Finished",
                     "Driver": {"driverId": "antonelli", "code": "ANT", "givenName": "Kimi", "familyName": "Antonelli"},
@@ -300,6 +316,9 @@ def test_v1_analytics_teammate_h2h_and_standings_progression(monkeypatch):
     monkeypatch.setattr(race_repo, "get_season_sprints", AsyncMock(return_value=sample_sprints))
 
     with TestClient(app) as client:
+        for alias in ("ANT", "antonelli"):
+            duplicate = client.get(f"/api/v1/analytics/h2h?season=2026&d1=antonelli&d2={alias}")
+            assert duplicate.status_code == 422
         h2h = client.get("/api/v1/analytics/h2h?season=2026&d1=antonelli&d2=russell")
         assert h2h.status_code == 200
         h_json = h2h.json()
@@ -310,6 +329,9 @@ def test_v1_analytics_teammate_h2h_and_standings_progression(monkeypatch):
         assert h_json["driver2"]["points"] == 50.0
         assert h_json["driver1"]["fastest_laps"] == 1
         assert h_json["driver1"]["poles"] == 1
+        assert h_json["driver1"]["avg_grid"] == 2.0
+        assert h_json["driver1"]["avg_positions_gained"] == 1.0
+        assert h_json["round_by_round"][1]["d1_grid"] is None
 
         team_h2h = client.get("/api/v1/analytics/teammate-h2h?season=2026")
         assert team_h2h.status_code == 200
@@ -327,3 +349,80 @@ def test_v1_analytics_teammate_h2h_and_standings_progression(monkeypatch):
         assert e_json["championship_progression"][1]["ANT"] == 48.0
         assert len(e_json["constructor_progression"]) == 2
         assert e_json["constructor_progression"][1]["Mercedes"] == 98.0
+
+
+def test_v1_season_podium_counts_include_shared_finishes(monkeypatch):
+    from app.clients.jolpica import jolpica_client
+    from app.core.cache import cache
+    from app.repositories.race_repo import race_repo
+
+    schedule = [{"round": 1}, {"round": 2}]
+    finishers = {
+        1: [["fangio", "musso"], ["moss"]],
+        2: [["behra"], ["fangio"]],
+        3: [["menditeguy"], ["behra"]],
+    }
+
+    async def get_position_results(season, position):
+        return [
+            {"round": round_number, "Results": [{"Driver": {"driverId": driver}} for driver in drivers]}
+            for round_number, drivers in enumerate(finishers[position], start=1)
+        ]
+
+    monkeypatch.setattr(cache, "get", AsyncMock(return_value=None))
+    monkeypatch.setattr(cache, "set", AsyncMock())
+    monkeypatch.setattr(race_repo, "get_schedule", AsyncMock(return_value=schedule))
+    monkeypatch.setattr(jolpica_client, "get_season_position_results", get_position_results)
+
+    with TestClient(app) as client:
+        response = client.get("/api/v1/races/1956/podiums")
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["driver_podium_counts"] == {
+            "fangio": 2,
+            "musso": 1,
+            "behra": 2,
+            "menditeguy": 1,
+            "moss": 1,
+        }
+        assert [entry["position"] for entry in payload["races"][0]["podium"]] == [1, 1, 2, 3]
+
+
+def test_v1_data_outage_keeps_season_identity_and_never_invents_results(monkeypatch):
+    from app.clients.jolpica import jolpica_client
+    from app.clients.rss import rss_client
+    from app.repositories.race_repo import race_repo
+    from app.repositories.standings_repo import standings_repo
+
+    for method in ("get_driver_standings", "get_constructor_standings"):
+        monkeypatch.setattr(jolpica_client, method, AsyncMock(return_value={}))
+    for method in ("get_race_schedule", "get_season_position_results"):
+        monkeypatch.setattr(jolpica_client, method, AsyncMock(return_value=[]))
+    monkeypatch.setattr(jolpica_client, "get_circuit_history", AsyncMock(return_value={}))
+    monkeypatch.setattr(rss_client, "get_news", AsyncMock(return_value=[]))
+    monkeypatch.setattr(standings_repo, "_get_db_snapshot", AsyncMock(return_value=None))
+    for method in ("get_season_results", "get_season_qualifying", "get_season_sprints"):
+        monkeypatch.setattr(race_repo, method, AsyncMock(return_value=[]))
+
+    with TestClient(app) as client:
+        for kind in ("drivers", "constructors"):
+            history = client.get(f"/api/v1/standings/{kind}/1988").json()
+            assert history["season"] == "1988" and history["standings"] == []
+            assert "unavailable for 1988" in history["notice"]
+        assert client.get("/api/v1/calendar/1988").json()["races"] == []
+        history = client.get("/api/v1/circuits/monaco/history").json()
+        assert history["past_winners"] and history["past_pole_sitters"] == []
+        before_racing = client.get("/api/v1/races/2027/podiums").json()
+        assert before_racing["races"] and all(not r["podium"] for r in before_racing["races"])
+        incomplete_podiums = client.get("/api/v1/races/2026/podiums").json()
+        assert incomplete_podiums["driver_podium_counts"] is None
+        podium = incomplete_podiums["races"][0]["podium"]
+        assert [r["driver_code"] for r in podium] == ["RUS"]
+        assert podium[0]["time"] is None
+        pair = client.get("/api/v1/analytics/h2h?season=2026&d1=antonelli&d2=russell").json()
+        assert pair["data_source"] == "snapshot" and pair["round_by_round"] == []
+        assert pair["driver1"]["points"] == 442 and pair["driver2"]["points"] == 294
+        assert pair["driver1"]["starts"] is None and pair["driver1"]["round_points"] == []
+        news = client.get("/api/v1/news").json()
+        assert news["status"] == "unavailable" and news["articles"] == []
+        assert news["refreshed_at"] is None

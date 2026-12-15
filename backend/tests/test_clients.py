@@ -413,6 +413,25 @@ async def test_rss_xml_parsing(dual_cache):
 
 
 @pytest.mark.asyncio
+async def test_official_news_uses_article_timestamp_or_leaves_it_unavailable(dual_cache):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/published":
+            return httpx.Response(200, text='<meta property="article:published_time" content="2026-12-15T15:17:00Z">')
+        return httpx.Response(200, text="<title>Undated article</title>")
+
+    client = RSSClient(cache_client=dual_cache)
+    articles = [
+        {"link": "https://www.formula1.com/published"},
+        {"link": "https://www.formula1.com/undated"},
+    ]
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as transport_client:
+        client._client = transport_client
+        await client._enrich_f1_official(articles)
+    assert articles[0]["pub_date"] == "2026-12-15T15:17:00Z"
+    assert not articles[1].get("pub_date")
+
+
+@pytest.mark.asyncio
 async def test_rss_get_news_aggregation(dual_cache):
     xml_feed1 = """<?xml version="1.0"?>
     <rss version="2.0">
@@ -454,6 +473,48 @@ async def test_rss_get_news_aggregation(dual_cache):
     assert news[0]["title"] == "Article 2 - Newer"
 
     await client.close()
+
+
+@pytest.mark.asyncio
+async def test_rss_serves_cached_headlines_while_one_refresh_runs(dual_cache, monkeypatch):
+    previous = datetime.now(timezone.utc) - timedelta(minutes=10)
+    await dual_cache.set(
+        "rss:v7:agg:all",
+        {
+            "articles": [{"title": "Cached headline"}],
+            "timestamp": previous.timestamp(),
+            "refreshed_at": previous.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        },
+        ttl=3600,
+    )
+    started = asyncio.Event()
+    release = asyncio.Event()
+    calls = 0
+
+    async def fetch_feed(source_name, url, force_refresh=False):
+        nonlocal calls
+        calls += 1
+        started.set()
+        await release.wait()
+        return [{"title": "Fresh headline", "link": "https://example.com/new"}]
+
+    client = RSSClient(feeds={"Test": "https://example.com/rss"}, cache_client=dual_cache)
+    monkeypatch.setattr(client, "fetch_feed", fetch_feed)
+
+    try:
+        first = await asyncio.wait_for(client.get_news(), timeout=1)
+        await asyncio.wait_for(started.wait(), timeout=1)
+        second = await asyncio.wait_for(client.get_news(), timeout=1)
+        assert first == second == [{"title": "Cached headline"}]
+        assert await client.get_news_refresh_time("all") == previous.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+        release.set()
+        fresh = await asyncio.wait_for(client.get_news(force_refresh=True), timeout=1)
+        assert fresh[0]["title"] == "Fresh headline"
+        assert calls == 1
+        assert await client.get_news_refresh_time("all") != previous.strftime("%Y-%m-%dT%H:%M:%SZ")
+    finally:
+        await client.close()
 
 
 @pytest.mark.asyncio

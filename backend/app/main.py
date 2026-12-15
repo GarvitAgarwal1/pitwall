@@ -45,8 +45,6 @@ async def _warmup_hot_datasets() -> None:
     try:
         from app.repositories.race_repo import race_repo
         from app.repositories.standings_repo import standings_repo
-        from app.services.analytics_service import analytics_service
-        from app.services.session_analysis import get_season_sessions
 
         season_str = str(settings.CURRENT_SEASON)
         await asyncio.gather(
@@ -54,13 +52,6 @@ async def _warmup_hot_datasets() -> None:
             standings_repo.get_constructor_standings(season_str),
             race_repo.get_schedule(season_str),
             race_repo.get_schedule(str(settings.UPCOMING_SEASON)),
-            return_exceptions=True,
-        )
-        await asyncio.gather(
-            analytics_service.get_teammate_h2h_grid(settings.CURRENT_SEASON),
-            analytics_service.get_season_explorer(settings.CURRENT_SEASON),
-            analytics_service.get_head_to_head(settings.CURRENT_SEASON, "antonelli", "russell"),
-            get_season_sessions(settings.CURRENT_SEASON),
             rss_client.get_news(limit=30),
             return_exceptions=True,
         )

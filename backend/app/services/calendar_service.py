@@ -82,26 +82,11 @@ class CalendarService:
         for r in seed.get("races", []):
             sprint_tag = " [SPRINT WEEKEND]" if r.get("is_sprint") else ""
             sessions = r.get("sessions") or []
-            timetable_summary = "; ".join(
-                f"{s['short']}: {s['start_utc']}" for s in sessions
-            )
-            race_sessions = [s for s in sessions if s.get("id") in ("sprint", "qualifying", "race")]
-            if not race_sessions:
-                date_str = r.get("date", "2027-03-14")
-                time_str = r.get("time", "14:00:00Z")
-                race_sessions = [
-                    {
-                        "id": "race",
-                        "name": "Grand Prix",
-                        "start_utc": f"{date_str}T{time_str}",
-                        "duration_min": 120,
-                    }
-                ]
-
-            for s in race_sessions:
+            for s in sessions:
                 dt_start_obj = datetime.fromisoformat(s["start_utc"].replace("Z", "+00:00"))
                 dt_end_obj = dt_start_obj + timedelta(minutes=int(s.get("duration_min", 120)))
                 label = f"{r['race_name']} — {s['name']}" if s["id"] != "race" else f"{r['race_name']}{sprint_tag}"
+                status = "CONFIRMED" if s.get("status") == "confirmed" else "TENTATIVE"
                 lines.extend(
                     [
                         "BEGIN:VEVENT",
@@ -111,7 +96,7 @@ class CalendarService:
                         f"DTEND:{dt_end_obj.strftime('%Y%m%dT%H%M%SZ')}",
                         f"SUMMARY:R{r['round']:02d} {label}",
                         f"LOCATION:{r.get('circuit_name')}, {r.get('locality')}, {r.get('country')}",
-                        f"DESCRIPTION:Pitwall 2027 Round {r['round']} ({s['name']}). {timetable_summary}",
+                        f"STATUS:{status}",
                         "END:VEVENT",
                     ]
                 )

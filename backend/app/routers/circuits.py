@@ -147,12 +147,6 @@ async def list_circuits(
                             "country": loc.get("country", ""),
                             "lat": float(loc.get("lat") or 0.0),
                             "long": float(loc.get("long") or 0.0),
-                            "length_km": 5.300,
-                            "turns": 16,
-                            "laps": 57,
-                            "race_distance_km": 305.0,
-                            "drs_zones": 2,
-                            "first_grand_prix": yr,
                             "years_hosted": [yr],
                             "past_winners": [],
                         }
@@ -219,7 +213,7 @@ async def get_circuit_history(
     cat = catalog_by_id.get(clean_id, {})
     winners: List[CircuitWinnerItem] = []
     poles: List[CircuitPoleItem] = []
-    first_held = int(cat.get("first_grand_prix") or 1950)
+    first_held = cat.get("first_grand_prix")
     circuit_name = cat.get("circuit_name") or (clean_id.replace("_", " ").title() + " Circuit")
 
     try:
@@ -230,7 +224,7 @@ async def get_circuit_history(
         cat_winners_by_year = {int(w["year"]): w for w in cat.get("past_winners", [])}
 
         if raw_winners:
-            first_held = int(raw_winners[0].get("season", first_held))
+            first_held = first_held or int(raw_winners[0]["season"])
             circuit_name = raw_winners[0].get("Circuit", {}).get("circuitName", circuit_name)
             for r in reversed(raw_winners):
                 season_yr = int(r.get("season", 2020))
@@ -244,8 +238,10 @@ async def get_circuit_history(
                     time_str = winner_res.get("Time", {}).get("time") or winner_res.get("status", "Finished")
                     laps_cnt = int(winner_res.get("laps") or 0)
                     cat_w = cat_winners_by_year.get(season_yr, {})
-                    fl_time = winner_res.get("FastestLap", {}).get("Time", {}).get("time") or cat_w.get("fastest_lap")
-                    fl_drv = cat_w.get("fastest_lap_driver") or (d_name if winner_res.get("FastestLap") else None)
+                    fastest = winner_res.get("FastestLap") or {}
+                    fl_time = (fastest.get("Time") or {}).get("time") if str(fastest.get("rank")) == "1" else None
+                    fl_drv = d_name if fl_time else cat_w.get("fastest_lap_driver")
+                    fl_time = fl_time or cat_w.get("fastest_lap")
                     winners.append(
                         CircuitWinnerItem(
                             year=season_yr,
@@ -266,7 +262,9 @@ async def get_circuit_history(
                     p = q_res[0]
                     d = p.get("Driver", {})
                     d_name = f"{d.get('givenName', '')} {d.get('familyName', '')}".strip()
-                    time_str = p.get("Q3") or p.get("Q2") or p.get("Q1") or "1:30.000"
+                    time_str = p.get("Q3") or p.get("Q2") or p.get("Q1")
+                    if not time_str:
+                        continue
                     poles.append(
                         CircuitPoleItem(
                             year=season_yr,
@@ -282,23 +280,7 @@ async def get_circuit_history(
     if not winners:
         if clean_id not in known_circuits:
             raise HTTPException(status_code=404, detail="Circuit not found")
-        cat_winners = cat.get("past_winners", [])
-        if cat_winners:
-            winners = [CircuitWinnerItem(**w) for w in cat_winners]
-        else:
-            winners = [
-                CircuitWinnerItem(year=2025, driver_name="Lando Norris", constructor_name="McLaren", time="1:28:00.000", laps=57),
-            ]
-
-    if not poles and winners:
-        poles = [
-            CircuitPoleItem(
-                year=w.year,
-                driver_name=w.driver_name,
-                time=cat.get("lap_record_time") or "1:28.500",
-            )
-            for w in winners[:5]
-        ]
+        winners = [CircuitWinnerItem(**w) for w in cat.get("past_winners", [])]
 
     return CircuitHistoryResponse(
         circuit_id=clean_id,

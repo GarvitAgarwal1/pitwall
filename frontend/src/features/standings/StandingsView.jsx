@@ -19,57 +19,64 @@ export default function StandingsView() {
   const initialYear = selectedSeason && selectedSeason <= 2026 ? selectedSeason : 2026;
   const [season, setSeason] = useState(initialYear);
   const [activeTab, setActiveTab] = useState('drivers'); // 'drivers' | 'constructors' | 'races'
-  const [drivers, setDrivers] = useState([]);
-  const [constructors, setConstructors] = useState([]);
-  const [racePodiums, setRacePodiums] = useState([]);
-  const [eraMeta, setEraMeta] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [podiumLoading, setPodiumLoading] = useState(true);
+  const [standingsByTab, setStandingsByTab] = useState({});
+  const [podiumResult, setPodiumResult] = useState(null);
+  const current = standingsByTab[activeTab];
+  const standings = current?.season === season ? current.response : null;
+  const needsPodiums = activeTab === 'races'
+    || (activeTab === 'drivers' && Boolean(standings?.standings?.length));
 
   useEffect(() => {
+    if (activeTab === 'races') return;
     let active = true;
-    setLoading(true);
-    setPodiumLoading(true);
+    const loadStandings = activeTab === 'drivers'
+      ? standingsApi.getDriverStandings
+      : standingsApi.getConstructorStandings;
 
-    Promise.allSettled([
-      standingsApi.getDriverStandings(season),
-      standingsApi.getConstructorStandings(season),
-      standingsApi.getEraMetadata(season),
-    ])
-      .then(([dRes, cRes, eRes]) => {
-        if (!active) return;
-        setDrivers(dRes.status === 'fulfilled' ? dRes.value?.standings || [] : []);
-        setConstructors(cRes.status === 'fulfilled' ? cRes.value?.standings || [] : []);
-        setEraMeta(eRes.status === 'fulfilled' ? eRes.value : null);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    const saveStandings = (response) => {
+      if (!active) return;
+      setStandingsByTab((previous) => ({ ...previous, [activeTab]: { season, response } }));
+    };
+    loadStandings(season).then(saveStandings).catch(() => saveStandings(null));
+
+    return () => {
+      active = false;
+    };
+  }, [activeTab, season]);
+
+  useEffect(() => {
+    if (!needsPodiums) return;
+    let active = true;
 
     racesApi
       .getSeasonPodiums(season)
-      .then((res) => {
-        if (active) setRacePodiums(res?.races || []);
+      .then((response) => {
+        if (active) setPodiumResult({ season, response });
       })
       .catch(() => {
-        if (active) setRacePodiums([]);
-      })
-      .finally(() => {
-        if (active) setPodiumLoading(false);
+        if (active) setPodiumResult({ season, response: null });
       });
 
     return () => {
       active = false;
     };
-  }, [season]);
+  }, [needsPodiums, season]);
 
   const handleSeasonChange = (yr) => {
     setSeason(yr);
     setSelectedSeason(yr);
   };
 
+  const loading = activeTab !== 'races' && current?.season !== season;
+  const drivers = activeTab === 'drivers' ? standings?.standings || [] : [];
+  const constructors = activeTab === 'constructors' ? standings?.standings || [] : [];
   const top3Drivers = drivers.slice(0, 3);
   const top3Constructors = constructors.slice(0, 3);
+  const podiumLoading = podiumResult?.season !== season;
+  const podiums = podiumLoading ? null : podiumResult.response;
+  const racePodiums = podiums?.races || [];
+  const driverPodiumCounts = podiums?.driver_podium_counts ?? null;
+  const podiumCount = (driverId) => driverPodiumCounts === null ? '—' : driverPodiumCounts[driverId] ?? 0;
 
   return (
     <div className="space-y-8">
@@ -122,18 +129,23 @@ export default function StandingsView() {
         }
       />
 
-      {activeTab === 'drivers' && eraMeta?.driver_notice && (
-        <EraNotice title="Season Context" message={eraMeta.driver_notice} />
+      {activeTab === 'drivers' && standings?.notice && (
+        <EraNotice title="Season Context" message={standings.notice} />
       )}
-      {activeTab === 'constructors' && eraMeta?.constructor_notice && (
-        <EraNotice title="Constructor Era" message={eraMeta.constructor_notice} />
+      {activeTab === 'constructors' && standings?.notice && (
+        <EraNotice title="Constructor Era" message={standings.notice} />
       )}
 
       {loading ? (
         <div className="py-16 text-center text-sm font-mono text-slate-600 dark:text-slate-400">
-          Loading {season} standings & race podiums...
+          Loading {season} standings...
         </div>
       ) : activeTab === 'drivers' ? (
+        drivers.length === 0 ? (
+          <p role="status" className="py-10 text-center text-sm text-slate-600 dark:text-slate-400">
+            Driver standings are unavailable for {season}.
+          </p>
+        ) : (
         <div className="space-y-8">
           {/* Drivers Championship Real Stepped Podium (2nd - 1st - 3rd) */}
           {top3Drivers.length > 0 && (
@@ -141,7 +153,7 @@ export default function StandingsView() {
               <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-slate-600 dark:text-slate-400 font-semibold">
                 {season} Drivers Championship Podium
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 items-end gap-4 pt-2">
+              <div className="grid grid-cols-3 items-end gap-2 md:gap-4 pt-2">
                 {top3Drivers.map((d, idx) => {
                   const color = getTeamColor(d.constructor_name);
                   const fullName = `${d.given_name} ${d.family_name}`.trim();
@@ -154,18 +166,19 @@ export default function StandingsView() {
                   return (
                     <div
                       key={`pod-drv-${d.driver_id}-${idx}`}
-                      className={`${orderClass} ${stepHeight} ${stepBg} hover-lift text-left flex flex-col justify-between border-t-[4px] rounded-t-xl border-x border-b border-slate-300 dark:border-white/[0.08] p-4`}
+                      className={`${orderClass} ${stepHeight} ${stepBg} hover-lift min-w-0 text-left flex flex-col justify-between border-t-[4px] rounded-t-xl border-x border-b border-slate-300 dark:border-white/[0.08] p-2 sm:p-4`}
                       style={{ borderTopColor: color }}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className={`text-[11px] font-mono font-bold tracking-wider ${PODIUM_BADGE_STYLES[idx]}`}>
-                          {PODIUM_LABELS[idx]}
+                          <span className="sm:hidden">P{idx + 1}</span>
+                          <span className="hidden sm:inline">{PODIUM_LABELS[idx]}</span>
                         </span>
                         <CountryFlag value={d.nationality} showName={false} />
                       </div>
 
                       <div className="my-3">
-                        <div className={`${idx === 0 ? 'text-xl' : 'text-lg'} font-black text-slate-900 dark:text-white tracking-tight`}>
+                        <div className={`text-xs break-words ${idx === 0 ? 'sm:text-xl' : 'sm:text-lg'} font-black text-slate-900 dark:text-white tracking-tight`}>
                           {fullName}
                         </div>
                         <div className="text-xs text-slate-700 dark:text-slate-300 font-semibold mt-0.5">
@@ -173,10 +186,11 @@ export default function StandingsView() {
                         </div>
                       </div>
 
-                      <div className="flex items-baseline justify-between pt-2 border-t border-slate-200 dark:border-white/[0.08] w-full">
-                        <span className="font-mono text-xs text-slate-600 dark:text-slate-400 font-medium">
-                          {d.wins} GP Wins
-                        </span>
+                      <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-1 pt-2 border-t border-slate-200 dark:border-white/[0.08] w-full">
+                        <div className="flex flex-wrap gap-x-3 font-mono text-xs text-slate-600 dark:text-slate-400 font-medium tabular-nums">
+                          <span>{d.wins} GP Wins</span>
+                          <span>{podiumCount(d.driver_id)} Podiums</span>
+                        </div>
                         <span className="font-mono text-base font-black text-slate-950 dark:text-[#00F0FF] tabular-nums">
                           {d.points} PTS
                         </span>
@@ -189,16 +203,17 @@ export default function StandingsView() {
           )}
 
           {/* Full Drivers Classification */}
-          <div className="overflow-x-auto bg-white dark:bg-transparent rounded-xl border border-slate-200 dark:border-0 px-4 dark:px-0 shadow-sm dark:shadow-none">
-            <table className="w-full text-left border-collapse text-xs">
+          <div className="overflow-x-auto bg-white dark:bg-transparent rounded-xl border border-slate-200 dark:border-0 px-2 sm:px-4 dark:px-0 shadow-sm dark:shadow-none">
+            <table aria-busy={podiumLoading} className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-300 dark:border-white/15 text-[11px] font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                  <th className="py-3 pr-4 w-14">Pos</th>
-                  <th className="py-3 px-3">Driver</th>
+                <tr className="border-b border-slate-300 dark:border-white/15 text-[10px] sm:text-[11px] font-mono uppercase tracking-wide sm:tracking-wider text-slate-600 dark:text-slate-400">
+                  <th className="py-3 pr-1 sm:pr-4 sm:w-14">Pos</th>
+                  <th className="py-3 px-1 sm:px-3">Driver</th>
                   <th className="py-3 px-3 hidden sm:table-cell">Country</th>
-                  <th className="py-3 px-3">Constructor</th>
-                  <th className="py-3 px-3 text-center">Wins</th>
-                  <th className="py-3 pl-3 text-right">Points</th>
+                  <th className="py-3 px-1 sm:px-3">Constructor</th>
+                  <th className="py-3 px-1 sm:px-3 text-center">Wins</th>
+                  <th className="py-3 px-1 sm:px-3 text-center" title="Grand Prix podiums">Podiums</th>
+                  <th className="py-3 pl-1 sm:pl-3 text-right">Points</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-white/[0.06]">
@@ -213,11 +228,11 @@ export default function StandingsView() {
                         isFav ? 'bg-[#E10600]/[0.05]' : ''
                       }`}
                     >
-                      <td className="py-3.5 pr-4 font-mono font-black text-sm text-slate-900 dark:text-white tabular-nums">
+                      <td className="py-3.5 pr-1 sm:pr-4 font-mono font-black text-sm text-slate-900 dark:text-white tabular-nums">
                         {d.position}
                       </td>
-                      <td className="py-3.5 px-3">
-                        <div className="flex items-center gap-3">
+                      <td className="py-3.5 px-1 sm:px-3">
+                        <div className="flex items-center gap-1.5 sm:gap-3">
                           <span className="w-1 h-7 rounded-full shrink-0" style={{ backgroundColor: teamColor }} />
                           <div>
                             <div className="font-sans font-bold text-sm text-slate-900 dark:text-white">
@@ -233,13 +248,16 @@ export default function StandingsView() {
                       <td className="py-3.5 px-3 hidden sm:table-cell">
                         <CountryFlag value={d.nationality} />
                       </td>
-                      <td className="py-3.5 px-3 font-sans font-semibold text-slate-800 dark:text-slate-200">
+                      <td className="py-3.5 px-1 sm:px-3 font-sans font-semibold text-slate-800 dark:text-slate-200">
                         {d.constructor_name}
                       </td>
-                      <td className="py-3.5 px-3 text-center font-mono tabular-nums text-slate-800 dark:text-slate-300">
+                      <td className="py-3.5 px-1 sm:px-3 text-center font-mono tabular-nums text-slate-800 dark:text-slate-300">
                         {d.wins}
                       </td>
-                      <td className="py-3.5 pl-3 text-right font-mono font-black text-sm tabular-nums text-slate-950 dark:text-[#00F0FF]">
+                      <td className="py-3.5 px-1 sm:px-3 text-center font-mono tabular-nums text-slate-800 dark:text-slate-300">
+                        {podiumCount(d.driver_id)}
+                      </td>
+                      <td className="py-3.5 pl-1 sm:pl-3 text-right font-mono font-black text-sm tabular-nums text-slate-950 dark:text-[#00F0FF]">
                         {d.points}
                       </td>
                     </tr>
@@ -249,10 +267,13 @@ export default function StandingsView() {
             </table>
           </div>
         </div>
+        )
       ) : activeTab === 'constructors' ? (
         constructors.length === 0 ? (
           <div className="py-16 text-center text-sm font-mono text-slate-600 dark:text-slate-400">
-            No Constructors Championship awarded in {season} (introduced in 1958).
+            {season < 1958
+              ? `No Constructors Championship awarded in ${season} (introduced in 1958).`
+              : `Constructor standings are unavailable for ${season}.`}
           </div>
         ) : (
           <div className="space-y-8">
@@ -262,7 +283,7 @@ export default function StandingsView() {
                 <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-slate-600 dark:text-slate-400 font-semibold">
                   {season} Constructors Championship Podium
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 items-end gap-4 pt-2">
+                <div className="grid grid-cols-3 items-end gap-2 md:gap-4 pt-2">
                   {top3Constructors.map((c, idx) => {
                     const color = getTeamColor(c.constructor_name);
                     const orderClass = idx === 0 ? 'order-1 md:order-2' : idx === 1 ? 'order-2 md:order-1' : 'order-3 md:order-3';
@@ -274,26 +295,27 @@ export default function StandingsView() {
                     return (
                       <div
                         key={`pod-team-${c.constructor_id}-${idx}`}
-                        className={`${orderClass} ${stepHeight} ${stepBg} hover-lift flex flex-col justify-between border-t-[4px] rounded-t-xl border-x border-b border-slate-300 dark:border-white/[0.08] p-4`}
+                        className={`${orderClass} ${stepHeight} ${stepBg} hover-lift min-w-0 flex flex-col justify-between border-t-[4px] rounded-t-xl border-x border-b border-slate-300 dark:border-white/[0.08] p-2 sm:p-4`}
                         style={{ borderTopColor: color }}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className={`text-[11px] font-mono font-bold tracking-wider ${PODIUM_BADGE_STYLES[idx]}`}>
-                            {PODIUM_LABELS[idx]}
+                            <span className="sm:hidden">P{idx + 1}</span>
+                            <span className="hidden sm:inline">{PODIUM_LABELS[idx]}</span>
                           </span>
                           <CountryFlag value={c.nationality} showName={false} />
                         </div>
 
                         <div className="my-3">
-                          <div className={`${idx === 0 ? 'text-xl' : 'text-lg'} font-black text-slate-900 dark:text-white tracking-tight`}>
+                          <div className={`text-xs break-words ${idx === 0 ? 'sm:text-xl' : 'sm:text-lg'} font-black text-slate-900 dark:text-white tracking-tight`}>
                             {c.constructor_name}
                           </div>
-                          <div className="mt-1">
+                          <div className="mt-1 hidden sm:block">
                             <CountryFlag value={c.nationality} className="text-xs" />
                           </div>
                         </div>
 
-                        <div className="flex items-baseline justify-between pt-2 border-t border-slate-200 dark:border-white/[0.08] w-full">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-2 pt-2 border-t border-slate-200 dark:border-white/[0.08] w-full">
                           <span className="font-mono text-xs text-slate-600 dark:text-slate-400 font-medium">
                             {c.wins} GP Wins
                           </span>
@@ -400,7 +422,7 @@ export default function StandingsView() {
                         const color = getTeamColor(p.constructor_name);
                         return (
                           <div
-                            key={`${race.round}-p${p.position}`}
+                            key={`${race.round}-p${p.position}-${p.driver_id ?? p.driver_name}`}
                             className="py-2 flex items-center justify-between gap-3 text-xs"
                           >
                             <div className="flex items-center gap-2.5 min-w-0">

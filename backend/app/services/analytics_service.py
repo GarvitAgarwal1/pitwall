@@ -79,6 +79,10 @@ def _resample_car_data(raw: List[Dict[str, Any]], samples: int = 120) -> List[Di
     return out
 
 
+class SameDriverComparison(ValueError):
+    """Both inputs identify the same competitor."""
+
+
 class AnalyticsService:
     """Powers Analytics Suite tabs and 1v1 Driver Comparison with accurate multi-era data."""
 
@@ -109,6 +113,7 @@ class AnalyticsService:
         except BaseException as exc:
             if not fut.done():
                 fut.set_exception(exc)
+                fut.exception()
             raise
         finally:
             self._inflight.pop(flight_key, None)
@@ -593,9 +598,9 @@ class AnalyticsService:
         self, season: int, d1_id: str, d2_id: str
     ) -> Dict[str, Any]:
         """Tab C: Driver & Constructor H2H (1950–2026) with cached response & concurrent season index."""
-        k1 = d1_id.lower()
-        k2 = d2_id.lower()
-        cache_key = f"analytics:h2h:v3:{season}:{k1}:{k2}"
+        if d1_id.strip().casefold() == d2_id.strip().casefold():
+            raise SameDriverComparison("Select two different drivers.")
+        cache_key = f"analytics:h2h:v4:{season}:{d1_id}:{d2_id}"
         ttl = 86400 if season < settings.CURRENT_SEASON else 21600
         return await self._coalesced(
             cache_key,
@@ -614,6 +619,16 @@ class AnalyticsService:
         std_drivers = bundle["std_drivers"]
         std_note = bundle["std_note"]
 
+        # Check aliases against the same-season identities before counting any results.
+        roster = [
+            {"driverId": driver["driver_id"], "code": driver.get("driver_code"), "familyName": driver.get("family_name")}
+            for driver in std_drivers
+        ]
+        for events, result_key in ((races, "Results"), (quali, "QualifyingResults"), (sprints, "SprintResults")):
+            roster.extend(result.get("Driver", {}) for event in events for result in event.get(result_key, []))
+        if any(self._matches_driver(driver, d1_id) and self._matches_driver(driver, d2_id) for driver in roster):
+            raise SameDriverComparison("Select two different drivers.")
+
         def _empty(did: str) -> Dict[str, Any]:
             return {
                 "driver_id": did,
@@ -631,6 +646,7 @@ class AnalyticsService:
                 "best_finish": None,
                 "grid_positions": [],
                 "finish_positions": [],
+                "positions_gained": [],
                 "round_points": [],
             }
 
@@ -727,7 +743,7 @@ class AnalyticsService:
                     weekend_pts = round(pts + sprint_pts, 1)
                     pos = int(res.get("position", 20) or 20)
                     raw_grid = int(res.get("grid", 0) or 0)
-                    grid = raw_grid if raw_grid > 0 else pos
+                    grid = raw_grid if raw_grid > 0 else None
                     status_str = str(res.get("status", "Finished"))
 
                     st["starts"] += 1
@@ -745,7 +761,9 @@ class AnalyticsService:
                     if not self._is_finished_status(status_str):
                         st["dnfs"] += 1
 
-                    st["grid_positions"].append(grid)
+                    if grid is not None:
+                        st["grid_positions"].append(grid)
+                        st["positions_gained"].append(grid - pos)
                     st["finish_positions"].append(pos)
                     st["round_points"].append({"round": rnd, "race_name": r.get("raceName"), "cumulative_points": round(st["points"], 1)})
                     round_pos[matched_key] = pos
@@ -767,8 +785,8 @@ class AnalyticsService:
                         stats[target]["round_points"].append({"round": rnd, "race_name": r.get("raceName"), "cumulative_points": round(stats[target]["points"], 1)})
 
                 q_round = quali_by_round.get(rnd, {})
-                round_entry["d1_quali"] = q_round.get(k1) if q_round.get(k1) is not None else round_entry["d1_grid"]
-                round_entry["d2_quali"] = q_round.get(k2) if q_round.get(k2) is not None else round_entry["d2_grid"]
+                round_entry["d1_quali"] = round_entry["d1_grid"] if season < 1994 else q_round.get(k1)
+                round_entry["d2_quali"] = round_entry["d2_grid"] if season < 1994 else q_round.get(k2)
                 if k1 in q_round and k2 in q_round:
                     if q_round[k1] < q_round[k2]:
                         round_entry["quali_winner"] = "d1"
@@ -802,19 +820,19 @@ class AnalyticsService:
 
                 round_by_round.append(round_entry)
 
-        data_source = "jolpica" if races else ("snapshot" if season == 2026 else "unavailable")
-        if stats[k1]["starts"] == 0 and stats[k2]["starts"] == 0 and season == 2026:
-            s26 = load_season_2026().get("driver_standings", [])
+        data_source = "jolpica" if races else "unavailable"
+        if not races:
             for target in (k1, k2):
                 match = next(
                     (
                         x
-                        for x in s26
+                        for x in std_drivers
                         if target in (x["driver_id"].lower(), x["driver_code"].lower(), x["family_name"].lower())
                     ),
                     None,
                 )
                 if match:
+                    data_source = "snapshot"
                     st = stats[target]
                     st["driver_id"] = match["driver_id"]
                     st["name"] = f"{match['given_name']} {match['family_name']}"
@@ -823,12 +841,7 @@ class AnalyticsService:
                     st["constructor_id"] = match.get("constructor_id", "")
                     st["points"] = float(match["points"])
                     st["wins"] = int(match["wins"])
-                    st["podiums"] = int(match.get("podiums", 0))
-                    st["starts"] = 23
-                    for r_idx in range(1, 24):
-                        st["round_points"].append(
-                            {"round": r_idx, "cumulative_points": round((st["points"] / 23.0) * r_idx, 1)}
-                        )
+                    st["season_total_available"] = True
 
         official_std_valid = bool(std_drivers) and not (std_note and "2026 baseline" in std_note)
 
@@ -846,8 +859,9 @@ class AnalyticsService:
 
         def _finalize(st: Dict[str, Any]) -> Dict[str, Any]:
             starts = max(1, st["starts"])
-            avg_grid = round(sum(st["grid_positions"]) / len(st["grid_positions"]), 2) if st["grid_positions"] else 0.0
-            avg_finish = round(sum(st["finish_positions"]) / len(st["finish_positions"]), 2) if st["finish_positions"] else 0.0
+            avg_grid = round(sum(st["grid_positions"]) / len(st["grid_positions"]), 2) if st["grid_positions"] else None
+            avg_finish = round(sum(st["finish_positions"]) / len(st["finish_positions"]), 2) if st["finish_positions"] else None
+            gains = st["positions_gained"]
             gross_pts = round(st["points"], 1)
             off_pts = _find_official_points(st)
             return {
@@ -865,17 +879,24 @@ class AnalyticsService:
                 "best_finish": st["best_finish"],
                 "dnfs": st["dnfs"],
                 "starts": st["starts"],
-                "reliability_pct": round(((starts - st["dnfs"]) / starts) * 100.0, 1) if st["starts"] > 0 else 100.0,
+                "reliability_pct": round(((starts - st["dnfs"]) / starts) * 100.0, 1) if st["starts"] > 0 else None,
                 "avg_grid": avg_grid,
                 "avg_finish": avg_finish,
-                "avg_positions_gained": round(avg_grid - avg_finish, 2) if st["grid_positions"] and st["finish_positions"] else 0.0,
+                "avg_positions_gained": round(sum(gains) / len(gains), 2) if gains else None,
                 "round_points": st["round_points"],
             }
 
         fin1 = _finalize(stats[k1])
         fin2 = _finalize(stats[k2])
+        if not races:
+            for target, finalized in ((k1, fin1), (k2, fin2)):
+                for field in ("gross_points", "starts", "podiums", "poles", "fastest_laps", "dnfs",
+                              "avg_grid", "avg_finish", "avg_positions_gained", "reliability_pct"):
+                    finalized[field] = None
+                if not stats[target].get("season_total_available"):
+                    finalized["points"] = finalized["wins"] = None
         scoring_note = None
-        if season < 1991 and (fin1["points"] != fin1["gross_points"] or fin2["points"] != fin2["gross_points"]):
+        if races and season < 1991 and (fin1["points"] != fin1["gross_points"] or fin2["points"] != fin2["gross_points"]):
             scoring_note = "Official FIA championship total reflects pre-1991 best-N dropped rounds rule; progression chart traces gross race points scored."
 
         return {

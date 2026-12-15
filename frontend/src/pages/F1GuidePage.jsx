@@ -123,7 +123,7 @@ export default function F1GuidePage() {
       <SectionHeader
         badge="Sporting & Technical Handbook"
         title="Formula 1 Guide"
-        subtitle="An accessible guide to how Formula 1 works — from race weekend schedules and championship scoring to tyre strategy, circuit craft, aerodynamics, and trackside rules."
+        subtitle="Race weekends, scoring, strategy and technical rules for the 2026–27 era. Historical rules are labelled."
       />
 
       {/* Navigation Tabs */}
@@ -331,7 +331,7 @@ export default function F1GuidePage() {
               <div>
                 <div className="font-mono font-bold text-slate-900 dark:text-white">Fastest Lap vs Record</div>
                 <p className="text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                  Quickest Sunday race lap beats qualifying pace into the record books as the official <strong>Circuit Lap Record</strong>.
+                  The <strong>Circuit Lap Record</strong> is the fastest lap recorded during a Grand Prix on that layout. A weekend’s fastest race lap may be slower than the existing record.
                 </p>
               </div>
               <div>
@@ -451,7 +451,7 @@ export default function F1GuidePage() {
                 { code: 'IN / PIT', name: 'In Pit Lane', desc: 'Currently inside pit lane changing tyres or serving a penalty.' },
                 { code: 'OUT', name: 'On Out Lap', desc: 'Leaving the pit lane onto cold tyres before a flying attempt.' },
                 { code: 'SC', name: 'Safety Car', desc: 'Field must slow and queue behind the official FIA Safety Car.' },
-                { code: 'VSC', name: 'Virtual Safety Car', desc: 'Cars keep positions everywhere at ~40% slower delta speed.' },
+                { code: 'VSC', name: 'Virtual Safety Car', desc: 'Drivers follow the minimum timing delta set by race control and generally hold position.' },
                 { code: 'PU', name: 'Power Unit', desc: 'The 1.6L V6 turbo hybrid engine + electrical motors + battery.' },
                 { code: 'TL', name: 'Track Limits', desc: 'All four tyres crossing over the white track edge line.' },
               ].map((item) => (
@@ -471,9 +471,9 @@ export default function F1GuidePage() {
         <div className="space-y-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
             {[
-              { code: 'S', name: 'Soft (Red)', color: '#EF4444', grip: 'Maximum', stint: '~12–22 laps', desc: 'Heats up fast for qualifying flying laps and launches off the start line, but degrades quickly.' },
-              { code: 'M', name: 'Medium (Yellow)', color: '#F59E0B', grip: 'Balanced', stint: '~22–35 laps', desc: 'Balanced all-round slick pairing strong pace with solid stint life. Ideal race workhorse.' },
-              { code: 'H', name: 'Hard (White)', color: '#94A3B8', grip: 'Durable', stint: '~32–50+ laps', desc: 'Takes a lap or two to warm up, then delivers consistent pace for long stints and 1-stop strategies.' },
+              { code: 'S', name: 'Soft (Red)', color: '#EF4444', grip: 'Maximum', stint: 'Typically shortest', desc: 'Usually warms quickly and suits short runs. Actual stint length depends on conditions and the compound selected for the event.' },
+              { code: 'M', name: 'Medium (Yellow)', color: '#F59E0B', grip: 'Balanced', stint: 'Track dependent', desc: 'Balances grip and tyre life. A medium at one Grand Prix may be a different physical compound at another.' },
+              { code: 'H', name: 'Hard (White)', color: '#94A3B8', grip: 'Durable', stint: 'Typically longest', desc: 'Often slower to warm up and used for longer stints when the conditions suit it.' },
               { code: 'I', name: 'Intermediate (Green)', color: '#10B981', grip: 'Light Rain', stint: '30 L/sec cleared', desc: 'Shallow-grooved tyre for damp tracks or drying tarmac before switching back to slicks ("crossover").' },
               { code: 'W', name: 'Full Wet (Blue)', color: '#3B82F6', grip: 'Heavy Rain', stint: '85 L/sec cleared', desc: 'Deep channels shift massive standing water at 300 km/h to fight aquaplaning in downpours.' },
             ].map((tyre) => (
@@ -496,7 +496,7 @@ export default function F1GuidePage() {
                 <h4 className="font-bold text-base text-slate-900 dark:text-white">{tyre.name}</h4>
                 <div className="text-xs font-mono text-slate-700 dark:text-slate-300 space-y-0.5">
                   <div><span className="text-slate-500 dark:text-slate-400">Grip:</span> {tyre.grip}</div>
-                  <div><span className="text-slate-500 dark:text-slate-400">Life:</span> {tyre.stint}</div>
+                <div><span className="text-slate-500 dark:text-slate-400">{tyre.code === 'I' || tyre.code === 'W' ? 'Water clearance:' : 'Stint:'}</span> {tyre.stint}</div>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pt-2 border-t border-slate-200 dark:border-white/[0.06]">
                   {tyre.desc}
@@ -514,7 +514,7 @@ export default function F1GuidePage() {
               </p>
               <div className="pt-2 border-t border-slate-200 dark:border-white/[0.08] text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
                 <div><strong className="text-slate-900 dark:text-white">Two-Compound Rule:</strong> In a dry race, you must use at least two different slick compounds (forcing at least one stop). Wet-tyre usage waives this rule.</div>
-                <div><strong className="text-slate-900 dark:text-white">"Free" Safety Car Stop:</strong> Under SC or VSC everyone drives ~40% slower, cutting net pit time loss nearly in half (~10–12 seconds).</div>
+                <div><strong className="text-slate-900 dark:text-white">Safety Car Stop:</strong> A stop can cost fewer race seconds during a Safety Car or Virtual Safety Car period. The saving depends on the circuit, pit-lane layout, and where the field is when the stop happens.</div>
               </div>
             </div>
 
@@ -703,7 +703,7 @@ export default function F1GuidePage() {
               </div>
               <h3 className="text-lg font-black text-slate-900 dark:text-white">Downforce vs. Drag</h3>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Shaped wings and underfloor tunnels push an upside-down-airplane amount of <strong className="text-slate-900 dark:text-white">downforce</strong> onto the tarmac so cars corner at up to 5G. The price is <strong className="text-slate-900 dark:text-white">drag</strong> (air resistance). Engineers run razor-thin wings at fast Monza, and steep high-downforce wings at twisty Monaco.
+                Wings and the floor generate <strong className="text-slate-900 dark:text-white">downforce</strong>, helping the car grip through corners. The 2026 rules introduced a flatter floor in place of the previous ground-effect tunnels. Teams balance downforce and drag for each circuit.
               </p>
             </div>
           </div>
@@ -744,7 +744,7 @@ export default function F1GuidePage() {
                 </div>
                 <h4 className="font-black text-base text-slate-900 dark:text-white">Overtake Override Mode</h4>
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Chasing within <strong>1.000 second</strong> unlocks extra high-speed electrical battery power delivery (up to 337 km/h) so trailing drivers get a genuine horsepower edge to complete passes cleanly.
+                  A driver close enough to the car ahead at the detection point can use extra electrical energy deployment to help attempt a pass. The activation rules and available energy come from the sporting and technical regulations.
                 </p>
               </div>
             </div>
@@ -855,6 +855,10 @@ export default function F1GuidePage() {
           </div>
         </div>
       )}
+      <footer className="flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-200 pt-3 text-xs text-slate-600 dark:border-white/10 dark:text-slate-300">
+        <a className="underline" href="https://www.formula1.com/en/latest/article/the-beginners-guide-to-the-2026-regulations.6j0tS0hrHG2T01tpmK6XYz" target="_blank" rel="noreferrer">Formula 1 regulations guide</a>
+        <a className="underline" href="https://www.fia.com/regulation/category/110" target="_blank" rel="noreferrer">FIA rules and updates</a>
+      </footer>
     </div>
   );
 }

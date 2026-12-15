@@ -25,6 +25,7 @@ class DriverStandingItem(BaseModel):
 class DriverStandingsResponse(BaseModel):
     season: str
     round: Optional[int] = None
+    notice: Optional[str] = None
     standings: List[DriverStandingItem]
 
 
@@ -40,6 +41,7 @@ class ConstructorStandingItem(BaseModel):
 class ConstructorStandingsResponse(BaseModel):
     season: str
     round: Optional[int] = None
+    notice: Optional[str] = None
     standings: List[ConstructorStandingItem]
 
 

@@ -1,6 +1,6 @@
 """Pydantic v2 schemas for Aggregated F1 News Feed."""
 
-from typing import List, Optional
+from typing import List, Literal, Optional
 from pydantic import BaseModel
 
 
@@ -19,4 +19,5 @@ class NewsFeedResponse(BaseModel):
     count: int
     sources_count: int = 0
     refreshed_at: Optional[str] = None
+    status: Literal["available", "unavailable"] = "available"
     articles: List[NewsArticleItem]

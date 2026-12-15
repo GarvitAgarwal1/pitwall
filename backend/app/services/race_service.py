@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
 from datetime import datetime, timezone
 import logging
 import re
@@ -80,9 +81,9 @@ class RaceService:
         return RaceCalendarResponse(season=season, races=items)
 
     async def get_season_podiums(self, season: str) -> Dict[str, Any]:
-        """Return each Grand Prix of a season along with its P1/P2/P3 podium & finishing times."""
+        """Return Grand Prix podiums and driver totals when all completed rounds are covered."""
         year = self.validate_season(season)
-        cache_key = f"races:podiums:v2:{year}"
+        cache_key = f"races:podiums:v4:{year}"
         cached = await cache.get(cache_key)
         if isinstance(cached, dict) and cached.get("races"):
             return cached
@@ -97,7 +98,7 @@ class RaceService:
         if isinstance(schedule, Exception) or not isinstance(schedule, list):
             schedule = await race_repo.get_schedule(str(year))
 
-        podium_by_round: Dict[int, Dict[int, Dict[str, Any]]] = {}
+        podium_by_round: Dict[int, List[Dict[str, Any]]] = {}
         for pos, bundle in ((1, p1_raw), (2, p2_raw), (3, p3_raw)):
             if isinstance(bundle, Exception) or not isinstance(bundle, list):
                 continue
@@ -106,73 +107,45 @@ class RaceService:
                 results = race.get("Results", [])
                 if not rnd or not results:
                     continue
-                res = results[0]
-                drv = res.get("Driver", {})
-                cons = res.get("Constructor", {})
-                podium_by_round.setdefault(rnd, {})[pos] = {
-                    "position": pos,
-                    "driver_code": drv.get("code") or drv.get("driverId", "DRV")[:3].upper(),
-                    "driver_name": f"{drv.get('givenName', '')} {drv.get('familyName', '')}".strip(),
-                    "constructor_name": cons.get("name", ""),
-                    "time": res.get("Time", {}).get("time") or res.get("status", "Finished"),
-                }
+                for res in results:
+                    drv = res.get("Driver", {})
+                    cons = res.get("Constructor", {})
+                    driver_id = drv.get("driverId")
+                    podium_by_round.setdefault(rnd, []).append({
+                        "position": pos,
+                        "driver_id": driver_id,
+                        "driver_code": drv.get("code") or (driver_id or "DRV")[:3].upper(),
+                        "driver_name": f"{drv.get('givenName', '')} {drv.get('familyName', '')}".strip(),
+                        "constructor_name": cons.get("name", ""),
+                        "time": (res.get("Time") or {}).get("time") or res.get("status"),
+                    })
 
-        # Deterministic 2026 / fallback podium hydration when upstream Jolpica has no entries
-        s26_contenders = [
-            {"code": "ANT", "name": "Kimi Antonelli", "team": "Mercedes"},
-            {"code": "VER", "name": "Max Verstappen", "team": "Red Bull Racing"},
-            {"code": "LEC", "name": "Charles Leclerc", "team": "Ferrari"},
-            {"code": "NOR", "name": "Lando Norris", "team": "McLaren"},
-            {"code": "RUS", "name": "George Russell", "team": "Mercedes"},
-            {"code": "PIA", "name": "Oscar Piastri", "team": "McLaren"},
-            {"code": "HAM", "name": "Lewis Hamilton", "team": "Ferrari"},
-        ]
-        s26_races = load_season_2026().get("races", []) if year == 2026 else []
-        s26_by_round = {int(r.get("round", 0)): r for r in s26_races}
+        s26 = load_season_2026() if year == 2026 else {}
+        s26_by_round = {int(r.get("round", 0)): r for r in s26.get("races", [])}
+        s26_driver_ids = {d["driver_code"]: d["driver_id"] for d in s26.get("driver_standings", [])}
 
         races_out: List[Dict[str, Any]] = []
+        completed_podiums: List[List[Dict[str, Any]]] = []
         for idx, sched in enumerate(schedule):
             rnd = int(sched.get("round", idx + 1))
-            pod_map = podium_by_round.get(rnd, {})
-            if 1 in pod_map:
-                podium = [pod_map[p] for p in (1, 2, 3) if p in pod_map]
-            elif rnd in s26_by_round or year >= 2026:
-                meta = s26_by_round.get(rnd, sched)
-                winner_name = meta.get("winner") or s26_contenders[rnd % len(s26_contenders)]["name"]
-                winner_code = meta.get("winner_code") or s26_contenders[rnd % len(s26_contenders)]["code"]
-                winner_team = meta.get("winner_team") or s26_contenders[rnd % len(s26_contenders)]["team"]
-                others = [c for c in s26_contenders if c["code"] != winner_code]
-                p2 = others[(rnd * 2) % len(others)]
-                p3 = others[(rnd * 2 + 1) % len(others)]
-                mins = 24 + (rnd * 3) % 14
-                secs = 11.104 + ((rnd * 7.319) % 45.0)
-                gap2 = 1.842 + ((rnd * 2.13) % 8.4)
-                gap3 = gap2 + 2.415 + ((rnd * 1.77) % 9.2)
-                podium = [
-                    {
-                        "position": 1,
-                        "driver_code": winner_code,
-                        "driver_name": winner_name,
-                        "constructor_name": winner_team,
-                        "time": f"1:{mins:02d}:{secs:06.3f}",
-                    },
-                    {
-                        "position": 2,
-                        "driver_code": p2["code"],
-                        "driver_name": p2["name"],
-                        "constructor_name": p2["team"],
-                        "time": f"+{gap2:.3f}s",
-                    },
-                    {
-                        "position": 3,
-                        "driver_code": p3["code"],
-                        "driver_name": p3["name"],
-                        "constructor_name": p3["team"],
-                        "time": f"+{gap3:.3f}s",
-                    },
-                ]
-            else:
-                podium = []
+            podium = podium_by_round.get(rnd, [])
+            snapshot = s26_by_round.get(rnd, {})
+            if (
+                not any(entry["position"] == 1 for entry in podium)
+                and snapshot.get("winner")
+                and snapshot.get("circuit_id") == sched.get("circuit_id")
+            ):
+                winner_code = snapshot.get("winner_code")
+                podium = [{
+                    "position": 1,
+                    "driver_id": s26_driver_ids.get(winner_code),
+                    "driver_code": winner_code,
+                    "driver_name": snapshot["winner"],
+                    "constructor_name": snapshot.get("winner_team"),
+                    "time": None,
+                }, *podium]
+            if sched.get("is_completed", True):
+                completed_podiums.append(podium)
 
             races_out.append(
                 {
@@ -186,8 +159,24 @@ class RaceService:
                 }
             )
 
-        result_payload = {"season": str(year), "races": races_out}
-        if any(r.get("podium") for r in races_out):
+        driver_podium_counts = None
+        if completed_podiums and all(
+            {entry["position"] for entry in podium} == {1, 2, 3}
+            and all(entry["driver_id"] for entry in podium)
+            for podium in completed_podiums
+        ):
+            driver_podium_counts = dict(Counter(
+                driver_id
+                for podium in completed_podiums
+                for driver_id in {entry["driver_id"] for entry in podium}
+            ))
+
+        result_payload = {
+            "season": str(year),
+            "races": races_out,
+            "driver_podium_counts": driver_podium_counts,
+        }
+        if driver_podium_counts is not None:
             await cache.set(cache_key, result_payload, ttl=86400 if year < settings.CURRENT_SEASON else 3600)
         return result_payload
 

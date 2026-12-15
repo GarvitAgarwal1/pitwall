@@ -1,42 +1,30 @@
 import React from 'react';
 
 /**
- * Custom Pitwall Vector Emblem — Dual-Blade Apex & Pitlane Telemetry Mark.
- * Designed cleanly for both light and dark canvases down to 16px favicon scale.
+ * Custom Pitwall Vector Emblem — Swept Checkered "P" Monogram.
+ * High-contrast vector trace matching the Pitwall racing mark on dark & light canvases.
  */
-export function PitwallMark({ className = 'w-8 h-8', isLight = false }) {
-  const frameBg = isLight ? '#0F172A' : '#111622';
-  const frameStroke = isLight ? '#1E293B' : 'rgba(255,255,255,0.14)';
+export function PitwallMark({ className = 'w-11 h-5', isLight = false }) {
+  const brandRed = isLight ? '#E10600' : '#FF1801';
 
   return (
     <svg
-      viewBox="0 0 36 36"
+      viewBox="0 0 280 116"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       aria-hidden="true"
     >
-      <rect
-        x="1"
-        y="1"
-        width="34"
-        height="34"
-        rx="9"
-        fill={frameBg}
-        stroke={frameStroke}
-        strokeWidth="1.25"
-      />
-      {/* Top pitlane kerbing accent */}
-      <path d="M8 9.5H20.5L18.5 13H8V9.5Z" fill="#FFFFFF" />
-      {/* Forward swept crimson apex wing */}
+      {/* Checkered aerodynamic entry blocks */}
+      <path d="M15 74H38L29 88H6L15 74Z" fill={brandRed} />
+      <path d="M51 56H76L64.5 72.5H39.5L51 56Z" fill={brandRed} />
+      <path d="M64.5 74H89.5L75 93H50L64.5 74Z" fill={brandRed} />
+
+      {/* Swept motorsport P circuit ribbon */}
       <path
-        d="M8 26.5L14.2 15.5H23.5C26.4 15.5 28 13.8 28 11.4C28 10.6 27.7 9.9 27.3 9.5H23.2L20.8 13.7H11.5L6.5 22.8V26.5H8Z"
-        fill="#E10600"
+        d="M91 53L118 22C122 11 129 5 142 5H250C271 5 277 24 273 41C269 59 253 72 230 73H177L151 101C146 107 141 110 133 110H83L124 55C129 45 135 41 146 41H230L220 50H154C147 50 144 54 140 60L118 93C116 98 123 100 128 95L151 64C156 59 165 59 175 59H222C241 59 253 49 253 34C253 23 246 19 235 19H137C132 19 128 21 124 27L102 53H91Z"
+        fill={brandRed}
       />
-      {/* Lower silver telemetry blade */}
-      <path d="M13 26.5L17.4 19H27.8L25.4 23.2H18.4L16.5 26.5H13Z" fill="#E2E8F0" />
-      {/* Checkered timing gate micro-ticks */}
-      <rect x="24" y="24.5" width="4" height="2" rx="0.5" fill="#E10600" />
     </svg>
   );
 }
@@ -46,7 +34,7 @@ export default function PitwallLogo({ isLight = false, collapsed = false }) {
     <div className="inline-flex items-center gap-2.5 select-none">
       <PitwallMark
         isLight={isLight}
-        className="w-8 h-8 shrink-0 transition-transform duration-300 ease-out group-hover:scale-105"
+        className="w-11 h-5 shrink-0 transition-transform duration-300 ease-out group-hover:scale-105"
       />
       {!collapsed && (
         <div className="flex flex-col leading-none">

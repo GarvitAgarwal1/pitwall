@@ -129,7 +129,12 @@ The PitWall backend exposes 24 high-performance RESTful API endpoints organized 
    ```bash
    npm run dev
    ```
-4. Open your browser at `http://localhost:5173`.
+4. Open your browser at `http://localhost:3000`.
+
+If another local service uses port 8000, start Pitwall's backend on a free
+port. For example, run `uvicorn app.main:app --host 127.0.0.1 --port 18763 --reload`
+from `backend`, set `PITWALL_API_PROXY_TARGET=http://127.0.0.1:18763` in
+`frontend/.env`, and restart Vite.
 
 ---
 

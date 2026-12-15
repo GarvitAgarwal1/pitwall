@@ -282,9 +282,10 @@ export default function TeamDetailView({ teamId, onBack, onSelectTeam }) {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200 dark:border-white/[0.08] text-xs font-mono">
               <div>
                 <span className="text-[10px] uppercase text-slate-500 dark:text-slate-400 block">
-                  Team Chief
+                  {career.leadership_status === 'appointment_pending' ? '2026 team principal' : 'Team principal'}
                 </span>
                 <span className="font-bold text-slate-900 dark:text-white">{career.team_principal}</span>
+                {career.leadership_status === 'appointment_pending' && <span className="block text-slate-600 dark:text-slate-400">2027 appointment pending</span>}
               </div>
               <div>
                 <span className="text-[10px] uppercase text-slate-500 dark:text-slate-400 block">
@@ -305,13 +306,14 @@ export default function TeamDetailView({ teamId, onBack, onSelectTeam }) {
             {carUrl && !carImgErr ? (
               <img
                 src={carUrl}
-                alt={`${career.constructor_name} Livery`}
+                alt={`${career.constructor_name} 2026 car livery`}
                 className="max-h-36 sm:max-h-44 w-auto object-contain drop-shadow-md dark:drop-shadow-xl"
                 onError={() => setCarImgErr(true)}
               />
             ) : (
               <Shield className="w-12 h-12 text-slate-400" />
             )}
+            {carUrl && !carImgErr && <p className="text-xs text-slate-600 dark:text-slate-400">2026 livery reference</p>}
             {career.lineage && (
               <div className="text-[11px] font-mono text-slate-600 dark:text-slate-400 text-center mt-4 leading-relaxed">
                 {career.lineage}
@@ -322,10 +324,8 @@ export default function TeamDetailView({ teamId, onBack, onSelectTeam }) {
       </section>
 
       {/* All-Time Career KPI Strip */}
-      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+      <section className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { label: 'Constructors Titles', value: stats.wcc_titles ?? career.championships ?? 0, highlight: true },
-          { label: 'Drivers Titles', value: stats.wdc_titles ?? 0 },
           { label: 'Grand Prix Wins', value: stats.wins ?? 0 },
           { label: 'Pole Positions', value: stats.poles ?? 0 },
           { label: 'Podiums', value: stats.podiums ?? 0 },
@@ -338,13 +338,7 @@ export default function TeamDetailView({ teamId, onBack, onSelectTeam }) {
             <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
               {kpi.label}
             </div>
-            <div
-              className={`text-2xl sm:text-3xl font-black font-mono tabular-nums mt-1 ${
-                kpi.highlight && kpi.value > 0
-                  ? 'text-amber-600 dark:text-amber-400'
-                  : 'text-slate-950 dark:text-white'
-              }`}
-            >
+            <div className="text-2xl sm:text-3xl font-black font-mono tabular-nums mt-1 text-slate-950 dark:text-white">
               {kpi.value}
             </div>
           </div>

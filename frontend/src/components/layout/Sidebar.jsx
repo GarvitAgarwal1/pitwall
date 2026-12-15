@@ -83,7 +83,7 @@ export default function Sidebar({
             >
               <PitwallMark
                 isLight={isLight}
-                className="w-8 h-8 shrink-0 transition-transform duration-300 ease-out group-hover:scale-105"
+                className="w-11 h-5 shrink-0 transition-transform duration-300 ease-out group-hover:scale-105"
               />
               <div
                 className={`flex flex-col leading-none transition-all duration-200 group-hover:translate-x-0.5 whitespace-nowrap ${

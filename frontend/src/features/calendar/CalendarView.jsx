@@ -78,6 +78,9 @@ export default function CalendarView() {
       .then((res) => {
         if (active) setCalData(res);
       })
+      .catch(() => {
+        if (active) setCalData(null);
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -88,7 +91,7 @@ export default function CalendarView() {
 
   const races = calData?.races || [];
   const testing = calData?.pre_season_testing;
-  const sprintCount = races.filter((r) => r.is_sprint || r.sprint_date).length || 10;
+  const sprintCount = races.filter((r) => r.is_sprint || r.sprint_date).length;
 
   const selectedIndex = selectedRace
     ? races.findIndex((r) => r.round === selectedRace.round)
@@ -100,7 +103,7 @@ export default function CalendarView() {
   return (
     <div className="space-y-8">
       <SectionHeader
-        badge={`2027 World Championship • ${races.length || 24} Rounds • ${sprintCount} Sprints`}
+        badge={races.length ? `2027 World Championship • ${races.length} Rounds • ${sprintCount} Sprints` : '2027 World Championship'}
         title="2027 Formula 1 Calendar"
         subtitle="Official 2027 Grand Prix dates and weekend session schedules across all 24 circuits."
         rightContent={
@@ -383,6 +386,9 @@ export default function CalendarView() {
                       <span className="font-bold text-sm text-slate-900 dark:text-white truncate">
                         {sess.name}
                       </span>
+                      {sess.status === 'provisional' && (
+                        <span className="text-[10px] text-amber-800 dark:text-amber-300">Provisional</span>
+                      )}
                     </div>
 
                     <div className="text-left sm:text-right font-mono tabular-nums pl-[76px] sm:pl-0 shrink-0">

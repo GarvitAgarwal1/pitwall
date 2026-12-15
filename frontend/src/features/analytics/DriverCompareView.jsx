@@ -55,6 +55,7 @@ function DriverBadge({ code, color }) {
 }
 
 function DuelBar({ label, v1, v2, c1, c2, formatFn = (v) => v, lowerIsBetter = false }) {
+  const hasPair = v1 != null && v2 != null;
   const n1 = Number(v1) || 0;
   const n2 = Number(v2) || 0;
   const total = n1 + n2;
@@ -75,8 +76,8 @@ function DuelBar({ label, v1, v2, c1, c2, formatFn = (v) => v, lowerIsBetter = f
     }
   }
 
-  const d1Wins = lowerIsBetter ? n1 > 0 && (n2 === 0 || n1 < n2) : n1 > n2;
-  const d2Wins = lowerIsBetter ? n2 > 0 && (n1 === 0 || n2 < n1) : n2 > n1;
+  const d1Wins = hasPair && (lowerIsBetter ? n1 < n2 : n1 > n2);
+  const d2Wins = hasPair && (lowerIsBetter ? n2 < n1 : n2 > n1);
 
   return (
     <div className="space-y-1.5">
@@ -85,7 +86,7 @@ function DuelBar({ label, v1, v2, c1, c2, formatFn = (v) => v, lowerIsBetter = f
           className={`font-black tabular-nums ${d1Wins ? '' : 'text-slate-600 dark:text-slate-400'}`}
           style={d1Wins ? { color: c1 } : undefined}
         >
-          {formatFn(v1)}
+          {v1 == null ? '—' : formatFn(v1)}
         </span>
         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
           {label}
@@ -94,17 +95,17 @@ function DuelBar({ label, v1, v2, c1, c2, formatFn = (v) => v, lowerIsBetter = f
           className={`font-black tabular-nums ${d2Wins ? '' : 'text-slate-600 dark:text-slate-400'}`}
           style={d2Wins ? { color: c2 } : undefined}
         >
-          {formatFn(v2)}
+          {v2 == null ? '—' : formatFn(v2)}
         </span>
       </div>
       <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-slate-200 dark:bg-white/[0.08] p-0.5 gap-0.5">
         <div
           className="h-full rounded-l-full transition-all duration-500"
-          style={{ width: `${Math.max(4, pct1)}%`, backgroundColor: c1, opacity: d2Wins ? 0.45 : 1 }}
+          style={{ width: `${Math.max(4, pct1)}%`, backgroundColor: hasPair ? c1 : 'transparent', opacity: d2Wins ? 0.45 : 1 }}
         />
         <div
           className="h-full rounded-r-full transition-all duration-500"
-          style={{ width: `${Math.max(4, pct2)}%`, backgroundColor: c2, opacity: d1Wins ? 0.45 : 1 }}
+          style={{ width: `${Math.max(4, pct2)}%`, backgroundColor: hasPair ? c2 : 'transparent', opacity: d1Wins ? 0.45 : 1 }}
         />
       </div>
     </div>
@@ -208,6 +209,17 @@ function WeekendPointsCell({ p1, p2, c1, c2 }) {
   );
 }
 
+function driverCard(standing, details) {
+  return {
+    ...details,
+    name: details?.name ?? (standing ? `${standing.given_name} ${standing.family_name}` : '—'),
+    code: details?.code ?? standing?.driver_code,
+    constructor: details?.constructor ?? standing?.constructor_name ?? '—',
+    points: standing?.points ?? details?.points,
+    wins: standing?.wins ?? details?.wins,
+  };
+}
+
 export default function DriverCompareView({ compareParams = {} }) {
   const { theme } = usePreferences();
   const isLight = theme === 'light';
@@ -217,8 +229,15 @@ export default function DriverCompareView({ compareParams = {} }) {
   const [d2, setD2] = useState(() => String(compareParams?.d2 || 'russell'));
   const [rosterState, setRosterState] = useState({ season: 2026, drivers: FALLBACK_2026_DRIVERS });
   const roster = rosterState.drivers;
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [comparison, setComparison] = useState(null);
+  const sameSelection = d1.toLowerCase() === d2.toLowerCase();
+  const comparisonKey = JSON.stringify([season, d1, d2]);
+  const currentComparison = comparison?.key === comparisonKey ? comparison : null;
+  const response = currentComparison?.response;
+  const data = response?.data_source === 'unavailable' ? null : response;
+  const loadError = currentComparison?.error;
+  const rosterReady = rosterState.season === season;
+  const loading = !rosterReady || (!sameSelection && roster.length >= 2 && !currentComparison);
 
   useEffect(() => {
     if (compareParams?.season) setSeason(Number(compareParams.season));
@@ -246,17 +265,23 @@ export default function DriverCompareView({ compareParams = {} }) {
         const drivers = res?.standings || [];
         if (drivers.length > 0) {
           setRosterState({ season, drivers });
-          const ids = drivers.map((x) => String(x.driver_id || '').toLowerCase());
-          if (!ids.includes(d1.toLowerCase()) && drivers[0]) {
-            setD1(drivers[0].driver_id);
-          }
-          if (!ids.includes(d2.toLowerCase()) && drivers[1]) {
-            setD2(drivers[1].driver_id);
-          }
+          const findDriverId = (selection) => {
+            const key = selection.trim().toLowerCase();
+            const exact = drivers.find((driver) => driver.driver_id.toLowerCase() === key);
+            const aliases = drivers.filter((driver) =>
+              [driver.driver_code, driver.family_name].some((value) => value?.toLowerCase() === key)
+            );
+            return exact?.driver_id ?? (aliases.length === 1 ? aliases[0].driver_id : null);
+          };
+          const second = findDriverId(d2);
+          const first = findDriverId(d1) ?? drivers.find((driver) => driver.driver_id !== second)?.driver_id;
+          if (first) setD1(first);
+          const nextSecond = second ?? drivers.find((driver) => driver.driver_id !== first)?.driver_id;
+          if (nextSecond) setD2(nextSecond);
         } else if (season === 2026) {
           setRosterState({ season: 2026, drivers: FALLBACK_2026_DRIVERS });
         } else {
-          setRosterState((prev) => ({ season, drivers: prev.drivers }));
+          setRosterState({ season, drivers: [] });
         }
       })
       .catch(() => {
@@ -264,7 +289,7 @@ export default function DriverCompareView({ compareParams = {} }) {
         if (season === 2026) {
           setRosterState({ season: 2026, drivers: FALLBACK_2026_DRIVERS });
         } else {
-          setRosterState((prev) => ({ season, drivers: prev.drivers }));
+          setRosterState({ season, drivers: [] });
         }
       });
     return () => {
@@ -274,30 +299,30 @@ export default function DriverCompareView({ compareParams = {} }) {
 
   // Load detailed H2H comparison only once selected season roster is synchronized
   useEffect(() => {
-    if (rosterState.season !== season) {
-      setLoading(true);
-      return undefined;
-    }
+    if (!rosterReady || sameSelection || roster.length < 2) return undefined;
     let active = true;
-    setLoading(true);
     analyticsApi
       .getHeadToHead(season, d1, d2)
-      .then((res) => {
-        if (active) setData(res);
+      .then((response) => {
+        if (active) setComparison({ key: comparisonKey, response });
       })
-      .catch(() => {
-        if (active) setData(null);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+      .catch((error) => {
+        if (active) setComparison({
+          key: comparisonKey,
+          error: error.status === 422 ? error.message : 'Round-by-round comparison could not be loaded.',
+        });
       });
     return () => {
       active = false;
     };
-  }, [season, d1, d2, rosterState.season]);
+  }, [season, d1, d2, comparisonKey, sameSelection, rosterReady, roster.length]);
 
-  const drv1 = data?.driver1 || { driver_id: d1, name: d1, code: d1.slice(0, 3).toUpperCase(), constructor: '—', points: 0, wins: 0, podiums: 0, poles: 0, fastest_laps: 0, starts: 0, dnfs: 0, reliability_pct: 0, avg_grid: 0, avg_finish: 0, avg_positions_gained: 0, round_points: [] };
-  const drv2 = data?.driver2 || { driver_id: d2, name: d2, code: d2.slice(0, 3).toUpperCase(), constructor: '—', points: 0, wins: 0, podiums: 0, poles: 0, fastest_laps: 0, starts: 0, dnfs: 0, reliability_pct: 0, avg_grid: 0, avg_finish: 0, avg_positions_gained: 0, round_points: [] };
+  const standing1 = rosterReady ? roster.find((driver) => driver.driver_id === d1) : null;
+  const standing2 = rosterReady ? roster.find((driver) => driver.driver_id === d2) : null;
+  const hasStandings = standing1?.points != null && standing2?.points != null;
+  const hasCards = Boolean(data || hasStandings);
+  const drv1 = driverCard(standing1, data?.driver1);
+  const drv2 = driverCard(standing2, data?.driver2);
 
   const c1Raw = getTeamColor(drv1.constructor);
   const c2Raw = getTeamColor(drv2.constructor);
@@ -311,28 +336,13 @@ export default function DriverCompareView({ compareParams = {} }) {
   const r2 = data?.race_h2h?.[d2] ?? 0;
 
   const progressionData = useMemo(() => {
-    const rbr = data?.round_by_round || [];
-    if (rbr.length > 0) {
-      return rbr.map((row) => ({
-        round: `R${row.round}`,
-        race_name: row.race_name,
-        d1: row.d1_cumulative,
-        d2: row.d2_cumulative,
-      }));
-    }
-    const maxLen = Math.max(drv1.round_points?.length || 0, drv2.round_points?.length || 0);
-    const merged = [];
-    for (let i = 0; i < maxLen; i += 1) {
-      const p1 = drv1.round_points?.[i];
-      const p2 = drv2.round_points?.[i];
-      merged.push({
-        round: `R${p1?.round || p2?.round || i + 1}`,
-        d1: p1?.cumulative_points ?? 0,
-        d2: p2?.cumulative_points ?? 0,
-      });
-    }
-    return merged;
-  }, [data, drv1, drv2]);
+    return (data?.round_by_round || []).map((row) => ({
+      round: `R${row.round}`,
+      race_name: row.race_name,
+      d1: row.d1_cumulative,
+      d2: row.d2_cumulative,
+    }));
+  }, [data]);
 
   const handleSwap = () => {
     setD1(d2);
@@ -358,16 +368,17 @@ export default function DriverCompareView({ compareParams = {} }) {
           </div>
 
           <div className="min-w-0">
-            <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+            <label htmlFor="compare-driver-1" className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
               Driver 1
             </label>
             <select
+              id="compare-driver-1"
               value={d1}
               onChange={(e) => setD1(e.target.value)}
               className="w-full rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-[#090D16] px-3 py-2 text-xs font-mono font-bold text-slate-900 dark:text-white truncate"
             >
               {roster.map((drv) => (
-                <option key={`d1-${drv.driver_id}`} value={drv.driver_id}>
+                <option key={`d1-${drv.driver_id}`} value={drv.driver_id} disabled={drv.driver_id === d2 && !sameSelection}>
                   {drv.given_name} {drv.family_name} ({drv.constructor_name})
                 </option>
               ))}
@@ -378,22 +389,25 @@ export default function DriverCompareView({ compareParams = {} }) {
             type="button"
             onClick={handleSwap}
             title="Swap drivers"
+            aria-label="Swap drivers"
+            disabled={sameSelection || roster.length < 2}
             className="h-9 w-full md:w-10 px-3 rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 flex items-center justify-center transition-colors"
           >
             <ArrowLeftRight className="w-4 h-4" />
           </button>
 
           <div className="min-w-0">
-            <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+            <label htmlFor="compare-driver-2" className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
               Driver 2
             </label>
             <select
+              id="compare-driver-2"
               value={d2}
               onChange={(e) => setD2(e.target.value)}
               className="w-full rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-[#090D16] px-3 py-2 text-xs font-mono font-bold text-slate-900 dark:text-white truncate"
             >
               {roster.map((drv) => (
-                <option key={`d2-${drv.driver_id}`} value={drv.driver_id}>
+                <option key={`d2-${drv.driver_id}`} value={drv.driver_id} disabled={drv.driver_id === d1 && !sameSelection}>
                   {drv.given_name} {drv.family_name} ({drv.constructor_name})
                 </option>
               ))}
@@ -402,10 +416,16 @@ export default function DriverCompareView({ compareParams = {} }) {
         </div>
       </section>
 
-      {loading && !data ? (
+      {sameSelection ? (
+        <p role="status" className="py-10 text-center text-sm text-slate-600 dark:text-slate-300">Select two different drivers to compare.</p>
+      ) : !hasCards && loading ? (
         <div className="py-20 text-center text-sm font-mono text-slate-500 dark:text-slate-400">
-          Loading {season} Grand Prix telemetry & classification duel...
+          Loading {season} Grand Prix results…
         </div>
+      ) : !hasCards ? (
+        <p role="status" className="py-10 text-center text-sm text-slate-600 dark:text-slate-300">
+          {loadError || `Comparison data is unavailable for ${season}.`}
+        </p>
       ) : (
         <>
           {data?.scoring_note && (
@@ -437,17 +457,17 @@ export default function DriverCompareView({ compareParams = {} }) {
                       <div className="text-[10px] font-mono font-bold uppercase tracking-widest" style={{ color }}>
                         {side} · {drv.constructor}
                       </div>
-                      <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">
+                      <h2 className="break-words text-lg sm:text-2xl font-black text-slate-900 dark:text-white">
                         {drv.name}
                       </h2>
                       <div className="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5">
-                        {drv.starts} Starts · Best Finish {drv.best_finish ? `P${drv.best_finish}` : '—'}
+                        {drv.starts == null ? 'Season standings' : `${drv.starts} starts · Best finish ${drv.best_finish ? `P${drv.best_finish}` : '—'}`}
                       </div>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
                     <div className="text-3xl font-black font-mono tabular-nums" style={{ color }}>
-                      {drv.points}
+                      {drv.points ?? '—'}
                     </div>
                     <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       {season} PTS
@@ -457,19 +477,19 @@ export default function DriverCompareView({ compareParams = {} }) {
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-4 border-t border-slate-200 dark:border-white/[0.06] text-center">
                   <div>
-                    <div className="text-lg font-black font-mono tabular-nums text-slate-900 dark:text-white">{drv.wins}</div>
+                    <div className="text-lg font-black font-mono tabular-nums text-slate-900 dark:text-white">{drv.wins ?? '—'}</div>
                     <div className="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400">Wins</div>
                   </div>
                   <div>
-                    <div className="text-lg font-black font-mono tabular-nums text-slate-900 dark:text-white">{drv.podiums}</div>
+                    <div className="text-lg font-black font-mono tabular-nums text-slate-900 dark:text-white">{drv.podiums ?? '—'}</div>
                     <div className="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400">Podiums</div>
                   </div>
                   <div>
-                    <div className="text-lg font-black font-mono tabular-nums text-slate-900 dark:text-white">{drv.poles ?? 0}</div>
+                    <div className="text-lg font-black font-mono tabular-nums text-slate-900 dark:text-white">{drv.poles ?? '—'}</div>
                     <div className="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400">Poles</div>
                   </div>
                   <div>
-                    <div className="text-lg font-black font-mono tabular-nums text-slate-900 dark:text-white">{drv.fastest_laps ?? 0}</div>
+                    <div className="text-lg font-black font-mono tabular-nums text-slate-900 dark:text-white">{drv.fastest_laps ?? '—'}</div>
                     <div className="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400">Fast Laps</div>
                   </div>
                 </div>
@@ -478,6 +498,12 @@ export default function DriverCompareView({ compareParams = {} }) {
           </div>
 
           {/* Duel Bars + Cumulative Points Curve */}
+          {progressionData.length === 0 && (
+            <p role="status" className="text-sm text-slate-600 dark:text-slate-300">
+              {loading ? 'Loading round-by-round results…' : loadError || 'Round-by-round results are unavailable.'}
+            </p>
+          )}
+          {progressionData.length > 0 && (
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
             <section className="xl:col-span-5 rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-5 space-y-4 shadow-sm dark:shadow-none">
               <div className="flex items-center justify-between">
@@ -494,7 +520,7 @@ export default function DriverCompareView({ compareParams = {} }) {
               <DuelBar label="Race Wins" v1={drv1.wins} v2={drv2.wins} c1={c1} c2={c2} />
               <DuelBar label="Podiums" v1={drv1.podiums} v2={drv2.podiums} c1={c1} c2={c2} />
               <DuelBar
-                label="Avg Qualifying Grid (Lower = Better)"
+                label="Average starting position"
                 v1={drv1.avg_grid}
                 v2={drv2.avg_grid}
                 c1={c1}
@@ -578,6 +604,7 @@ export default function DriverCompareView({ compareParams = {} }) {
             </section>
           </div>
 
+          )}
           {/* Round-by-Round Quali & Race Comparison */}
           {data?.round_by_round?.length > 0 && (
             <section className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] overflow-hidden shadow-sm dark:shadow-none">

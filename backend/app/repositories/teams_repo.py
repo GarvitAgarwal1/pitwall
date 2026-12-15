@@ -37,7 +37,7 @@ class TeamsRepository:
             return None
 
         cid = team["constructor_id"]
-        cache_key = f"teams:career:v2:{cid}"
+        cache_key = f"teams:career:v3:{cid}"
         cached = await cache.get(cache_key)
         if isinstance(cached, dict) and cached.get("constructor_id") == cid:
             return cached
@@ -109,7 +109,7 @@ class TeamsRepository:
         return result
 
     async def get_historical_constructors(self, season: int) -> Dict[str, Any]:
-        cache_key = f"teams:history:v2:{season}"
+        cache_key = f"teams:history:v3:{season}"
         cached = await cache.get(cache_key)
         if isinstance(cached, dict) and "standings" in cached:
             return cached
@@ -130,7 +130,8 @@ class TeamsRepository:
             "standings": items,
             "registry_count": len(raw_list),
         }
-        await cache.set(cache_key, payload, ttl=86400)
+        if items:
+            await cache.set(cache_key, payload, ttl=86400)
         return payload
 
 

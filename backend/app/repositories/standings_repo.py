@@ -144,13 +144,7 @@ class StandingsRepository:
             s26 = load_season_2026()
             return s26.get("total_rounds", 23), s26.get("driver_standings", []), "2026 Final Classification"
 
-        # Fallback if offline for older historical years: return 2026 snapshot with clear note
-        s26 = load_season_2026()
-        return (
-            s26.get("total_rounds", 23),
-            s26.get("driver_standings", []),
-            f"Upstream API offline; displaying 2026 baseline instead of {year}.",
-        )
+        return None, [], f"Driver standings are unavailable for {year}."
 
     async def get_constructor_standings(
         self, season_str: str
@@ -206,12 +200,10 @@ class StandingsRepository:
         if snap and snap.get("items"):
             return snap.get("round"), snap["items"], None
 
-        s26 = load_season_2026()
-        return (
-            s26.get("total_rounds", 23),
-            s26.get("constructor_standings", []),
-            None if year == 2026 else f"Upstream API offline; displaying 2026 baseline instead of {year}.",
-        )
+        if year == 2026:
+            s26 = load_season_2026()
+            return s26.get("total_rounds", 23), s26.get("constructor_standings", []), "2026 Final Classification"
+        return None, [], f"Constructor standings are unavailable for {year}."
 
     @staticmethod
     def _parse_jolpica_drivers(standings_list: Dict[str, Any]) -> Tuple[Optional[int], List[Dict[str, Any]], Optional[str]]:

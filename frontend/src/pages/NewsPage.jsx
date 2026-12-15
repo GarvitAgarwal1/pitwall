@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Clock,
   ExternalLink,
@@ -28,9 +28,9 @@ const SOURCE_STYLES = {
 };
 
 function formatRelativeTime(dateStr) {
-  if (!dateStr) return 'Recent';
+  if (!dateStr) return 'Publication time unavailable';
   const ts = Date.parse(dateStr);
-  if (Number.isNaN(ts)) return dateStr;
+  if (Number.isNaN(ts)) return 'Publication time unavailable';
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
   if (diffSec < 60) return 'Just now';
   if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
@@ -90,24 +90,38 @@ export default function NewsPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [feedUnavailable, setFeedUnavailable] = useState(false);
+  const refreshInProgress = useRef(false);
+  const requestId = useRef(0);
 
   const fetchNews = useCallback((forceRefresh = false) => {
+    if (refreshInProgress.current) return;
+    const id = ++requestId.current;
     if (forceRefresh) {
+      refreshInProgress.current = true;
       setRefreshing(true);
-    } else {
-      setLoading(true);
     }
 
     apiClient
-      .get(`/news?limit=84${forceRefresh ? '&refresh=true' : ''}`)
+      .get('/news', {
+        params: { limit: 84, refresh: forceRefresh || undefined },
+        cacheTtlMs: 3000,
+      })
       .then((res) => {
-        if (res?.articles?.length > 0) {
-          setArticles(res.articles);
-          setLastUpdated(res.refreshed_at || new Date().toISOString());
+        if (id !== requestId.current) return;
+        const unavailable = !res || res.status === 'unavailable';
+        setFeedUnavailable(unavailable);
+        if (!unavailable) {
+          setArticles(res.articles || []);
+          setLastUpdated(res.refreshed_at);
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (id === requestId.current) setFeedUnavailable(true);
+      })
       .finally(() => {
+        if (id !== requestId.current) return;
+        refreshInProgress.current = false;
         setLoading(false);
         setRefreshing(false);
       });
@@ -115,9 +129,19 @@ export default function NewsPage() {
 
   useEffect(() => {
     fetchNews(false);
-    const timer = setInterval(() => fetchNews(true), 120000);
-    return () => clearInterval(timer);
+    const timer = setInterval(() => fetchNews(false), 120000);
+    return () => {
+      clearInterval(timer);
+      requestId.current += 1;
+      refreshInProgress.current = false;
+    };
   }, [fetchNews]);
+
+  useEffect(() => {
+    if (!lastUpdated || Date.now() - Date.parse(lastUpdated) < 300000) return;
+    const timer = setTimeout(() => fetchNews(), 6000);
+    return () => clearTimeout(timer);
+  }, [fetchNews, lastUpdated]);
 
   const showHero = articles.length >= 4;
   const leadArticle = showHero ? articles[0] : null;
@@ -135,7 +159,7 @@ export default function NewsPage() {
             {lastUpdated && (
               <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-500 dark:text-slate-400">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                Updated {formatRelativeTime(lastUpdated)}
+                Feed checked {formatRelativeTime(lastUpdated).toLowerCase()}
               </span>
             )}
             <button
@@ -151,13 +175,17 @@ export default function NewsPage() {
         }
       />
 
+      {feedUnavailable && articles.length > 0 && (
+        <p role="status" className="text-xs text-amber-800 dark:text-amber-300">Feed unavailable. Showing previously loaded stories.</p>
+      )}
+
       {loading && articles.length === 0 ? (
         <div className="py-20 text-center text-sm font-mono text-slate-500 dark:text-slate-400">
           Loading latest Formula 1 stories...
         </div>
       ) : articles.length === 0 ? (
-        <div className="py-20 text-center text-sm font-mono text-slate-500 dark:text-slate-400">
-          No stories available right now.
+        <div role="status" className="py-20 text-center text-sm font-mono text-slate-500 dark:text-slate-400">
+          {feedUnavailable ? 'News feeds are temporarily unavailable.' : 'No stories are available yet.'}
         </div>
       ) : (
         <div className="space-y-8">

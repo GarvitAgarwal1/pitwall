@@ -2,6 +2,7 @@
 
 import os
 import sys
+from unittest.mock import AsyncMock
 import pytest
 from fastapi.testclient import TestClient
 
@@ -349,7 +350,7 @@ def test_get_live_race_control():
 # =====================================================================
 
 def test_list_circuits():
-    res = client.get("/api/circuits?limit=10&offset=0")
+    res = client.get("/api/circuits")
     assert res.status_code == 200
     data = res.json()
     model = CircuitsListResponse(**data)
@@ -358,32 +359,58 @@ def test_list_circuits():
     assert c.circuit_id != ""
     assert c.length_km > 0
     assert c.turns > 0
+    madring = next(circuit for circuit in model.circuits if circuit.circuit_id == "madring")
+    assert (madring.length_km, madring.laps, madring.race_distance_km) == (5.414, 57, 308.399)
 
 
-def test_get_circuit_history():
+def test_get_circuit_history(monkeypatch):
+    from app.clients.jolpica import jolpica_client
+
+    monkeypatch.setattr(jolpica_client, "get_circuit_history", AsyncMock(return_value={
+        "winners": [],
+        "poles": [{
+            "season": "2024",
+            "QualifyingResults": [{
+                "Driver": {"givenName": "Charles", "familyName": "Leclerc"},
+                "Q3": "1:10.270",
+            }],
+        }],
+    }))
     res = client.get("/api/circuits/monaco/history")
     assert res.status_code == 200
     data = res.json()
     model = CircuitHistoryResponse(**data)
     assert model.circuit_id == "monaco"
     assert len(model.past_winners) > 0
-    assert len(model.past_pole_sitters) > 0
+    assert [pole.time for pole in model.past_pole_sitters] == ["1:10.270"]
 
 
 # =====================================================================
 # 8. News (Endpoint 22)
 # =====================================================================
 
-def test_get_news():
+def test_get_news(monkeypatch):
+    from app.clients.rss import rss_client
+
+    fetched_at = "2026-12-16T08:00:00Z"
+    get_news = AsyncMock(return_value=[{
+        "title": "Formula 1 season review",
+        "link": "https://example.com/season-review",
+        "source": "BBC F1",
+        "pub_date": "2026-12-16T07:00:00Z",
+    }])
+    monkeypatch.setattr(rss_client, "get_news", get_news)
+    monkeypatch.setattr(rss_client, "get_news_refresh_time", AsyncMock(return_value=fetched_at))
+
     res = client.get("/api/news?limit=5&source=all")
     assert res.status_code == 200
     data = res.json()
     model = NewsFeedResponse(**data)
-    assert model.count == len(model.articles)
-    assert model.count > 0
-    art = model.articles[0]
-    assert art.title != ""
-    assert art.source != ""
+    assert model.count == len(model.articles) == 1
+    assert model.status == "available"
+    assert model.refreshed_at == fetched_at
+    assert model.articles[0].source == "BBC Sport"
+    get_news.assert_awaited_once_with(limit=5, source="all", force_refresh=False)
 
 
 # =====================================================================

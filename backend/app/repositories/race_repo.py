@@ -55,7 +55,7 @@ class RaceRepository:
 
         if year == 2026:
             return load_season_2026().get("races", [])
-        return load_season_2026().get("races", [])
+        return []
 
     @staticmethod
     def _format_jolpica_schedule(raw_races: List[Dict[str, Any]], year: int) -> List[Dict[str, Any]]:

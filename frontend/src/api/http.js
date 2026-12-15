@@ -99,10 +99,12 @@ http.get = (url, config = {}) => {
 
   let shared = INFLIGHT_GET.get(key);
   if (!shared) {
-    const { signal: _callerSignal, ...forwardConfig } = config || {};
+    const { signal: _callerSignal, cacheResponse, ...forwardConfig } = config || {};
     shared = rawGet(url, forwardConfig)
       .then((data) => {
-        setCachedGet(key, data, config?.cacheTtlMs || resolveGetTtlMs(url));
+        if (!cacheResponse || cacheResponse(data)) {
+          setCachedGet(key, data, config?.cacheTtlMs || resolveGetTtlMs(url));
+        }
         return data;
       })
       .finally(() => {

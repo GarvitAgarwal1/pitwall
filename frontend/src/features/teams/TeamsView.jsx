@@ -69,7 +69,7 @@ function CarLiveryImage({ constructorId, constructorName, color, large = false }
   return (
     <img
       src={carUrl}
-      alt={`${constructorName} Car Livery`}
+      alt={`${constructorName} 2026 car livery`}
       className={`${large ? 'h-28 sm:h-36 max-w-full' : 'h-12 sm:h-[52px] max-w-full'} w-auto object-contain select-none drop-shadow-md dark:drop-shadow-xl`}
       loading="lazy"
       onError={() => setFailed(true)}
@@ -206,8 +206,10 @@ export default function TeamsView({ onSelectTeam }) {
                 {/* Team Metadata & Car Livery */}
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-1">
                   <div className="text-[11px] font-mono text-slate-600 dark:text-slate-400 space-y-0.5 min-w-0 flex-1">
-                    <div className="truncate">
-                      Chief: <span className="text-slate-900 dark:text-slate-100 font-bold">{team.team_principal}</span>
+                    <div>
+                      {team.leadership_status === 'appointment_pending' ? '2026 team principal: ' : 'Chief: '}
+                      <span className="text-slate-900 dark:text-slate-100 font-bold">{team.team_principal}</span>
+                      {team.leadership_status === 'appointment_pending' && <span className="block">2027 appointment pending</span>}
                     </div>
                     <div className="truncate">
                       Power Unit: <span className="text-slate-900 dark:text-slate-200 font-semibold">{team.power_unit}</span>
@@ -216,12 +218,13 @@ export default function TeamsView({ onSelectTeam }) {
                       Base: <span className="text-slate-800 dark:text-slate-300">{team.base}</span>
                     </div>
                   </div>
-                  <div className="w-full sm:w-[252px] shrink-0 flex items-center justify-center sm:justify-end rounded-xl px-1.5 py-1.5 bg-slate-100/80 dark:bg-transparent">
+                  <div className="w-full sm:w-[252px] shrink-0 flex flex-col items-center sm:items-end rounded-xl px-1.5 py-1.5 bg-slate-100/80 dark:bg-transparent">
                     <CarLiveryImage
                       constructorId={team.constructor_id}
                       constructorName={team.constructor_name}
                       color={inkColor}
                     />
+                    {getCurrentCarImage(team.constructor_id) && <span className="text-[10px] text-slate-600 dark:text-slate-400">2026 livery reference</span>}
                   </div>
                 </div>
               </button>

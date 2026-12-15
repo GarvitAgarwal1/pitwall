@@ -6,6 +6,7 @@ from email.utils import parsedate_to_datetime
 import html
 import logging
 import re
+import time
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 import xml.etree.ElementTree as ET
@@ -19,6 +20,9 @@ ATOM_NS = "{http://www.w3.org/2005/Atom}"
 MEDIA_NS = "http://search.yahoo.com/mrss/"
 DC_NS = "http://purl.org/dc/elements/1.1/"
 CONTENT_NS = "http://purl.org/rss/1.0/modules/content/"
+NEWS_FRESH_SECONDS = 300
+NEWS_SNAPSHOT_SECONDS = 86400
+NEWS_RETRY_SECONDS = 30
 
 DEFAULT_FEEDS: Dict[str, str] = {
     "Formula 1": "https://www.formula1.com/en/latest/all.xml",
@@ -192,7 +196,7 @@ def _parse_datetime_utc(date_str: str) -> Tuple[float, str]:
         dt_utc = dt.astimezone(timezone.utc)
         return dt_utc.timestamp(), dt_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
     except Exception:
-        return 0.0, s
+        return 0.0, ""
 
 
 def _classify_category(title: str, description: str, source: str) -> str:
@@ -263,13 +267,15 @@ class RSSClient:
         self,
         feeds: Optional[Dict[str, str]] = None,
         cache_client: Optional[DualModeCache] = None,
-        timeout: float = 10.0,
+        timeout: float = 3.0,
     ) -> None:
         self.feeds = feeds or DEFAULT_FEEDS
         self.cache = cache_client or cache
         self.timeout = timeout
         self._client: Optional[httpx.AsyncClient] = None
         self._inflight: Dict[tuple, asyncio.Future] = {}
+        self._news_refreshes: Dict[str, asyncio.Task] = {}
+        self._news_retry_after: Dict[str, float] = {}
 
     async def _get_http_client(self) -> httpx.AsyncClient:
         if self._client is None or self._client.is_closed:
@@ -282,6 +288,11 @@ class RSSClient:
         return self._client
 
     async def close(self) -> None:
+        refreshes = list(self._news_refreshes.values())
+        for task in refreshes:
+            task.cancel()
+        if refreshes:
+            await asyncio.gather(*refreshes, return_exceptions=True)
         if self._client and not self._client.is_closed:
             await self._client.aclose()
             self._client = None
@@ -298,8 +309,8 @@ class RSSClient:
     ) -> None:
         """Fetch og:image (and publish time for official F1) when feeds omit enclosures (30m cached)."""
         candidates = [
-            (idx, art)
-            for idx, art in enumerate(articles[:8])
+            art
+            for art in articles[:8]
             if not art.get("thumbnail_url")
             or (source_name == "Formula 1" and not art.get("pub_date"))
         ]
@@ -309,11 +320,11 @@ class RSSClient:
         client = await self._get_http_client()
         sem = asyncio.Semaphore(6)
 
-        async def enrich_one(idx: int, art: Dict[str, Any]) -> None:
+        async def enrich_one(art: Dict[str, Any]) -> None:
             url = art.get("link")
             if not url or not url.startswith("http"):
                 return
-            meta_key = f"rss:v2:ogmeta:{url}"
+            meta_key = f"rss:v3:ogmeta:{url}"
             cached_meta = await self.cache.get(meta_key)
             if isinstance(cached_meta, dict):
                 if cached_meta.get("thumbnail_url") and not art.get("thumbnail_url"):
@@ -330,19 +341,17 @@ class RSSClient:
                     resp = await client.get(url, timeout=2.5)
                     if resp.status_code != 200:
                         return
-                    body = resp.text[:32768]
+                    body = resp.text[:524288]
                     img = _extract_og_image_from_html(body)
                     ts, iso_dt = (0.0, "")
                     if not art.get("pub_date"):
                         dt_m = re.search(
-                            r'(?:datePublished|publishedTime|article:published_time)[^0-9]{1,25}(202\d-\d{2}-\d{2}T[0-9:.+-Z]+)',
-                            body,
+                            r'(?:datePublished|publishedTime|article:published_time)[^0-9]{1,40}'
+                            r'(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))',
+                            html.unescape(body),
                         )
                         if dt_m:
                             ts, iso_dt = _parse_datetime_utc(dt_m.group(1))
-                        elif source_name == "Formula 1":
-                            ts = datetime.now(timezone.utc).timestamp() - idx * 300.0
-                            iso_dt = datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
                     meta = {"thumbnail_url": img, "pub_date": iso_dt, "_ts": ts}
                     await self.cache.set(meta_key, meta, ttl=21600)
@@ -356,7 +365,7 @@ class RSSClient:
                 except Exception:
                     pass
 
-        await asyncio.gather(*(enrich_one(i, a) for i, a in candidates))
+        await asyncio.gather(*(enrich_one(article) for article in candidates))
 
     async def _enrich_f1_official(self, articles: List[Dict[str, Any]]) -> None:
         """Backwards-compatible wrapper for Formula 1 article metadata enrichment."""
@@ -366,7 +375,7 @@ class RSSClient:
         self, source_name: str, url: str, force_refresh: bool = False
     ) -> List[Dict[str, Any]]:
         """Fetch, parse, and cleanse a single RSS/Atom feed with 5-minute TTL & coalescing."""
-        cache_key = f"rss:v4:feed:{source_name}"
+        cache_key = f"rss:v5:feed:{source_name}"
         if not force_refresh:
             cached = await self.cache.get(cache_key)
             if cached is not None and isinstance(cached, list):
@@ -380,17 +389,25 @@ class RSSClient:
 
         fut: asyncio.Future = loop.create_future()
         self._inflight[flight_key] = fut
-        client = await self._get_http_client()
         try:
-            response = await client.get(url)
-            response.raise_for_status()
+            async with asyncio.timeout(self.timeout):
+                client = await self._get_http_client()
+                response = await client.get(url)
+                response.raise_for_status()
             articles = self.parse_feed_xml(response.text, source_name)
             if articles:
-                await self._enrich_article_metadata(articles, source_name=source_name)
+                try:
+                    async with asyncio.timeout(1.0):
+                        await self._enrich_article_metadata(articles, source_name=source_name)
+                except TimeoutError:
+                    pass
             await self.cache.set(cache_key, articles, ttl=300)
             if not fut.done():
                 fut.set_result(articles)
             return articles
+        except asyncio.CancelledError:
+            fut.cancel()
+            raise
         except Exception as exc:
             logger.warning(f"Error fetching RSS feed from {source_name} ({url}): {exc}")
             if not fut.done():
@@ -436,8 +453,6 @@ class RSSClient:
                 clean_desc = _strip_html(desc_el.text if desc_el is not None and desc_el.text else "")
 
                 pub_el = elem.find(f"{ATOM_NS}published")
-                if pub_el is None or not pub_el.text:
-                    pub_el = elem.find(f"{ATOM_NS}updated")
                 raw_pub = pub_el.text.strip() if pub_el is not None and pub_el.text else ""
                 ts, iso_pub = _parse_datetime_utc(raw_pub)
 
@@ -497,8 +512,8 @@ class RSSClient:
                     "title": title,
                     "description": clean_desc or title,
                     "link": link,
-                    "pubDate": iso_pub or raw_pub,
-                    "pub_date": iso_pub or raw_pub,
+                    "pubDate": iso_pub,
+                    "pub_date": iso_pub,
                     "_ts": ts,
                     "source": source_name,
                     "category": _classify_category(title, clean_desc, source_name),
@@ -516,13 +531,60 @@ class RSSClient:
         source: str = "all",
         force_refresh: bool = False,
     ) -> List[Dict[str, Any]]:
-        """Concurrently fetch, cleanse, deduplicate, and sort F1 news descending by timestamp."""
-        agg_key = f"rss:v5:agg:{source.lower()}"
-        if not force_refresh:
-            cached_agg = await self.cache.get(agg_key)
-            if isinstance(cached_agg, list) and cached_agg:
-                return cached_agg[:limit]
+        """Serve the latest available snapshot while refreshing expired headlines."""
+        source = source.lower()
+        if source != "all" and not any(name.lower() == source for name in self.feeds):
+            return []
 
+        key = f"rss:v7:agg:{source}"
+        now = time.time()
+        snapshot = await self.cache.get(key) or {}
+        articles = snapshot.get("articles", [])
+        if not force_refresh and (
+            now - snapshot.get("timestamp", 0) < NEWS_FRESH_SECONDS
+            or now < self._news_retry_after.get(key, 0)
+        ):
+            return articles[:limit]
+
+        refresh = self._news_refreshes.get(key)
+        if refresh is None:
+            refresh = asyncio.create_task(self._refresh_news(key, source, force_refresh))
+            self._news_refreshes[key] = refresh
+
+        if articles and not force_refresh:
+            return articles[:limit]
+        return (await asyncio.shield(refresh))[:limit]
+
+    async def get_news_refresh_time(self, source: str) -> Optional[str]:
+        snapshot = await self.cache.get(f"rss:v7:agg:{source.lower()}") or {}
+        return snapshot.get("refreshed_at")
+
+    async def _refresh_news(
+        self, key: str, source: str, force_refresh: bool,
+    ) -> List[Dict[str, Any]]:
+        try:
+            articles = await self._collect_news(source, force_refresh)
+            if articles:
+                refreshed_at = datetime.now(timezone.utc)
+                await self.cache.set(
+                    key,
+                    {
+                        "articles": articles,
+                        "refreshed_at": refreshed_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                        "timestamp": refreshed_at.timestamp(),
+                    },
+                    ttl=NEWS_SNAPSHOT_SECONDS,
+                )
+                self._news_retry_after.pop(key, None)
+                return articles
+        except Exception as exc:
+            logger.warning("Error refreshing RSS headlines: %s", exc)
+        finally:
+            self._news_refreshes.pop(key, None)
+        self._news_retry_after[key] = time.time() + NEWS_RETRY_SECONDS
+        return []
+
+    async def _collect_news(self, source: str, force_refresh: bool) -> List[Dict[str, Any]]:
         all_articles: List[Dict[str, Any]] = []
 
         if source != "all":
@@ -575,9 +637,7 @@ class RSSClient:
                 seen_titles.add(title_sig)
             deduped.append(art)
 
-        if deduped:
-            await self.cache.set(agg_key, deduped, ttl=300)
-        return deduped[:limit]
+        return deduped
 
 
 rss_client = RSSClient()
