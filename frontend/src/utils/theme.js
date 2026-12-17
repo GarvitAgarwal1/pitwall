@@ -103,7 +103,7 @@ const TEAM_ALIASES = {
 export function getTeamColor(identifier) {
   if (!identifier) return TEAM_COLORS.default;
   const key = String(identifier).trim().toLowerCase();
-  return TEAM_ALIASES[key] || TEAM_COLORS[key] || TEAM_COLORS.default;
+  return TEAM_ALIASES[key] || TEAM_COLORS[key] || TEAM_ALIASES[key.replaceAll('_', ' ')] || TEAM_COLORS.default;
 }
 
 const LIGHT_MODE_INK_MAP = {
@@ -126,6 +126,52 @@ export function getAccessibleAccentColor(hexColor, isLight = false) {
   if (!isLight || !hexColor) return hexColor;
   const norm = String(hexColor).trim().toUpperCase();
   return LIGHT_MODE_INK_MAP[norm] || hexColor;
+}
+
+function rgb(hexColor) {
+  return hexColor.slice(1).match(/../g).map((channel) => parseInt(channel, 16));
+}
+
+function luminance(channels) {
+  const [red, green, blue] = channels.map((channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function contrast(first, second) {
+  const a = luminance(first);
+  const b = luminance(second);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+export function getContrastTextColor(hexColor) {
+  return luminance(rgb(hexColor)) > 0.179 ? '#000000' : '#FFFFFF';
+}
+
+export function getComparisonColors(firstColor, secondColor, isLight) {
+  // Both surfaces are slightly more demanding than the actual chart or highlighted cell.
+  const surface = rgb(isLight ? '#DCE1E9' : '#384152');
+  const target = isLight ? 0 : 255;
+  const readable = (color) => {
+    const original = rgb(getAccessibleAccentColor(color, isLight));
+    for (let step = 0; step <= 20; step += 1) {
+      const adjusted = original.map((channel) => Math.round(channel + (target - channel) * (step / 20)));
+      if (contrast(adjusted, surface) >= 4.5) {
+        return `#${adjusted.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+      }
+    }
+    return isLight ? '#000000' : '#FFFFFF';
+  };
+
+  const first = readable(firstColor);
+  const second = readable(secondColor);
+  const firstRgb = rgb(first);
+  const distance = (color) => Math.hypot(...rgb(color).map((channel, index) => channel - firstRgb[index]));
+  if (distance(second) >= 65) return [first, second];
+  const alternatives = ['#F59E0B', '#2563EB', '#C026D3'].map(readable);
+  return [first, alternatives.sort((a, b) => distance(b) - distance(a))[0]];
 }
 
 export const TYRE_COMPOUNDS = {

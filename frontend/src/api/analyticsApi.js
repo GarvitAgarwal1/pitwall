@@ -14,7 +14,11 @@ export const analyticsApi = {
     http.get('/analytics/telemetry-compare', { params: lap && lap > 0 ? { season, round, d1, d2, lap } : { season, round, d1, d2 }, timeout: 25000 }),
 
   getHeadToHead: (season = 2026, d1 = 'antonelli', d2 = 'russell') =>
-    http.get('/analytics/h2h', { params: { season, d1, d2 }, timeout: 25000 }),
+    http.get('/analytics/h2h', {
+      params: { season, d1, d2 },
+      timeout: 25000,
+      cacheResponse: (result) => result?.data_source === 'jolpica' && !result.coverage_note,
+    }),
 
   getTeammateH2H: (season = 2026) =>
     http.get('/analytics/teammate-h2h', { params: { season }, timeout: 25000 }),

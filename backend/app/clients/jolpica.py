@@ -84,9 +84,13 @@ class JolpicaClient:
             if not fut.done():
                 fut.set_result(result)
             return result
+        except asyncio.CancelledError:
+            fut.cancel()
+            raise
         except BaseException as exc:
             if not fut.done():
                 fut.set_exception(exc)
+                fut.exception()
             raise
         finally:
             self._inflight.pop(flight_key, None)
@@ -152,7 +156,30 @@ class JolpicaClient:
         """Fetch driver championship standings for a season."""
         path = f"{season}/driverStandings"
         ttl = 3600 if season == "current" else 86400
-        return await self._request(path, ttl=ttl)
+        data = await self._request(path, ttl=ttl)
+        table = data.get("StandingsTable", {})
+        lists = table.get("StandingsLists", [])
+        if not lists or not lists[0].get("DriverStandings"):
+            return data
+        first = lists[0]
+        drivers = first["DriverStandings"]
+        try:
+            total = int(data.get("total", len(drivers)))
+        except (TypeError, ValueError):
+            return data
+        if total <= len(drivers):
+            return data
+
+        more = await self._request(path, params={"limit": 100, "offset": len(drivers)}, ttl=ttl)
+        extra = more.get("StandingsTable", {}).get("StandingsLists", [])
+        if not extra or (extra[0].get("season"), extra[0].get("round")) != (first.get("season"), first.get("round")):
+            return data
+        merged = {
+            row.get("Driver", {}).get("driverId") or row.get("position"): row
+            for row in (*drivers, *extra[0].get("DriverStandings", []))
+        }
+        full = {**first, "DriverStandings": list(merged.values())}
+        return {**data, "StandingsTable": {**table, "StandingsLists": [full, *lists[1:]]}}
 
     async def get_constructor_standings(self, season: str = "current") -> Dict[str, Any]:
         """Fetch constructor championship standings for a season."""
@@ -193,7 +220,7 @@ class JolpicaClient:
         ttl: int = 86400,
     ) -> List[Dict[str, Any]]:
         """Fetch and merge paginated RaceTable endpoints in parallel chunks with single-flight coalescing."""
-        agg_key = f"jolpica:paged:v2:{path}:{row_key}"
+        agg_key = f"jolpica:paged:v3:{path}:{row_key}:{max_rows}"
         cached = await self.cache.get(agg_key)
         if isinstance(cached, list) and cached:
             return cached
@@ -257,18 +284,23 @@ class JolpicaClient:
             pages.extend(sorted(extra_pages, key=lambda item: item[0]))
 
         merged_by_round: Dict[tuple, Dict[str, Any]] = {}
+        partial_rounds = set()
+        last_key = None
+        gap = False
         for off, mr_data in pages:
-            if not mr_data:
-                if off > 0:
-                    incomplete = True
-                continue
-            races = mr_data.get("RaceTable", {}).get("Races", [])
+            races = (mr_data or {}).get("RaceTable", {}).get("Races", [])
             if not races:
                 if expected_total > off:
                     incomplete = True
+                    gap = True
+                    if last_key is not None:
+                        partial_rounds.add(last_key)
                 continue
             for race in races:
                 r_key = (str(race.get("season", "")), str(race.get("round", "")))
+                if gap:
+                    partial_rounds.add(r_key)
+                    gap = False
                 rows = race.get(row_key, []) or []
                 if r_key not in merged_by_round:
                     entry = dict(race)
@@ -276,6 +308,13 @@ class JolpicaClient:
                     merged_by_round[r_key] = entry
                 else:
                     merged_by_round[r_key][row_key].extend(rows)
+                last_key = r_key
+
+        if last_key is not None and expected_total > max_rows:
+            partial_rounds.add(last_key)
+            incomplete = True
+        for r_key in partial_rounds:
+            merged_by_round[r_key]["_partial_results"] = True
 
         def _round_sort(item: Dict[str, Any]) -> int:
             try:
@@ -316,6 +355,23 @@ class JolpicaClient:
         return await self._fetch_paginated_races(
             f"{season}/sprint", row_key="SprintResults", max_rows=max_rows, ttl=86400
         )
+
+    async def get_driver_season_results(
+        self, season: str, driver_id: str, session: str, row_key: str,
+    ) -> Optional[List[Dict[str, Any]]]:
+        """Read a small, driver-filtered classification when a season page is incomplete."""
+        response = await self._request(f"{season}/drivers/{driver_id}/{session}", params={"limit": 100})
+        events = response.get("RaceTable", {}).get("Races")
+        if not isinstance(events, list):
+            return None
+        rows = [row for event in events for row in event.get(row_key, [])]
+        try:
+            total = int(response.get("total", -1))
+        except (TypeError, ValueError):
+            return None
+        if total != len(rows) or any(row.get("Driver", {}).get("driverId") != driver_id for row in rows):
+            return None
+        return events
 
     async def get_laps(
         self,

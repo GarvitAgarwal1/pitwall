@@ -3,7 +3,8 @@
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Path, Query
 
-from app.services.analytics_service import SameDriverComparison, analytics_service
+from app.services.analytics_service import analytics_service
+from app.services.driver_comparison import InvalidDriverComparison
 from app.services.race_service import race_service
 from app.services.session_analysis import get_season_sessions, get_session_analysis
 
@@ -53,7 +54,7 @@ async def get_head_to_head(
     race_service.validate_season(str(season))
     try:
         return await analytics_service.get_head_to_head(season, d1.strip(), d2.strip())
-    except SameDriverComparison as exc:
+    except InvalidDriverComparison as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 

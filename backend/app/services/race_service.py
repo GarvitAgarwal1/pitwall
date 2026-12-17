@@ -81,9 +81,9 @@ class RaceService:
         return RaceCalendarResponse(season=season, races=items)
 
     async def get_season_podiums(self, season: str) -> Dict[str, Any]:
-        """Return Grand Prix podiums and driver totals when all completed rounds are covered."""
+        """Return Grand Prix podiums and season totals when all completed rounds are covered."""
         year = self.validate_season(season)
-        cache_key = f"races:podiums:v4:{year}"
+        cache_key = f"races:podiums:v5:{year}"
         cached = await cache.get(cache_key)
         if isinstance(cached, dict) and cached.get("races"):
             return cached
@@ -116,6 +116,7 @@ class RaceService:
                         "driver_id": driver_id,
                         "driver_code": drv.get("code") or (driver_id or "DRV")[:3].upper(),
                         "driver_name": f"{drv.get('givenName', '')} {drv.get('familyName', '')}".strip(),
+                        "constructor_id": cons.get("constructorId"),
                         "constructor_name": cons.get("name", ""),
                         "time": (res.get("Time") or {}).get("time") or res.get("status"),
                     })
@@ -123,6 +124,9 @@ class RaceService:
         s26 = load_season_2026() if year == 2026 else {}
         s26_by_round = {int(r.get("round", 0)): r for r in s26.get("races", [])}
         s26_driver_ids = {d["driver_code"]: d["driver_id"] for d in s26.get("driver_standings", [])}
+        s26_constructor_ids = {
+            c["constructor_name"]: c["constructor_id"] for c in s26.get("constructor_standings", [])
+        }
 
         races_out: List[Dict[str, Any]] = []
         completed_podiums: List[List[Dict[str, Any]]] = []
@@ -136,12 +140,14 @@ class RaceService:
                 and snapshot.get("circuit_id") == sched.get("circuit_id")
             ):
                 winner_code = snapshot.get("winner_code")
+                winner_team = snapshot.get("winner_team")
                 podium = [{
                     "position": 1,
                     "driver_id": s26_driver_ids.get(winner_code),
                     "driver_code": winner_code,
                     "driver_name": snapshot["winner"],
-                    "constructor_name": snapshot.get("winner_team"),
+                    "constructor_id": s26_constructor_ids.get(winner_team),
+                    "constructor_name": winner_team,
                     "time": None,
                 }, *podium]
             if sched.get("is_completed", True):
@@ -160,6 +166,7 @@ class RaceService:
             )
 
         driver_podium_counts = None
+        constructor_podium_counts = None
         if completed_podiums and all(
             {entry["position"] for entry in podium} == {1, 2, 3}
             and all(entry["driver_id"] for entry in podium)
@@ -170,13 +177,25 @@ class RaceService:
                 for podium in completed_podiums
                 for driver_id in {entry["driver_id"] for entry in podium}
             ))
+            if year >= 1958 and all(
+                entry["constructor_id"] for podium in completed_podiums for entry in podium
+            ):
+                # Shared drives can put two drivers in one classified car.
+                constructor_podium_counts = dict(Counter(
+                    constructor_id
+                    for podium in completed_podiums
+                    for constructor_id, _ in {
+                        (entry["constructor_id"], entry["position"]) for entry in podium
+                    }
+                ))
 
         result_payload = {
             "season": str(year),
             "races": races_out,
             "driver_podium_counts": driver_podium_counts,
+            "constructor_podium_counts": constructor_podium_counts,
         }
-        if driver_podium_counts is not None:
+        if driver_podium_counts is not None and (year < 1958 or constructor_podium_counts is not None):
             await cache.set(cache_key, result_payload, ttl=86400 if year < settings.CURRENT_SEASON else 3600)
         return result_payload
 

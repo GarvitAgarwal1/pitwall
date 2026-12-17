@@ -645,6 +645,32 @@ async def test_jolpica_paginated_season_results_merges_pages(dual_cache):
 
 
 @pytest.mark.asyncio
+async def test_jolpica_includes_more_than_one_page_of_historical_drivers(dual_cache, test_rate_limiter):
+    def handler(request):
+        offset = int(request.url.params.get("offset", 0))
+        positions = range(offset + 1, min(offset + 30, 33) + 1)
+        return httpx.Response(200, json={"MRData": {
+            "total": "33",
+            "StandingsTable": {"StandingsLists": [{
+                "season": "1978",
+                "round": "16",
+                "DriverStandings": [
+                    {"position": str(position), "Driver": {"driverId": f"driver_{position}"}}
+                    for position in positions
+                ],
+            }]},
+        }})
+
+    client = JolpicaClient(cache_client=dual_cache, limiter=test_rate_limiter)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+        client._client = http
+        result = await client.get_driver_standings("1978")
+    standings = result["StandingsTable"]["StandingsLists"][0]["DriverStandings"]
+    assert len(standings) == 33
+    assert standings[-1]["Driver"]["driverId"] == "driver_33"
+
+
+@pytest.mark.asyncio
 async def test_jolpica_does_not_cache_partial_429_pagination(dual_cache, test_rate_limiter):
     attempts = 0
 
@@ -672,7 +698,8 @@ async def test_jolpica_does_not_cache_partial_429_pagination(dual_cache, test_ra
     client._client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
     partial = await client.get_season_results("2024")
     assert len(partial) == 1
-    assert await dual_cache.get("jolpica:paged:v2:2024/results:Results") is None
+    assert partial[0]["_partial_results"] is True
+    assert await dual_cache.get("jolpica:paged:v3:2024/results:Results:800") is None
     await client.close()
 
 

@@ -9,11 +9,16 @@ import math
 import statistics
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
+from app.clients.jolpica import jolpica_client
 from app.clients.openf1 import openf1_client
 from app.core.config import settings
 from app.repositories.race_repo import race_repo
 from app.repositories.season_data_repo import load_season_2026
 from app.repositories.standings_repo import standings_repo
+from app.services.driver_comparison import (
+    InvalidDriverComparison, SESSION_RESULTS, build_driver_comparison, driver_key,
+    merge_driver_session, missing_driver_sessions,
+)
 from app.services.race_service import race_service
 from app.services.replay_engine import DEFAULT_GRID
 
@@ -77,10 +82,6 @@ def _resample_car_data(raw: List[Dict[str, Any]], samples: int = 120) -> List[Di
             "drs": drs,
         })
     return out
-
-
-class SameDriverComparison(ValueError):
-    """Both inputs identify the same competitor."""
 
 
 class AnalyticsService:
@@ -557,360 +558,84 @@ class AnalyticsService:
         """Fetch all seasonal datasets needed for H2H concurrently once per season."""
         ttl = 86400 if season < settings.CURRENT_SEASON else 21600
         return await self._coalesced(
-            f"analytics:h2h_inputs:v2:{season}",
+            f"analytics:h2h_inputs:v3:{season}",
             ttl,
             lambda: self._fetch_season_h2h_inputs(season),
             should_cache=lambda bundle: bool(bundle.get("races")),
         )
 
     async def _fetch_season_h2h_inputs(self, season: int) -> Dict[str, Any]:
-        s_str = str(season)
+        season_str = str(season)
+        requests = {
+            "races": race_repo.get_season_results(season_str),
+            "standings": standings_repo.get_driver_standings(season_str),
+            "schedule": race_repo.get_schedule(season_str),
+        }
+        if season >= 1994:
+            requests["quali"] = race_repo.get_season_qualifying(season_str)
         if season >= 2021:
-            races, quali, sprints, std_tuple = await asyncio.gather(
-                race_repo.get_season_results(s_str),
-                race_repo.get_season_qualifying(s_str),
-                race_repo.get_season_sprints(s_str),
-                standings_repo.get_driver_standings(s_str),
-            )
-        elif season >= 1994:
-            races, quali, std_tuple = await asyncio.gather(
-                race_repo.get_season_results(s_str),
-                race_repo.get_season_qualifying(s_str),
-                standings_repo.get_driver_standings(s_str),
-            )
-            sprints = []
-        else:
-            races, std_tuple = await asyncio.gather(
-                race_repo.get_season_results(s_str),
-                standings_repo.get_driver_standings(s_str),
-            )
-            quali, sprints = [], []
-        _, std_drivers, std_note = std_tuple
+            requests["sprints"] = race_repo.get_season_sprints(season_str)
+        responses = await asyncio.gather(*requests.values(), return_exceptions=True)
+        data = {name: value for name, value in zip(requests, responses) if not isinstance(value, BaseException)}
+        standings_round, drivers, _ = data.get("standings") or (None, [], None)
         return {
-            "races": races or [],
-            "quali": quali or [],
-            "sprints": sprints or [],
-            "std_drivers": std_drivers or [],
-            "std_note": std_note,
+            "races": data.get("races") or [],
+            "quali": data.get("quali") or [],
+            "sprints": data.get("sprints") or [],
+            "schedule": data.get("schedule") or [],
+            "std_drivers": drivers,
+            "standings_round": standings_round,
         }
 
     async def get_head_to_head(
         self, season: int, d1_id: str, d2_id: str
     ) -> Dict[str, Any]:
-        """Tab C: Driver & Constructor H2H (1950–2026) with cached response & concurrent season index."""
-        if d1_id.strip().casefold() == d2_id.strip().casefold():
-            raise SameDriverComparison("Select two different drivers.")
-        cache_key = f"analytics:h2h:v4:{season}:{d1_id}:{d2_id}"
+        """Compare official classifications for two drivers from the same season."""
+        if not driver_key(d1_id) or not driver_key(d2_id):
+            raise InvalidDriverComparison("Select two drivers.")
+        if driver_key(d1_id) == driver_key(d2_id):
+            raise InvalidDriverComparison("Select two different drivers.")
+        cache_key = f"analytics:h2h:v5:{season}:{d1_id}:{d2_id}"
         ttl = 86400 if season < settings.CURRENT_SEASON else 21600
         return await self._coalesced(
             cache_key,
             ttl,
             lambda: self._build_head_to_head(season, d1_id, d2_id),
-            should_cache=lambda res: res.get("data_source") == "jolpica",
+            should_cache=lambda res: res.get("data_source") == "jolpica" and not res.get("coverage_note"),
         )
 
     async def _build_head_to_head(
         self, season: int, d1_id: str, d2_id: str
     ) -> Dict[str, Any]:
         bundle = await self._get_season_h2h_inputs(season)
-        races = bundle["races"]
-        quali = bundle["quali"]
-        sprints = bundle["sprints"]
-        std_drivers = bundle["std_drivers"]
-        std_note = bundle["std_note"]
+        comparison = build_driver_comparison(season, d1_id, d2_id, bundle)
+        if not comparison["coverage_note"]:
+            return comparison
 
-        # Check aliases against the same-season identities before counting any results.
-        roster = [
-            {"driverId": driver["driver_id"], "code": driver.get("driver_code"), "familyName": driver.get("family_name")}
-            for driver in std_drivers
-        ]
-        for events, result_key in ((races, "Results"), (quali, "QualifyingResults"), (sprints, "SprintResults")):
-            roster.extend(result.get("Driver", {}) for event in events for result in event.get(result_key, []))
-        if any(self._matches_driver(driver, d1_id) and self._matches_driver(driver, d2_id) for driver in roster):
-            raise SameDriverComparison("Select two different drivers.")
+        pending = {}
+        for kind, driver_id, rounds in missing_driver_sessions(season, comparison, bundle):
+            session, field, _ = SESSION_RESULTS[kind]
+            task = asyncio.create_task(jolpica_client.get_driver_season_results(str(season), driver_id, session, field))
+            pending[task] = (kind, driver_id, rounds)
+        if not pending:
+            return comparison
 
-        def _empty(did: str) -> Dict[str, Any]:
-            return {
-                "driver_id": did,
-                "name": did.replace("_", " ").title(),
-                "code": did[:3].upper(),
-                "constructor": "Unknown",
-                "constructor_id": "",
-                "points": 0.0,
-                "wins": 0,
-                "podiums": 0,
-                "poles": 0,
-                "fastest_laps": 0,
-                "dnfs": 0,
-                "starts": 0,
-                "best_finish": None,
-                "grid_positions": [],
-                "finish_positions": [],
-                "positions_gained": [],
-                "round_points": [],
-            }
-
-        k1 = d1_id.lower()
-        k2 = d2_id.lower()
-        stats = {k1: _empty(d1_id), k2: _empty(d2_id)}
-        quali_h2h = {k1: 0, k2: 0}
-        race_h2h = {k1: 0, k2: 0}
-        quali_ties = 0
-        race_ties = 0
-
-        sprint_by_round: Dict[int, Dict[str, float]] = {}
-        for s_race in sprints or []:
-            rnd = self._round_num(s_race)
-            for sres in s_race.get("SprintResults", []):
-                drv = sres.get("Driver", {})
-                pts = float(sres.get("points", 0.0) or 0.0)
-                for target in (k1, k2):
-                    if self._matches_driver(drv, target):
-                        sprint_by_round.setdefault(rnd, {})[target] = (
-                            sprint_by_round.get(rnd, {}).get(target, 0.0) + pts
-                        )
-
-        quali_by_round: Dict[int, Dict[str, int]] = {}
-        for q_race in quali or []:
-            rnd = self._round_num(q_race)
-            q_pos: Dict[str, int] = {}
-            for qr in q_race.get("QualifyingResults", []):
-                drv = qr.get("Driver", {})
-                pos_val = int(qr.get("position", 20) or 20)
-                for target in (k1, k2):
-                    if target not in q_pos and self._matches_driver(drv, target):
-                        q_pos[target] = pos_val
-                        if pos_val == 1:
-                            stats[target]["poles"] += 1
-            quali_by_round[rnd] = q_pos
-            if k1 in q_pos and k2 in q_pos:
-                if q_pos[k1] < q_pos[k2]:
-                    quali_h2h[k1] += 1
-                elif q_pos[k2] < q_pos[k1]:
-                    quali_h2h[k2] += 1
-                else:
-                    quali_ties += 1
-
-        round_by_round: List[Dict[str, Any]] = []
-        if races:
-            for idx, r in enumerate(sorted(races, key=lambda x: self._round_num(x)), start=1):
-                rnd = self._round_num(r, idx)
-                round_pos: Dict[str, int] = {}
-                s_round = sprint_by_round.get(rnd, {})
-                round_entry: Dict[str, Any] = {
-                    "round": rnd,
-                    "race_name": r.get("raceName", f"Round {rnd}"),
-                    "date": r.get("date"),
-                    "d1_quali": None,
-                    "d2_quali": None,
-                    "d1_grid": None,
-                    "d2_grid": None,
-                    "d1_finish": None,
-                    "d2_finish": None,
-                    "d1_status": None,
-                    "d2_status": None,
-                    "d1_points": 0.0,
-                    "d2_points": 0.0,
-                    "d1_sprint_points": s_round.get(k1, 0.0),
-                    "d2_sprint_points": s_round.get(k2, 0.0),
-                    "d1_cumulative": round(stats[k1]["points"], 1),
-                    "d2_cumulative": round(stats[k2]["points"], 1),
-                    "quali_winner": None,
-                    "race_winner": None,
-                }
-                seen_in_round = set()
-                for res in r.get("Results", []):
-                    drv = res.get("Driver", {})
-                    matched_key = None
-                    for target in (k1, k2):
-                        if self._matches_driver(drv, target):
-                            matched_key = target
-                            break
-                    if not matched_key:
-                        continue
-
-                    seen_in_round.add(matched_key)
-                    st = stats[matched_key]
-                    st["driver_id"] = drv.get("driverId") or st["driver_id"]
-                    st["name"] = f"{drv.get('givenName', '')} {drv.get('familyName', '')}".strip() or st["name"]
-                    st["code"] = drv.get("code") or st["code"]
-                    cons = res.get("Constructor", {})
-                    st["constructor"] = cons.get("name", st["constructor"])
-                    st["constructor_id"] = cons.get("constructorId", st["constructor_id"])
-
-                    pts = float(res.get("points", 0.0) or 0.0)
-                    sprint_pts = float(s_round.get(matched_key, 0.0) or 0.0)
-                    weekend_pts = round(pts + sprint_pts, 1)
-                    pos = int(res.get("position", 20) or 20)
-                    raw_grid = int(res.get("grid", 0) or 0)
-                    grid = raw_grid if raw_grid > 0 else None
-                    status_str = str(res.get("status", "Finished"))
-
-                    st["starts"] += 1
-                    st["points"] += weekend_pts
-                    if pos == 1:
-                        st["wins"] += 1
-                    if pos <= 3:
-                        st["podiums"] += 1
-                    if st["best_finish"] is None or pos < st["best_finish"]:
-                        st["best_finish"] = pos
-                    if raw_grid == 1 and season < 1994:
-                        st["poles"] += 1
-                    if res.get("FastestLap", {}).get("rank") == "1":
-                        st["fastest_laps"] += 1
-                    if not self._is_finished_status(status_str):
-                        st["dnfs"] += 1
-
-                    if grid is not None:
-                        st["grid_positions"].append(grid)
-                        st["positions_gained"].append(grid - pos)
-                    st["finish_positions"].append(pos)
-                    st["round_points"].append({"round": rnd, "race_name": r.get("raceName"), "cumulative_points": round(st["points"], 1)})
-                    round_pos[matched_key] = pos
-
-                    prefix = "d1" if matched_key == k1 else "d2"
-                    round_entry[f"{prefix}_grid"] = grid
-                    round_entry[f"{prefix}_finish"] = pos
-                    round_entry[f"{prefix}_status"] = status_str
-                    round_entry[f"{prefix}_points"] = weekend_pts
-                    round_entry[f"{prefix}_cumulative"] = round(st["points"], 1)
-
-                # Credit any Sprint points on a weekend even if GP entry wasn't matched
-                for target, prefix in ((k1, "d1"), (k2, "d2")):
-                    if target not in seen_in_round and s_round.get(target, 0.0) > 0:
-                        s_pts = float(s_round[target])
-                        stats[target]["points"] += s_pts
-                        round_entry[f"{prefix}_points"] = s_pts
-                        round_entry[f"{prefix}_cumulative"] = round(stats[target]["points"], 1)
-                        stats[target]["round_points"].append({"round": rnd, "race_name": r.get("raceName"), "cumulative_points": round(stats[target]["points"], 1)})
-
-                q_round = quali_by_round.get(rnd, {})
-                round_entry["d1_quali"] = round_entry["d1_grid"] if season < 1994 else q_round.get(k1)
-                round_entry["d2_quali"] = round_entry["d2_grid"] if season < 1994 else q_round.get(k2)
-                if k1 in q_round and k2 in q_round:
-                    if q_round[k1] < q_round[k2]:
-                        round_entry["quali_winner"] = "d1"
-                    elif q_round[k2] < q_round[k1]:
-                        round_entry["quali_winner"] = "d2"
-                    else:
-                        round_entry["quali_winner"] = "tie"
-                elif season < 1994 and round_entry["d1_grid"] and round_entry["d2_grid"]:
-                    g1 = int(round_entry["d1_grid"])
-                    g2 = int(round_entry["d2_grid"])
-                    if g1 < g2:
-                        quali_h2h[k1] += 1
-                        round_entry["quali_winner"] = "d1"
-                    elif g2 < g1:
-                        quali_h2h[k2] += 1
-                        round_entry["quali_winner"] = "d2"
-                    else:
-                        quali_ties += 1
-                        round_entry["quali_winner"] = "tie"
-
-                if k1 in round_pos and k2 in round_pos:
-                    if round_pos[k1] < round_pos[k2]:
-                        race_h2h[k1] += 1
-                        round_entry["race_winner"] = "d1"
-                    elif round_pos[k2] < round_pos[k1]:
-                        race_h2h[k2] += 1
-                        round_entry["race_winner"] = "d2"
-                    else:
-                        race_ties += 1
-                        round_entry["race_winner"] = "tie"
-
-                round_by_round.append(round_entry)
-
-        data_source = "jolpica" if races else "unavailable"
-        if not races:
-            for target in (k1, k2):
-                match = next(
-                    (
-                        x
-                        for x in std_drivers
-                        if target in (x["driver_id"].lower(), x["driver_code"].lower(), x["family_name"].lower())
-                    ),
-                    None,
-                )
-                if match:
-                    data_source = "snapshot"
-                    st = stats[target]
-                    st["driver_id"] = match["driver_id"]
-                    st["name"] = f"{match['given_name']} {match['family_name']}"
-                    st["code"] = match["driver_code"]
-                    st["constructor"] = match["constructor_name"]
-                    st["constructor_id"] = match.get("constructor_id", "")
-                    st["points"] = float(match["points"])
-                    st["wins"] = int(match["wins"])
-                    st["season_total_available"] = True
-
-        official_std_valid = bool(std_drivers) and not (std_note and "2026 baseline" in std_note)
-
-        def _find_official_points(st: Dict[str, Any]) -> Optional[float]:
-            if not official_std_valid:
-                return None
-            did_l = str(st["driver_id"]).lower()
-            code_l = str(st["code"]).lower()
-            for item in std_drivers:
-                sdid = str(item.get("driver_id", "")).lower()
-                scode = str(item.get("driver_code", "")).lower()
-                if did_l == sdid or (code_l and code_l == scode):
-                    return float(item.get("points", 0.0) or 0.0)
-            return None
-
-        def _finalize(st: Dict[str, Any]) -> Dict[str, Any]:
-            starts = max(1, st["starts"])
-            avg_grid = round(sum(st["grid_positions"]) / len(st["grid_positions"]), 2) if st["grid_positions"] else None
-            avg_finish = round(sum(st["finish_positions"]) / len(st["finish_positions"]), 2) if st["finish_positions"] else None
-            gains = st["positions_gained"]
-            gross_pts = round(st["points"], 1)
-            off_pts = _find_official_points(st)
-            return {
-                "driver_id": st["driver_id"],
-                "name": st["name"],
-                "code": st["code"],
-                "constructor": st["constructor"],
-                "constructor_id": st["constructor_id"],
-                "points": round(off_pts, 1) if (season < 1991 and off_pts is not None) else gross_pts,
-                "gross_points": gross_pts,
-                "wins": st["wins"],
-                "podiums": st["podiums"],
-                "poles": st["poles"],
-                "fastest_laps": st["fastest_laps"],
-                "best_finish": st["best_finish"],
-                "dnfs": st["dnfs"],
-                "starts": st["starts"],
-                "reliability_pct": round(((starts - st["dnfs"]) / starts) * 100.0, 1) if st["starts"] > 0 else None,
-                "avg_grid": avg_grid,
-                "avg_finish": avg_finish,
-                "avg_positions_gained": round(sum(gains) / len(gains), 2) if gains else None,
-                "round_points": st["round_points"],
-            }
-
-        fin1 = _finalize(stats[k1])
-        fin2 = _finalize(stats[k2])
-        if not races:
-            for target, finalized in ((k1, fin1), (k2, fin2)):
-                for field in ("gross_points", "starts", "podiums", "poles", "fastest_laps", "dnfs",
-                              "avg_grid", "avg_finish", "avg_positions_gained", "reliability_pct"):
-                    finalized[field] = None
-                if not stats[target].get("season_total_available"):
-                    finalized["points"] = finalized["wins"] = None
-        scoring_note = None
-        if races and season < 1991 and (fin1["points"] != fin1["gross_points"] or fin2["points"] != fin2["gross_points"]):
-            scoring_note = "Official FIA championship total reflects pre-1991 best-N dropped rounds rule; progression chart traces gross race points scored."
-
-        return {
-            "season": season,
-            "data_source": data_source,
-            "scoring_note": scoring_note,
-            "driver1": fin1,
-            "driver2": fin2,
-            "qualifying_h2h": {d1_id: quali_h2h[k1], d2_id: quali_h2h[k2]},
-            "race_h2h": {d1_id: race_h2h[k1], d2_id: race_h2h[k2]},
-            "quali_ties": quali_ties,
-            "race_ties": race_ties,
-            "round_by_round": round_by_round,
-        }
+        recovered = dict(bundle)
+        try:
+            done, _ = await asyncio.wait(pending, timeout=6)
+            for task in done:
+                try:
+                    events = task.result()
+                except Exception:
+                    continue
+                if events is not None:
+                    merge_driver_session(recovered, *pending[task], events)
+        finally:
+            for task in pending:
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(*pending, return_exceptions=True)
+        return build_driver_comparison(season, d1_id, d2_id, recovered)
 
     async def get_teammate_h2h_grid(self, season: int = 2026) -> Dict[str, Any]:
         """All-constructor teammate H2H matrix with accurate constructor-scoped GP + Sprint points."""

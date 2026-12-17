@@ -67,7 +67,20 @@ def test_health_endpoint():
 # 1. Standings Endpoints (Endpoints 1-2)
 # =====================================================================
 
-def test_get_driver_standings():
+def test_get_driver_standings(monkeypatch):
+    from app.clients.jolpica import jolpica_client
+
+    standings = {
+        "round": "24",
+        "DriverStandings": [{
+            "position": "1", "points": "437", "wins": "9",
+            "Driver": {"driverId": "max_verstappen", "code": "VER", "givenName": "Max", "familyName": "Verstappen"},
+            "Constructors": [{"constructorId": "red_bull", "name": "Red Bull"}],
+        }],
+    }
+    monkeypatch.setattr(jolpica_client, "get_driver_standings", AsyncMock(
+        return_value={"StandingsTable": {"StandingsLists": [standings]}},
+    ))
     res = client.get("/api/standings/drivers/2024")
     assert res.status_code == 200
     data = res.json()
@@ -80,7 +93,19 @@ def test_get_driver_standings():
     assert top.constructor_name != ""
 
 
-def test_get_constructor_standings():
+def test_get_constructor_standings(monkeypatch):
+    from app.clients.jolpica import jolpica_client
+
+    standings = {
+        "round": "24",
+        "ConstructorStandings": [{
+            "position": "1", "points": "666", "wins": "6",
+            "Constructor": {"constructorId": "mclaren", "name": "McLaren", "nationality": "British"},
+        }],
+    }
+    monkeypatch.setattr(jolpica_client, "get_constructor_standings", AsyncMock(
+        return_value={"StandingsTable": {"StandingsLists": [standings]}},
+    ))
     res = client.get("/api/standings/constructors/2024")
     assert res.status_code == 200
     data = res.json()

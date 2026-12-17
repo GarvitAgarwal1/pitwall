@@ -23,8 +23,7 @@ export default function StandingsView() {
   const [podiumResult, setPodiumResult] = useState(null);
   const current = standingsByTab[activeTab];
   const standings = current?.season === season ? current.response : null;
-  const needsPodiums = activeTab === 'races'
-    || (activeTab === 'drivers' && Boolean(standings?.standings?.length));
+  const needsPodiums = activeTab === 'races' || Boolean(standings?.standings?.length);
 
   useEffect(() => {
     if (activeTab === 'races') return;
@@ -75,8 +74,10 @@ export default function StandingsView() {
   const podiumLoading = podiumResult?.season !== season;
   const podiums = podiumLoading ? null : podiumResult.response;
   const racePodiums = podiums?.races || [];
-  const driverPodiumCounts = podiums?.driver_podium_counts ?? null;
-  const podiumCount = (driverId) => driverPodiumCounts === null ? '—' : driverPodiumCounts[driverId] ?? 0;
+  const podiumCounts = activeTab === 'constructors'
+    ? podiums?.constructor_podium_counts
+    : podiums?.driver_podium_counts;
+  const podiumCount = (id) => podiumCounts == null ? '—' : podiumCounts[id] ?? 0;
 
   return (
     <div className="space-y-8">
@@ -315,10 +316,11 @@ export default function StandingsView() {
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap items-baseline justify-between gap-x-2 pt-2 border-t border-slate-200 dark:border-white/[0.08] w-full">
-                          <span className="font-mono text-xs text-slate-600 dark:text-slate-400 font-medium">
-                            {c.wins} GP Wins
-                          </span>
+                        <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-1 pt-2 border-t border-slate-200 dark:border-white/[0.08] w-full">
+                          <div className="flex flex-wrap gap-x-3 font-mono text-xs text-slate-600 dark:text-slate-400 font-medium tabular-nums">
+                            <span>{c.wins} GP Wins</span>
+                            <span>{podiumCount(c.constructor_id)} Podiums</span>
+                          </div>
                           <span className="font-mono text-base font-black text-slate-950 dark:text-[#00F0FF] tabular-nums">
                             {c.points} PTS
                           </span>
@@ -332,13 +334,14 @@ export default function StandingsView() {
 
             {/* Full Constructors Classification */}
             <div className="overflow-x-auto bg-white dark:bg-transparent rounded-xl border border-slate-200 dark:border-0 px-4 dark:px-0 shadow-sm dark:shadow-none">
-              <table className="w-full text-left border-collapse text-xs">
+              <table aria-busy={podiumLoading} className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-300 dark:border-white/15 text-[11px] font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
                     <th className="py-3 pr-4 w-14">Pos</th>
                     <th className="py-3 px-3">Constructor</th>
                     <th className="py-3 px-3 hidden sm:table-cell">Country</th>
                     <th className="py-3 px-3 text-center">Wins</th>
+                    <th className="py-3 px-3 text-center" title="Grand Prix podium finishes">Podiums</th>
                     <th className="py-3 pl-3 text-right">Points</th>
                   </tr>
                 </thead>
@@ -366,6 +369,9 @@ export default function StandingsView() {
                         </td>
                         <td className="py-4 px-3 text-center font-mono tabular-nums text-slate-800 dark:text-slate-300">
                           {c.wins}
+                        </td>
+                        <td className="py-4 px-3 text-center font-mono tabular-nums text-slate-800 dark:text-slate-300">
+                          {podiumCount(c.constructor_id)}
                         </td>
                         <td className="py-4 pl-3 text-right font-mono font-black text-sm tabular-nums text-slate-950 dark:text-[#00F0FF]">
                           {c.points}

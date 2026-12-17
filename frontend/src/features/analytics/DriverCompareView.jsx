@@ -13,7 +13,7 @@ import { ArrowLeftRight } from 'lucide-react';
 import { analyticsApi } from '../../api/analyticsApi';
 import { standingsApi } from '../../api/domainApis';
 import { SeasonSelect, SectionHeader } from '../../components/ui/Primitives';
-import { getAccessibleAccentColor, getTeamColor } from '../../utils/theme';
+import { getComparisonColors, getContrastTextColor, getTeamColor } from '../../utils/theme';
 import { usePreferences } from '../../store/preferences';
 
 const CURRENT_SEASON = 2026;
@@ -46,8 +46,8 @@ const FALLBACK_2026_DRIVERS = [
 function DriverBadge({ code, color }) {
   return (
     <div
-      className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center font-mono font-black text-white text-base sm:text-lg tracking-wider shrink-0 shadow-sm border border-white/15"
-      style={{ backgroundColor: color }}
+      className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center font-mono font-black text-base sm:text-lg tracking-wider shrink-0 shadow-sm border border-white/15"
+      style={{ backgroundColor: color, color: getContrastTextColor(color) }}
     >
       {code || 'DRV'}
     </div>
@@ -86,7 +86,7 @@ function DuelBar({ label, v1, v2, c1, c2, formatFn = (v) => v, lowerIsBetter = f
           className={`font-black tabular-nums ${d1Wins ? '' : 'text-slate-600 dark:text-slate-400'}`}
           style={d1Wins ? { color: c1 } : undefined}
         >
-          {v1 == null ? '—' : formatFn(v1)}
+          {v1 == null ? 'N/A' : formatFn(v1)}
         </span>
         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
           {label}
@@ -95,7 +95,7 @@ function DuelBar({ label, v1, v2, c1, c2, formatFn = (v) => v, lowerIsBetter = f
           className={`font-black tabular-nums ${d2Wins ? '' : 'text-slate-600 dark:text-slate-400'}`}
           style={d2Wins ? { color: c2 } : undefined}
         >
-          {v2 == null ? '—' : formatFn(v2)}
+          {v2 == null ? 'N/A' : formatFn(v2)}
         </span>
       </div>
       <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-slate-200 dark:bg-white/[0.08] p-0.5 gap-0.5">
@@ -112,29 +112,39 @@ function DuelBar({ label, v1, v2, c1, c2, formatFn = (v) => v, lowerIsBetter = f
   );
 }
 
-function getStatusTag(status) {
-  if (!status) return null;
-  const s = String(status).toLowerCase();
-  if (s.includes('disqualified') || s === 'dsq') return 'DSQ';
-  if (s.includes('did not start') || s === 'dns') return 'DNS';
-  if (s.includes('finished') || s.includes('lap')) return null;
-  return 'DNF';
-}
+const SESSION_STATES = {
+  dnf: ['DNF', 'Did not finish'],
+  dns: ['DNS', 'Did not start'],
+  dnq: ['DNQ', 'Did not qualify'],
+  dnpq: ['DNPQ', 'Did not pre-qualify'],
+  dsq: ['DSQ', 'Disqualified'],
+  nc: ['NC', 'Not classified'],
+  withdrawn: ['WD', 'Withdrawn'],
+  no_entry: ['No entry', 'No entry recorded for this driver'],
+  no_time: ['No time', 'No qualifying time recorded'],
+  no_data: ['No data', 'Session result unavailable'],
+};
 
-function SessionDuelCell({ d1Code, d2Code, v1, v2, status1, status2, winner, c1, c2, isLight }) {
-  if (v1 == null && v2 == null) {
-    return <div className="text-center font-mono text-xs text-slate-400">—</div>;
-  }
-
+function SessionDuelCell({
+  d1Code, d2Code, v1, v2, state1, state2, status1, status2, classified1, classified2,
+  winner, c1, c2, isLight,
+}) {
   const sides = [
-    { key: 'd1', code: d1Code, val: v1, tag: getStatusTag(status1), color: c1 },
-    { key: 'd2', code: d2Code, val: v2, tag: getStatusTag(status2), color: c2 },
+    { key: 'd1', code: d1Code, val: v1, state: state1, status: status1, rank: classified1, color: c1 },
+    { key: 'd2', code: d2Code, val: v2, state: state2, status: status2, rank: classified2, color: c2 },
   ];
 
   return (
     <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 w-full font-mono text-xs tabular-nums">
       {sides.map((side, idx) => {
-        const isWin = winner === side.key;
+        const classified = side.state === 'classified' && side.val != null;
+        const isWin = classified && winner === side.key;
+        const [label, description] = classified
+          ? [`P${side.val}`, `Position ${side.val}`]
+          : SESSION_STATES[side.state] ?? SESSION_STATES.no_data;
+        const resultDescription = !classified && side.rank != null
+          ? `${description}, classified P${side.rank}`
+          : description;
         const winBg = isLight ? `${side.color}16` : `${side.color}24`;
         const winBorder = `${side.color}85`;
         return (
@@ -145,7 +155,8 @@ function SessionDuelCell({ d1Code, d2Code, v1, v2, status1, status2, winner, c1,
               </span>
             )}
             <div
-              title={side.tag && idx === 0 ? status1 : side.tag && idx === 1 ? status2 : undefined}
+              title={side.status && !classified ? `${resultDescription} · ${side.status}` : resultDescription}
+              data-h2h-winner={isWin || undefined}
               className={`flex items-center justify-between gap-1.5 rounded-lg border px-2 py-1.5 transition-colors min-w-0 ${
                 isWin
                   ? 'shadow-sm'
@@ -161,20 +172,13 @@ function SessionDuelCell({ d1Code, d2Code, v1, v2, status1, status2, winner, c1,
                 {side.code}
               </span>
               <span className="inline-flex items-center gap-1 shrink-0">
-                {side.tag ? (
-                  <span className="rounded px-1 py-0.5 text-[9px] font-black leading-none bg-rose-500/15 text-rose-700 dark:text-rose-300">
-                    {side.tag}
-                  </span>
-                ) : (
-                  <span
-                    className={`font-black leading-none ${
-                      isWin ? '' : 'text-slate-600 dark:text-slate-300 font-bold'
-                    }`}
-                    style={isWin ? { color: side.color } : undefined}
-                  >
-                    {side.val != null ? `P${side.val}` : '—'}
-                  </span>
-                )}
+                <span
+                  aria-label={isWin ? `${resultDescription}, ahead` : resultDescription}
+                  className={`font-black leading-none ${classified ? 'text-slate-600 dark:text-slate-300' : 'text-[9px] text-slate-600 dark:text-slate-300'}`}
+                  style={isWin ? { color: side.color } : undefined}
+                >
+                  {label}
+                </span>
               </span>
             </div>
           </React.Fragment>
@@ -185,25 +189,25 @@ function SessionDuelCell({ d1Code, d2Code, v1, v2, status1, status2, winner, c1,
 }
 
 function WeekendPointsCell({ p1, p2, c1, c2 }) {
-  const n1 = Number(p1) || 0;
-  const n2 = Number(p2) || 0;
-  const d1Lead = n1 > n2;
-  const d2Lead = n2 > n1;
+  const d1Lead = p1 != null && p2 != null && p1 > p2;
+  const d2Lead = p1 != null && p2 != null && p2 > p1;
 
   return (
     <div className="inline-flex items-center justify-end gap-1.5 font-mono text-xs tabular-nums whitespace-nowrap">
       <span
-        className={d1Lead ? 'font-black' : n1 > 0 ? 'font-semibold text-slate-700 dark:text-slate-300' : 'text-slate-400 dark:text-slate-500'}
+        className={d1Lead ? 'font-black' : 'font-semibold text-slate-600 dark:text-slate-300'}
         style={d1Lead ? { color: c1 } : undefined}
+        title={p1 == null ? 'Weekend points unavailable' : undefined}
       >
-        +{n1}
+        {p1 == null ? 'N/A' : `+${p1}`}
       </span>
       <span className="text-slate-300 dark:text-slate-700">/</span>
       <span
-        className={d2Lead ? 'font-black' : n2 > 0 ? 'font-semibold text-slate-700 dark:text-slate-300' : 'text-slate-400 dark:text-slate-500'}
+        className={d2Lead ? 'font-black' : 'font-semibold text-slate-600 dark:text-slate-300'}
         style={d2Lead ? { color: c2 } : undefined}
+        title={p2 == null ? 'Weekend points unavailable' : undefined}
       >
-        +{n2}
+        {p2 == null ? 'N/A' : `+${p2}`}
       </span>
     </div>
   );
@@ -215,6 +219,7 @@ function driverCard(standing, details) {
     name: details?.name ?? (standing ? `${standing.given_name} ${standing.family_name}` : '—'),
     code: details?.code ?? standing?.driver_code,
     constructor: details?.constructor ?? standing?.constructor_name ?? '—',
+    constructor_id: details?.constructor_id || standing?.constructor_id,
     points: standing?.points ?? details?.points,
     wins: standing?.wins ?? details?.wins,
   };
@@ -225,8 +230,12 @@ export default function DriverCompareView({ compareParams = {} }) {
   const isLight = theme === 'light';
 
   const [season, setSeason] = useState(() => Number(compareParams?.season) || CURRENT_SEASON);
-  const [d1, setD1] = useState(() => String(compareParams?.d1 || 'antonelli'));
-  const [d2, setD2] = useState(() => String(compareParams?.d2 || 'russell'));
+  const [{ d1, d2 }, setDrivers] = useState(() => ({
+    d1: String(compareParams?.d1 || 'antonelli'),
+    d2: String(compareParams?.d2 || 'russell'),
+  }));
+  const setD1 = (value) => setDrivers((previous) => ({ ...previous, d1: value }));
+  const setD2 = (value) => setDrivers((previous) => ({ ...previous, d2: value }));
   const [rosterState, setRosterState] = useState({ season: 2026, drivers: FALLBACK_2026_DRIVERS });
   const roster = rosterState.drivers;
   const [comparison, setComparison] = useState(null);
@@ -237,12 +246,18 @@ export default function DriverCompareView({ compareParams = {} }) {
   const data = response?.data_source === 'unavailable' ? null : response;
   const loadError = currentComparison?.error;
   const rosterReady = rosterState.season === season;
-  const loading = !rosterReady || (!sameSelection && roster.length >= 2 && !currentComparison);
+  const linkedPair = season === Number(compareParams.season) && Boolean(compareParams.d1 && compareParams.d2);
+  const canCompare = !sameSelection && (linkedPair || (rosterReady && roster.length >= 2));
+  const loading = (!rosterReady && !linkedPair) || (canCompare && !currentComparison);
 
   useEffect(() => {
     if (compareParams?.season) setSeason(Number(compareParams.season));
-    if (compareParams?.d1) setD1(String(compareParams.d1));
-    if (compareParams?.d2) setD2(String(compareParams.d2));
+    if (compareParams?.d1 || compareParams?.d2) {
+      setDrivers((previous) => ({
+        d1: String(compareParams?.d1 || previous.d1),
+        d2: String(compareParams?.d2 || previous.d2),
+      }));
+    }
   }, [compareParams?.season, compareParams?.d1, compareParams?.d2]);
 
   // Keep URL query synchronized cleanly on state updates
@@ -273,11 +288,12 @@ export default function DriverCompareView({ compareParams = {} }) {
             );
             return exact?.driver_id ?? (aliases.length === 1 ? aliases[0].driver_id : null);
           };
-          const second = findDriverId(d2);
-          const first = findDriverId(d1) ?? drivers.find((driver) => driver.driver_id !== second)?.driver_id;
-          if (first) setD1(first);
-          const nextSecond = second ?? drivers.find((driver) => driver.driver_id !== first)?.driver_id;
-          if (nextSecond) setD2(nextSecond);
+          setDrivers((previous) => {
+            const second = findDriverId(previous.d2);
+            const first = findDriverId(previous.d1) ?? drivers.find((driver) => driver.driver_id !== second)?.driver_id;
+            const nextSecond = second ?? drivers.find((driver) => driver.driver_id !== first)?.driver_id;
+            return { d1: first ?? previous.d1, d2: nextSecond ?? previous.d2 };
+          });
         } else if (season === 2026) {
           setRosterState({ season: 2026, drivers: FALLBACK_2026_DRIVERS });
         } else {
@@ -297,9 +313,9 @@ export default function DriverCompareView({ compareParams = {} }) {
     };
   }, [season]);
 
-  // Load detailed H2H comparison only once selected season roster is synchronized
+  // Direct comparison links can load results while the season roster is being fetched.
   useEffect(() => {
-    if (!rosterReady || sameSelection || roster.length < 2) return undefined;
+    if (!canCompare) return undefined;
     let active = true;
     analyticsApi
       .getHeadToHead(season, d1, d2)
@@ -315,7 +331,7 @@ export default function DriverCompareView({ compareParams = {} }) {
     return () => {
       active = false;
     };
-  }, [season, d1, d2, comparisonKey, sameSelection, rosterReady, roster.length]);
+  }, [season, d1, d2, comparisonKey, canCompare]);
 
   const standing1 = rosterReady ? roster.find((driver) => driver.driver_id === d1) : null;
   const standing2 = rosterReady ? roster.find((driver) => driver.driver_id === d2) : null;
@@ -324,11 +340,11 @@ export default function DriverCompareView({ compareParams = {} }) {
   const drv1 = driverCard(standing1, data?.driver1);
   const drv2 = driverCard(standing2, data?.driver2);
 
-  const c1Raw = getTeamColor(drv1.constructor);
-  const c2Raw = getTeamColor(drv2.constructor);
-  const c1 = getAccessibleAccentColor(c1Raw, isLight);
-  const sameColor = c1Raw.toLowerCase() === c2Raw.toLowerCase();
-  const c2 = sameColor ? (isLight ? '#D97706' : '#F59E0B') : getAccessibleAccentColor(c2Raw, isLight);
+  const c1Raw = getTeamColor(drv1.constructor_id || drv1.constructor);
+  const c2Raw = getTeamColor(drv2.constructor_id || drv2.constructor);
+  const [c1, c2] = getComparisonColors(c1Raw, c2Raw, isLight);
+  const isGridComparison = data?.qualifying_basis === 'starting_grid';
+  const qualifyingLabel = isGridComparison ? 'Starting grid' : 'Qualifying';
 
   const q1 = data?.qualifying_h2h?.[d1] ?? 0;
   const q2 = data?.qualifying_h2h?.[d2] ?? 0;
@@ -344,17 +360,14 @@ export default function DriverCompareView({ compareParams = {} }) {
     }));
   }, [data]);
 
-  const handleSwap = () => {
-    setD1(d2);
-    setD2(d1);
-  };
+  const handleSwap = () => setDrivers((previous) => ({ d1: previous.d2, d2: previous.d1 }));
 
   return (
     <div className="space-y-6">
       <SectionHeader
         badge="1950–2026 Head-to-Head"
         title="1v1 Driver Comparison"
-        subtitle="Select any championship season and compare qualifying pace, race classification duels, Sprint points, reliability, and cumulative championship trajectories."
+        subtitle="Compare two drivers’ qualifying positions, race results, and points in the same season."
       />
 
       {/* Selection Bar */}
@@ -433,6 +446,9 @@ export default function DriverCompareView({ compareParams = {} }) {
               {data.scoring_note}
             </div>
           )}
+          {data?.coverage_note && (
+            <p role="status" className="text-sm text-slate-600 dark:text-slate-300">{data.coverage_note}</p>
+          )}
 
           {/* Faceoff Hero Cards */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -449,7 +465,7 @@ export default function DriverCompareView({ compareParams = {} }) {
                     : `radial-gradient(circle at 100% 0%, ${raw}22 0%, transparent 55%)`,
                 }}
               >
-                <div className="absolute top-0 left-0 right-0 h-1.5" style={{ backgroundColor: raw }} />
+                <div className="absolute top-0 left-0 right-0 h-1.5" style={{ backgroundColor: color }} />
                 <div className="flex items-center justify-between gap-4 pt-1">
                   <div className="flex items-center gap-4 min-w-0">
                     <DriverBadge code={drv.code} color={color} />
@@ -467,7 +483,7 @@ export default function DriverCompareView({ compareParams = {} }) {
                   </div>
                   <div className="text-right shrink-0">
                     <div className="text-3xl font-black font-mono tabular-nums" style={{ color }}>
-                      {drv.points ?? '—'}
+                      {drv.points ?? 'N/A'}
                     </div>
                     <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       {season} PTS
@@ -477,19 +493,19 @@ export default function DriverCompareView({ compareParams = {} }) {
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-4 border-t border-slate-200 dark:border-white/[0.06] text-center">
                   <div>
-                    <div className="text-lg font-black font-mono tabular-nums text-slate-900 dark:text-white">{drv.wins ?? '—'}</div>
+                    <div className="text-lg font-black font-mono tabular-nums text-slate-900 dark:text-white">{drv.wins ?? 'N/A'}</div>
                     <div className="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400">Wins</div>
                   </div>
                   <div>
-                    <div className="text-lg font-black font-mono tabular-nums text-slate-900 dark:text-white">{drv.podiums ?? '—'}</div>
+                    <div className="text-lg font-black font-mono tabular-nums text-slate-900 dark:text-white">{drv.podiums ?? 'N/A'}</div>
                     <div className="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400">Podiums</div>
                   </div>
                   <div>
-                    <div className="text-lg font-black font-mono tabular-nums text-slate-900 dark:text-white">{drv.poles ?? '—'}</div>
-                    <div className="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400">Poles</div>
+                    <div className="text-lg font-black font-mono tabular-nums text-slate-900 dark:text-white">{drv.poles ?? 'N/A'}</div>
+                    <div className="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400">{isGridComparison ? 'Grid P1' : 'Poles'}</div>
                   </div>
                   <div>
-                    <div className="text-lg font-black font-mono tabular-nums text-slate-900 dark:text-white">{drv.fastest_laps ?? '—'}</div>
+                    <div className="text-lg font-black font-mono tabular-nums text-slate-900 dark:text-white">{drv.fastest_laps ?? 'N/A'}</div>
                     <div className="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400">Fast Laps</div>
                   </div>
                 </div>
@@ -514,7 +530,7 @@ export default function DriverCompareView({ compareParams = {} }) {
                   {drv1.code} vs {drv2.code}
                 </span>
               </div>
-              <DuelBar label="Qualifying H2H" v1={q1} v2={q2} c1={c1} c2={c2} />
+              <DuelBar label={`${qualifyingLabel} H2H`} v1={q1} v2={q2} c1={c1} c2={c2} />
               <DuelBar label="Race Finish H2H" v1={r1} v2={r2} c1={c1} c2={c2} />
               <DuelBar label="Season Points" v1={drv1.points} v2={drv2.points} c1={c1} c2={c2} />
               <DuelBar label="Race Wins" v1={drv1.wins} v2={drv2.wins} c1={c1} c2={c2} />
@@ -526,19 +542,19 @@ export default function DriverCompareView({ compareParams = {} }) {
                 c1={c1}
                 c2={c2}
                 lowerIsBetter
-                formatFn={(v) => (v ? `P${v}` : '—')}
+                formatFn={(v) => `P${v}`}
               />
               <DuelBar
-                label="Avg Race Finish (Lower = Better)"
+                label="Average classified finish"
                 v1={drv1.avg_finish}
                 v2={drv2.avg_finish}
                 c1={c1}
                 c2={c2}
                 lowerIsBetter
-                formatFn={(v) => (v ? `P${v}` : '—')}
+                formatFn={(v) => `P${v}`}
               />
               <DuelBar
-                label="Finish Reliability"
+                label="Classified finish rate"
                 v1={drv1.reliability_pct}
                 v2={drv2.reliability_pct}
                 c1={c1}
@@ -554,7 +570,7 @@ export default function DriverCompareView({ compareParams = {} }) {
                     {season} Cumulative Points Progression
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Round-by-round championship trajectory
+                    Points earned in races and Sprints
                   </p>
                 </div>
                 <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300">
@@ -562,6 +578,7 @@ export default function DriverCompareView({ compareParams = {} }) {
                 </span>
               </div>
 
+              {progressionData.some((row) => row.d1 != null || row.d2 != null) ? (
               <div className="h-[310px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={progressionData} margin={{ top: 10, right: 16, left: 0, bottom: 4 }}>
@@ -595,12 +612,14 @@ export default function DriverCompareView({ compareParams = {} }) {
                       dataKey="d2"
                       name={`${drv2.name} (${drv2.code})`}
                       stroke={c2}
+                      strokeDasharray="6 3"
                       strokeWidth={2.75}
                       dot={{ r: 2.5 }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
+              ) : <p className="text-xs text-slate-600 dark:text-slate-300">Cumulative points are unavailable.</p>}
             </section>
           </div>
 
@@ -611,7 +630,7 @@ export default function DriverCompareView({ compareParams = {} }) {
               <div className="px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                   <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">
-                    Qualifying &amp; Race Head-to-Head by Round
+                    {qualifyingLabel} and race results by round
                   </h3>
                   <span className="rounded-full bg-slate-100 dark:bg-white/[0.07] px-2.5 py-0.5 text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300">
                     {data.round_by_round.length} Grands Prix
@@ -620,7 +639,7 @@ export default function DriverCompareView({ compareParams = {} }) {
 
                 <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
                   <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] px-2.5 py-1">
-                    <span className="text-slate-500 dark:text-slate-400 uppercase font-bold">Quali</span>
+                    <span className="text-slate-500 dark:text-slate-400 uppercase font-bold">{isGridComparison ? 'Grid' : 'Quali'}</span>
                     <span className="font-black" style={{ color: c1 }}>{drv1.code} {q1}</span>
                     <span className="text-slate-400">–</span>
                     <span className="font-black" style={{ color: c2 }}>{q2} {drv2.code}</span>
@@ -638,16 +657,14 @@ export default function DriverCompareView({ compareParams = {} }) {
               <div className="hidden lg:block">
                 <div className="grid grid-cols-[minmax(10rem,1.15fr)_minmax(11.5rem,1fr)_minmax(11.5rem,1fr)_6.25rem] items-center gap-4 px-5 py-2.5 border-b border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.02] text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   <div>Grand Prix</div>
-                  <div className="text-center">Qualifying Comparison</div>
+                  <div className="text-center">{qualifyingLabel}</div>
                   <div className="text-center">Race Comparison</div>
                   <div className="text-right">Pts ({drv1.code}/{drv2.code})</div>
                 </div>
 
                 <div className="divide-y divide-slate-200 dark:divide-white/[0.05]">
                   {data.round_by_round.map((row) => {
-                    const hasSprint = (row.d1_sprint_points || 0) > 0 || (row.d2_sprint_points || 0) > 0;
-                    const quali1 = row.d1_quali ?? row.d1_grid;
-                    const quali2 = row.d2_quali ?? row.d2_grid;
+                    const hasSprint = row.is_sprint;
                     return (
                       <div
                         key={row.round}
@@ -672,8 +689,10 @@ export default function DriverCompareView({ compareParams = {} }) {
                         <SessionDuelCell
                           d1Code={drv1.code}
                           d2Code={drv2.code}
-                          v1={quali1}
-                          v2={quali2}
+                          v1={row.d1_quali}
+                          v2={row.d2_quali}
+                          state1={row.d1_quali_state}
+                          state2={row.d2_quali_state}
                           winner={row.quali_winner}
                           c1={c1}
                           c2={c2}
@@ -685,6 +704,10 @@ export default function DriverCompareView({ compareParams = {} }) {
                           d2Code={drv2.code}
                           v1={row.d1_finish}
                           v2={row.d2_finish}
+                          state1={row.d1_race_state}
+                          state2={row.d2_race_state}
+                          classified1={row.d1_classified_position}
+                          classified2={row.d2_classified_position}
                           status1={row.d1_status}
                           status2={row.d2_status}
                           winner={row.race_winner}
@@ -705,9 +728,7 @@ export default function DriverCompareView({ compareParams = {} }) {
               {/* Mobile & Tablet Quali vs Race Comparison Cards */}
               <div className="lg:hidden grid grid-cols-1 sm:grid-cols-2 gap-3 p-4">
                 {data.round_by_round.map((row) => {
-                  const hasSprint = (row.d1_sprint_points || 0) > 0 || (row.d2_sprint_points || 0) > 0;
-                  const quali1 = row.d1_quali ?? row.d1_grid;
-                  const quali2 = row.d2_quali ?? row.d2_grid;
+                  const hasSprint = row.is_sprint;
                   return (
                     <div
                       key={`m-${row.round}`}
@@ -735,13 +756,15 @@ export default function DriverCompareView({ compareParams = {} }) {
                       <div className="space-y-2">
                         <div className="flex items-center gap-2">
                           <span className="w-11 shrink-0 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                            Quali
+                            {isGridComparison ? 'Grid' : 'Quali'}
                           </span>
                           <SessionDuelCell
                             d1Code={drv1.code}
                             d2Code={drv2.code}
-                            v1={quali1}
-                            v2={quali2}
+                            v1={row.d1_quali}
+                            v2={row.d2_quali}
+                            state1={row.d1_quali_state}
+                            state2={row.d2_quali_state}
                             winner={row.quali_winner}
                             c1={c1}
                             c2={c2}
@@ -757,6 +780,10 @@ export default function DriverCompareView({ compareParams = {} }) {
                             d2Code={drv2.code}
                             v1={row.d1_finish}
                             v2={row.d2_finish}
+                            state1={row.d1_race_state}
+                            state2={row.d2_race_state}
+                            classified1={row.d1_classified_position}
+                            classified2={row.d2_classified_position}
                             status1={row.d1_status}
                             status2={row.d2_status}
                             winner={row.race_winner}
