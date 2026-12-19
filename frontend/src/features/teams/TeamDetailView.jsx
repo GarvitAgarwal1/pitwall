@@ -9,10 +9,10 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
+import useCurrentTeams from '../../hooks/useCurrentTeams';
 import { teamsApi } from '../../api/domainApis';
 import {
   CONSTRUCTORS_CAREER_ARCHIVE,
-  CONSTRUCTORS_LIST,
 } from '../../data/constructorsCareerFallback';
 import { usePreferences } from '../../store/preferences';
 
@@ -43,7 +43,7 @@ function getFallbackCareer(rawId) {
   const canonical = normalizeTeamId(rawId);
   return CONSTRUCTORS_CAREER_ARCHIVE[canonical] || null;
 }
-import { getAccessibleAccentColor, getTeamColor } from '../../utils/theme';
+import { getAccessibleAccentColor, getContrastTextColor, getTeamColor } from '../../utils/theme';
 import {
   CURRENT_DRIVER_SEASONS,
   getCurrentCarImage,
@@ -87,7 +87,7 @@ function DriverPortrait({ code, number, color, accessibleColor, name }) {
     return (
       <div
         className="w-16 h-16 rounded-xl flex flex-col items-center justify-center font-mono font-black text-white shrink-0"
-        style={{ backgroundColor: accessibleColor }}
+        style={{ backgroundColor: accessibleColor, color: getContrastTextColor(accessibleColor) }}
       >
         <span className="text-sm leading-none">#{number}</span>
         <span className="text-[10px] opacity-90 mt-0.5">{code}</span>
@@ -117,7 +117,7 @@ export default function TeamDetailView({ teamId, onBack, onSelectTeam }) {
   const canonicalId = normalizeTeamId(teamId);
   const initialFallback = getFallbackCareer(teamId);
   const [career, setCareer] = useState(initialFallback);
-  const [allTeams, setAllTeams] = useState(CONSTRUCTORS_LIST);
+  const allTeams = useCurrentTeams();
   const [loading, setLoading] = useState(!initialFallback);
   const [error, setError] = useState(null);
   const [carImgErr, setCarImgErr] = useState(false);
@@ -126,24 +126,18 @@ export default function TeamDetailView({ teamId, onBack, onSelectTeam }) {
     let active = true;
     const fallbackCareer = getFallbackCareer(teamId);
     setCareer(fallbackCareer);
-    setAllTeams(CONSTRUCTORS_LIST);
     setLoading(!fallbackCareer);
     setError(null);
     setCarImgErr(false);
 
-    Promise.all([
-      teamsApi.getTeamCareer(canonicalId).catch(() => null),
-      teamsApi.get2027Teams().catch(() => ({ teams: [] })),
-    ])
-      .then(([cRes, listRes]) => {
+    teamsApi.getTeamCareer(canonicalId)
+      .catch(() => null)
+      .then((cRes) => {
         if (!active) return;
         if (cRes && (cRes.constructor_id || cRes.constructor_name)) {
           setCareer(fallbackCareer ? { ...fallbackCareer, ...cRes } : cRes);
         } else if (!fallbackCareer) {
           setError('Constructor profile not found.');
-        }
-        if (listRes?.teams?.length > 0) {
-          setAllTeams(listRes.teams);
         }
       })
       .finally(() => {
@@ -282,9 +276,10 @@ export default function TeamDetailView({ teamId, onBack, onSelectTeam }) {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200 dark:border-white/[0.08] text-xs font-mono">
               <div>
                 <span className="text-[10px] uppercase text-slate-500 dark:text-slate-400 block">
-                  {career.leadership_status === 'appointment_pending' ? '2026 team principal' : 'Team principal'}
+                  {career.head_of_f1 ? 'Head of F1' : career.leadership_status === 'appointment_pending' ? '2026 team principal' : 'Team principal'}
                 </span>
-                <span className="font-bold text-slate-900 dark:text-white">{career.team_principal}</span>
+                <span className="font-bold text-slate-900 dark:text-white">{career.head_of_f1 || career.team_principal}</span>
+                {career.racing_director && <span className="block">Racing director: {career.racing_director}</span>}
                 {career.leadership_status === 'appointment_pending' && <span className="block text-slate-600 dark:text-slate-400">2027 appointment pending</span>}
               </div>
               <div>
@@ -326,10 +321,10 @@ export default function TeamDetailView({ teamId, onBack, onSelectTeam }) {
       {/* All-Time Career KPI Strip */}
       <section className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { label: 'Grand Prix Wins', value: stats.wins ?? 0 },
-          { label: 'Pole Positions', value: stats.poles ?? 0 },
-          { label: 'Podiums', value: stats.podiums ?? 0 },
-          { label: 'GP Starts', value: stats.starts ?? 0 },
+          { label: 'Grand Prix Wins', value: stats.wins ?? 'Unavailable' },
+          { label: 'Pole Positions', value: stats.poles ?? 'Unavailable' },
+          { label: 'Podiums', value: stats.podiums ?? 'Unavailable' },
+          { label: 'GP Starts', value: stats.starts ?? 'Unavailable' },
         ].map((kpi) => (
           <div
             key={kpi.label}
@@ -358,7 +353,7 @@ export default function TeamDetailView({ teamId, onBack, onSelectTeam }) {
           {career.drivers?.map((drv) => {
             const fullName = `${drv.given_name} ${drv.family_name}`.trim();
             const seasonInfo = CURRENT_DRIVER_SEASONS[drv.driver_code] || {
-              debuted: 2026,
+              debuted: null,
               summary: drv.role || 'Active Championship Driver',
             };
             return (
@@ -374,8 +369,8 @@ export default function TeamDetailView({ teamId, onBack, onSelectTeam }) {
                   name={fullName}
                 />
                 <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-black text-base text-slate-900 dark:text-white truncate">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-black text-base text-slate-900 dark:text-white break-words">
                       {fullName}
                     </h3>
                     <span className="font-mono text-sm font-black shrink-0" style={{ color: accentInk }}>
@@ -386,7 +381,7 @@ export default function TeamDetailView({ teamId, onBack, onSelectTeam }) {
                     <CountryFlag value={drv.nationality} className="text-[11px]" />
                     <span>•</span>
                     <span className="text-[#C80500] dark:text-[#FF453A] font-bold">
-                      Debuted {seasonInfo.debuted}
+                      {seasonInfo.debuted ? `Debuted ${seasonInfo.debuted}` : 'Debut unavailable'}
                     </span>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pt-1">
@@ -553,7 +548,7 @@ export default function TeamDetailView({ teamId, onBack, onSelectTeam }) {
         <section className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-6 space-y-4 shadow-sm dark:shadow-none">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-black text-slate-900 dark:text-white">
-              Official Formula 1 Driver Roster ({career.all_time_drivers.length})
+              Historical drivers ({career.all_time_drivers.length} listed)
             </h2>
             <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
               Source: Jolpica-F1 Archive

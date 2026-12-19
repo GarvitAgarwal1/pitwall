@@ -63,15 +63,26 @@ class CalendarService:
         testing = seed.get("pre_season_testing")
         if testing:
             for s in testing.get("sessions", []):
-                dt_start = self._fmt_ics_dt(s["start_utc"])
-                dt_end = self._fmt_ics_dt(s["end_utc"])
+                if s.get("start_utc") and s.get("end_utc"):
+                    timing = [
+                        f"DTSTART:{self._fmt_ics_dt(s['start_utc'])}",
+                        f"DTEND:{self._fmt_ics_dt(s['end_utc'])}",
+                    ]
+                else:
+                    # Date-only events must stay on the venue date in every time zone.
+                    date = datetime.fromisoformat(s["local_date"]).date()
+                    timing = [
+                        f"DTSTART;VALUE=DATE:{date:%Y%m%d}",
+                        f"DTEND;VALUE=DATE:{date + timedelta(days=1):%Y%m%d}",
+                        "STATUS:TENTATIVE",
+                        "TRANSP:TRANSPARENT",
+                    ]
                 lines.extend(
                     [
                         "BEGIN:VEVENT",
                         f"UID:pitwall-2027-testing-day-{s['day']}@pitwall.app",
                         f"DTSTAMP:{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}",
-                        f"DTSTART:{dt_start}",
-                        f"DTEND:{dt_end}",
+                        *timing,
                         f"SUMMARY:2027 Pre-Season {s['name']} - Bahrain",
                         f"LOCATION:{testing.get('circuit_name')}, {testing.get('country')}",
                         "DESCRIPTION:Official 2027 Pre-Season Testing at Bahrain International Circuit (via Pitwall).",

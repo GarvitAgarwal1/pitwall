@@ -682,7 +682,7 @@ export const OFFICIAL_CIRCUITS = [
       2027
     ],
     "is_current_season": true,
-    "round_current": 10,
+    "round_current": 11,
     "past_winners": [
       {
         "year": 2026,
@@ -764,7 +764,7 @@ export const OFFICIAL_CIRCUITS = [
       2027
     ],
     "is_current_season": true,
-    "round_current": 11,
+    "round_current": 10,
     "past_winners": [
       {
         "year": 2026,

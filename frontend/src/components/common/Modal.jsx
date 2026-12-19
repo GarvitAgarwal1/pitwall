@@ -50,9 +50,10 @@ export default function Modal({
         className={`relative z-[101] w-full ${maxWidth} bg-white dark:bg-[#12161F] border border-slate-200 dark:border-[#2A3245] rounded-2xl shadow-2xl overflow-hidden my-auto animate-in zoom-in-95 duration-200 transition-colors`}
         role="dialog"
         aria-modal="true"
+        aria-label={typeof title === 'string' ? title : undefined}
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-[#2A3245] flex items-center justify-between bg-slate-50 dark:bg-[#151922] transition-colors">
+        <div className="px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-[#2A3245] flex items-center justify-between bg-slate-50 dark:bg-[#151922] transition-colors">
           <div className="flex items-center gap-3">
             {Icon && (
               <div className="p-2 rounded-lg bg-[#E10600]/10 dark:bg-[#E10600]/15 text-[#E10600] border border-[#E10600]/30">
@@ -76,7 +77,7 @@ export default function Modal({
         </div>
 
         {/* Content Body */}
-        <div className="p-6 max-h-[82vh] overflow-y-auto text-slate-900 dark:text-slate-100">
+        <div className="p-4 sm:p-6 max-h-[72dvh] sm:max-h-[78dvh] overflow-y-auto text-slate-900 dark:text-slate-100">
           {children}
         </div>
       </div>

@@ -11,7 +11,7 @@ import {
   Check,
   UserCheck,
 } from 'lucide-react';
-import { CONSTRUCTOR_LIVERIES, DRIVER_PROFILES } from '../../utils/drivers';
+import useCurrentTeams from '../../hooks/useCurrentTeams';
 import { usePreferences } from '../../store/preferences';
 import { SectionHeader } from '../../components/ui/Primitives';
 
@@ -54,7 +54,8 @@ export default function SettingsView() {
     setTimeout(() => setSavedToast(false), 1800);
   };
 
-  const activeDrivers = Object.values(DRIVER_PROFILES).slice(0, 22);
+  const teams = useCurrentTeams();
+  const activeDrivers = teams.flatMap(team => team.drivers);
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
@@ -120,6 +121,7 @@ export default function SettingsView() {
               <Globe className="w-3.5 h-3.5 text-sky-500" /> Session Timezone
             </label>
             <select
+              aria-label="Session Timezone"
               value={timezone}
               onChange={(e) => { setTimezone(e.target.value); flashSaved(); }}
               className="w-full bg-white dark:bg-[#111520] border border-slate-300 dark:border-white/15 rounded-lg px-3 py-2.5 text-xs font-mono text-slate-900 dark:text-white"
@@ -183,16 +185,17 @@ export default function SettingsView() {
             <div>
               <div className="font-bold text-xs text-slate-900 dark:text-white">Spoiler-Free Mode</div>
               <div className="text-[11px] font-mono text-slate-600 dark:text-slate-300">
-                Blurs 2026 championship winners & podiums on Home until you click Reveal
+                Hides championship results on Home until you reveal them. News may contain spoilers.
               </div>
             </div>
           </div>
           <button
             onClick={() => { setSpoilerFree(!spoilerFree); flashSaved(); }}
-            className={`w-12 h-6 rounded-full p-1 transition-colors ${
+            className={`shrink-0 w-12 h-6 rounded-full p-1 transition-colors ${
               spoilerFree ? 'bg-[#E10600]' : 'bg-slate-300 dark:bg-[#2A3245]'
             }`}
             aria-label="Toggle Spoiler-Free Mode"
+            aria-pressed={spoilerFree}
           >
             <div className={`w-4 h-4 rounded-full bg-white transition-transform ${spoilerFree ? 'translate-x-6' : ''}`} />
           </button>
@@ -250,8 +253,8 @@ export default function SettingsView() {
               aria-label="Favorite Driver"
             >
               {activeDrivers.map((d) => (
-                <option key={d.code} value={d.code}>
-                  {d.code} — {d.name}
+                <option key={d.driver_code} value={d.driver_code}>
+                  {d.driver_code} — {d.given_name} {d.family_name}
                 </option>
               ))}
             </select>
@@ -259,11 +262,13 @@ export default function SettingsView() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {Object.entries(CONSTRUCTOR_LIVERIES).map(([id, team]) => {
+          {teams.map(team => {
+            const id = team.constructor_id;
             const isSelected = favoriteTeam === id;
             return (
               <button
                 key={id}
+                aria-pressed={isSelected}
                 onClick={() => { setFavoriteTeam(id); flashSaved(); }}
                 className={`p-3 rounded-xl border text-left transition-all ${
                   isSelected
@@ -271,11 +276,11 @@ export default function SettingsView() {
                     : 'border-slate-200 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/25'
                 }`}
               >
-                <div className="h-1.5 rounded mb-2" style={{ backgroundColor: team.primary }} />
-                <div className="font-bold text-xs text-slate-900 dark:text-white truncate">{team.name}</div>
-                <div className="text-[10px] font-mono text-slate-500 mb-2">{team.engine}</div>
+                <div className="h-1.5 rounded mb-2" style={{ backgroundColor: team.color }} />
+                <div className="font-bold text-xs text-slate-900 dark:text-white">{team.full_name}</div>
+                <div className="text-[10px] font-mono text-slate-500 mb-2">{team.power_unit}</div>
                 <div className="flex flex-wrap items-center gap-2">
-                  {team.drivers.map((dCode) => (
+                  {team.drivers.map(({ driver_code: dCode }) => (
                     <span
                       key={dCode}
                       className="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200 px-2 py-0.5 rounded border border-slate-300 dark:border-white/15"

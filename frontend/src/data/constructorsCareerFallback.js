@@ -298,7 +298,9 @@ export const CONSTRUCTORS_LIST = [
     "chassis": "R27",
     "power_unit": "Audi",
     "color": "#F50537",
-    "team_principal": "Mattia Binotto",
+    "team_principal": null,
+    "head_of_f1": "Mattia Binotto",
+    "racing_director": "Allan McNish",
     "championships": 0,
     "drivers": [
       {
@@ -1818,7 +1820,9 @@ export const CONSTRUCTORS_CAREER_ARCHIVE = {
     "chassis": "R27",
     "power_unit": "Audi",
     "color": "#F50537",
-    "team_principal": "Mattia Binotto",
+    "team_principal": null,
+    "head_of_f1": "Mattia Binotto",
+    "racing_director": "Allan McNish",
     "championships": 0,
     "drivers": [
       {

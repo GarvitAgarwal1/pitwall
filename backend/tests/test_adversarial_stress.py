@@ -469,25 +469,26 @@ class TestCacheMechanismsAndTTL:
         # Check a sample key
         assert await cache.get("key_0_0") == "val_0_0"
 
-    @pytest.mark.asyncio
-    async def test_repeat_requests_served_from_cache(self):
-        """Verify that repeat requests to an endpoint serve the identical payload from cache."""
-        mock_circuits = [
-            {"circuitId": "monaco", "circuitName": "Circuit de Monaco", "Location": {"locality": "Monte-Carlo", "country": "Monaco", "lat": "43.7347", "long": "7.4205"}}
-        ]
-        mock_mrdata = {"CircuitTable": {"Circuits": mock_circuits}}
+    def test_repeat_requests_served_from_cache(self):
+        """Two directory reads should parse one catalog and require no network."""
+        from app.routers import circuits
 
-        with patch.object(jolpica_client, "_request", return_value=mock_mrdata) as mock_req:
-            # First call fetches from upstream
-            res1 = client.get("/api/circuits")
-            assert res1.status_code == 200
-            call_count_1 = mock_req.call_count
-            assert call_count_1 >= 1
+        with (
+            patch.object(circuits, "_catalog_cache", {"mtime_ns": None, "data": None}),
+            patch.object(circuits, "CATALOG_PATH", wraps=circuits.CATALOG_PATH) as catalog,
+            patch.object(circuits, "_resolve_target_season", return_value=2027),
+            patch.object(jolpica_client, "_request") as upstream,
+        ):
+            first = client.get("/api/circuits")
+            assert first.status_code == 200
+            assert first.json()["circuits"]
+            catalog.read_text.assert_called_once_with(encoding="utf-8")
 
-            # Second call: within the client, cache key exists so _request returns cached
-            res2 = client.get("/api/circuits")
-            assert res2.status_code == 200
-            assert res1.json() == res2.json()
+            second = client.get("/api/circuits")
+            assert second.status_code == 200
+            assert second.json() == first.json()
+            catalog.read_text.assert_called_once_with(encoding="utf-8")
+            upstream.assert_not_awaited()
 
 
 # =============================================================================

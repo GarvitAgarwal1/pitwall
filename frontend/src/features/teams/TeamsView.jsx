@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ArrowUpRight, Trophy } from 'lucide-react';
-import { teamsApi } from '../../api/domainApis';
-import { CONSTRUCTORS_LIST } from '../../data/constructorsCareerFallback';
+import useCurrentTeams from '../../hooks/useCurrentTeams';
 import { usePreferences } from '../../store/preferences';
-import { getAccessibleAccentColor, getTeamColor } from '../../utils/theme';
+import { getAccessibleAccentColor, getContrastTextColor, getTeamColor } from '../../utils/theme';
 import {
   CURRENT_DRIVER_SEASONS,
   getCurrentCarImage,
@@ -34,7 +33,7 @@ function CurrentDriverPortrait({ code, number, color, accessibleColor, name }) {
     return (
       <div
         className="w-14 h-14 rounded-xl flex flex-col items-center justify-center font-mono font-black text-white shrink-0 shadow-sm"
-        style={{ backgroundColor: accessibleColor }}
+        style={{ backgroundColor: accessibleColor, color: getContrastTextColor(accessibleColor) }}
       >
         <span className="text-sm leading-none">#{number}</span>
         <span className="text-[10px] opacity-90 mt-0.5">{code}</span>
@@ -80,40 +79,16 @@ function CarLiveryImage({ constructorId, constructorName, color, large = false }
 export default function TeamsView({ onSelectTeam }) {
   const { theme } = usePreferences();
   const isLight = theme === 'light';
-  const [teams, setTeams] = useState(CONSTRUCTORS_LIST);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    teamsApi
-      .get2027Teams()
-      .then((res) => {
-        if (active && res?.teams?.length > 0) {
-          setTeams(res.teams);
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const teams = useCurrentTeams();
 
   return (
     <div className="space-y-8">
       <SectionHeader
-        badge="2027 Formula 1 Entry List"
-        subtitle="All 11 constructors and 22 race drivers contesting the 2027 Formula 1 World Championship."
+        badge="2027 Formula 1 Grid"
+        subtitle="Explore the 11 constructors and 22 drivers confirmed for the 2027 season."
         title="Teams & Drivers"
       />
 
-      {loading ? (
-        <div className="py-16 text-center text-sm font-mono text-slate-600 dark:text-slate-400">
-          Loading current constructors & driver grid...
-        </div>
-      ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {teams.map((team) => {
             const liveryColor = team.color || getTeamColor(team.constructor_name);
@@ -123,7 +98,7 @@ export default function TeamsView({ onSelectTeam }) {
                 key={team.constructor_id}
                 type="button"
                 onClick={() => onSelectTeam && onSelectTeam(team.constructor_id)}
-                className="group relative text-left rounded-2xl overflow-hidden border border-slate-300 dark:border-white/10 shadow-sm hover:shadow-md dark:shadow-none transition-colors hover:border-slate-400 dark:hover:border-white/25 bg-white dark:bg-[#0D111A] p-6 flex flex-col justify-between gap-5"
+                className="group relative text-left rounded-2xl overflow-hidden border border-slate-300 dark:border-white/10 shadow-sm hover:shadow-md dark:shadow-none transition-colors hover:border-slate-400 dark:hover:border-white/25 bg-white dark:bg-[#0D111A] p-4 sm:p-6 flex flex-col justify-between gap-5"
                 style={{
                   backgroundImage: isLight
                     ? `radial-gradient(circle at 100% 0%, ${liveryColor}16 0%, transparent 56%)`
@@ -136,9 +111,9 @@ export default function TeamsView({ onSelectTeam }) {
                 />
 
                 {/* Constructor Header */}
-                <div className="flex items-start justify-between gap-4 pt-1">
-                  <div>
-                    <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">
+                <div className="flex items-start justify-between gap-2 pt-1">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">
                       <CountryFlag value={team.nationality} className="text-[11px]" />
                       {team.championships > 0 && (
                         <>
@@ -166,7 +141,7 @@ export default function TeamsView({ onSelectTeam }) {
                 <div className="space-y-3.5 py-3.5 border-y border-slate-200 dark:border-white/[0.08]">
                   {team.drivers?.map((drv) => {
                     const seasonInfo = CURRENT_DRIVER_SEASONS[drv.driver_code] || {
-                      debuted: 2026,
+                      debuted: null,
                       summary: drv.role || 'Active Championship Driver',
                     };
                     const fullName = `${drv.given_name} ${drv.family_name}`.trim();
@@ -181,7 +156,7 @@ export default function TeamsView({ onSelectTeam }) {
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
-                            <div className="font-bold text-sm text-slate-900 dark:text-white truncate">
+                            <div className="font-bold text-sm text-slate-900 dark:text-white break-words">
                               {fullName}
                             </div>
                             <span
@@ -192,7 +167,7 @@ export default function TeamsView({ onSelectTeam }) {
                             </span>
                           </div>
                           <div className="text-[11px] font-mono text-[#C80500] dark:text-[#FF453A] font-bold mt-0.5">
-                            Debuted {seasonInfo.debuted}
+                            {seasonInfo.debuted ? `Debuted ${seasonInfo.debuted}` : 'Debut unavailable'}
                           </div>
                           <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed mt-0.5">
                             {seasonInfo.summary}
@@ -204,17 +179,26 @@ export default function TeamsView({ onSelectTeam }) {
                 </div>
 
                 {/* Team Metadata & Car Livery */}
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-1">
+                <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row sm:items-end lg:items-stretch xl:items-end justify-between gap-4 pt-1">
                   <div className="text-[11px] font-mono text-slate-600 dark:text-slate-400 space-y-0.5 min-w-0 flex-1">
                     <div>
-                      {team.leadership_status === 'appointment_pending' ? '2026 team principal: ' : 'Chief: '}
-                      <span className="text-slate-900 dark:text-slate-100 font-bold">{team.team_principal}</span>
-                      {team.leadership_status === 'appointment_pending' && <span className="block">2027 appointment pending</span>}
+                      {team.head_of_f1 ? (
+                        <>
+                          Head of F1: <strong>{team.head_of_f1}</strong>
+                          <span className="block">Racing director: <strong>{team.racing_director}</strong></span>
+                        </>
+                      ) : (
+                        <>
+                          {team.leadership_status === 'appointment_pending' ? '2026 team principal: ' : 'Chief: '}
+                          <span className="text-slate-900 dark:text-white font-bold">{team.team_principal}</span>
+                          {team.leadership_status === 'appointment_pending' && <span className="block">2027 appointment pending</span>}
+                        </>
+                      )}
                     </div>
-                    <div className="truncate">
+                    <div className="break-words">
                       Power Unit: <span className="text-slate-900 dark:text-slate-200 font-semibold">{team.power_unit}</span>
                     </div>
-                    <div className="truncate">
+                    <div className="break-words">
                       Base: <span className="text-slate-800 dark:text-slate-300">{team.base}</span>
                     </div>
                   </div>
@@ -231,7 +215,6 @@ export default function TeamsView({ onSelectTeam }) {
             );
           })}
         </div>
-      )}
     </div>
   );
 }

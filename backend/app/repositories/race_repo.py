@@ -24,7 +24,13 @@ class RaceRepository:
         year = settings.CURRENT_SEASON if season == "current" else int(season)
 
         if year == 2027:
-            seed_races = load_season_2027().get("races", [])
+            seed = load_season_2027()
+            seed_races = seed.get("races", [])
+            # Keep the reviewed off-season schedule in sync with the directory.
+            # A partial remote calendar must not replace confirmed race weekends.
+            if (settings.OFF_SEASON_MODE and len(seed_races) == seed.get("total_rounds")
+                    and seed_races and all(r.get("sessions") for r in seed_races)):
+                return seed_races
             try:
                 live_races = await jolpica_client.get_race_schedule("2027")
                 if live_races and len(live_races) >= 20:

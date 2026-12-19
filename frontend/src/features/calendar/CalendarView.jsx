@@ -9,6 +9,7 @@ import {
   MapPin,
   Zap,
 } from 'lucide-react';
+import { usePreferences } from '../../store/preferences';
 import { calendarApi } from '../../api/domainApis';
 import {
   formatSessionInTimezone,
@@ -39,13 +40,15 @@ const SESSION_BADGE_STYLES = {
   race: 'bg-[#E10600] text-white font-black',
 };
 
-function detectUserTimezone() {
-  try {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    return tz === 'Asia/Calcutta' ? 'Asia/Kolkata' : tz;
-  } catch {
-    return 'UTC';
+function testDayLabel(session, timezone) {
+  if (!session.start_utc) {
+    const day = new Date(session.local_date).toLocaleDateString('en-US', {
+      weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC',
+    });
+    return `${day} • Time TBC`;
   }
+  const win = formatSessionWindowInTimezone(session.start_utc, null, timezone);
+  return `${win.dayLabel} • ${win.timeRange}`;
 }
 
 function formatWeekendSpan(startDate, endDate) {
@@ -64,7 +67,8 @@ function formatWeekendSpan(startDate, endDate) {
 }
 
 export default function CalendarView() {
-  const [timezone, setTimezone] = useState(() => detectUserTimezone());
+  const { timezone, setTimezone } = usePreferences();
+  const [retry, setRetry] = useState(0);
   const [calData, setCalData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedRace, setSelectedRace] = useState(null);
@@ -87,7 +91,7 @@ export default function CalendarView() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [retry]);
 
   const races = calData?.races || [];
   const testing = calData?.pre_season_testing;
@@ -105,7 +109,7 @@ export default function CalendarView() {
       <SectionHeader
         badge={races.length ? `2027 World Championship • ${races.length} Rounds • ${sprintCount} Sprints` : '2027 World Championship'}
         title="2027 Formula 1 Calendar"
-        subtitle="Official 2027 Grand Prix dates and weekend session schedules across all 24 circuits."
+        subtitle="Grand Prix dates and session times for all 24 rounds. Provisional times may change."
         rightContent={
           <div className="flex items-center gap-1.5 border border-slate-300 dark:border-white/15 bg-white dark:bg-[#111520] rounded-lg px-2.5 py-1.5">
             <Globe className="w-3.5 h-3.5 text-cyan-700 dark:text-[#00F0FF]" />
@@ -154,21 +158,20 @@ export default function CalendarView() {
               </p>
             </div>
             <span className="inline-flex items-center gap-1 text-xs font-mono font-bold text-cyan-700 dark:text-[#00F0FF] group-hover:translate-x-0.5 transition-transform shrink-0">
-              <span>View Track Timings</span>
+              <span>View Test Days</span>
               <ChevronRight className="w-4 h-4" />
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-3 border-t border-slate-200 dark:border-white/[0.08]">
             {testing.sessions?.map((s) => {
-              const win = formatSessionWindowInTimezone(s.start_utc, null, timezone);
               return (
                 <div key={s.name}>
                   <div className="font-mono text-xs font-bold text-slate-900 dark:text-white">
                     {s.name}
                   </div>
                   <div className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 tabular-nums">
-                    {win.dayLabel} • {win.timeRange}
+                    {testDayLabel(s, timezone)}
                   </div>
                 </div>
               );
@@ -181,6 +184,11 @@ export default function CalendarView() {
       {loading ? (
         <div className="py-16 text-center text-sm font-mono text-slate-500 dark:text-slate-400">
           Loading 2027 calendar...
+        </div>
+      ) : !races.length ? (
+        <div role="status" className="py-12 text-center text-sm">
+          Calendar unavailable.
+          <button type="button" onClick={() => setRetry(value => value + 1)} className="ml-3 font-bold underline">Retry</button>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
@@ -237,7 +245,7 @@ export default function CalendarView() {
                     <span>
                       {gpWindow
                         ? `Race: ${gpWindow.dayLabel}, ${gpWindow.timeRange}`
-                        : formatSessionInTimezone(r.date, r.time, timezone)}
+                        : r.time ? formatSessionInTimezone(r.date, r.time, timezone) : 'Race time TBC'}
                     </span>
                   </div>
                   <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#C80500] dark:text-[#FF453A] shrink-0">
@@ -277,12 +285,6 @@ export default function CalendarView() {
 
             <div className="divide-y divide-slate-200 dark:divide-white/[0.08] border-y border-slate-200 dark:border-white/[0.08]">
               {testing.sessions?.map((s) => {
-                const userWin = formatSessionWindowInTimezone(s.start_utc, null, timezone);
-                const trackWin = formatSessionWindowInTimezone(
-                  s.start_utc,
-                  null,
-                  testing.venue_tz || 'Asia/Bahrain'
-                );
                 return (
                   <div
                     key={s.day}
@@ -296,13 +298,13 @@ export default function CalendarView() {
                         {s.name}
                       </span>
                     </div>
-                    <div className="text-left sm:text-right font-mono tabular-nums pl-[76px] sm:pl-0">
+                    <div className="text-left sm:text-right font-mono tabular-nums min-[400px]:pl-[76px] sm:pl-0">
                       <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                        Your Time: {userWin.dayLabel} • {userWin.timeRange}
+                        {s.start_utc && 'Your Time: '}{testDayLabel(s, timezone)}
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                        {testing.locality || 'Track'}: {trackWin.dayLabel} • {trackWin.timeRange}
-                      </div>
+                      {s.start_utc && <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {testing.locality}: {testDayLabel(s, testing.venue_tz)}
+                      </div>}
                     </div>
                   </div>
                 );
@@ -377,13 +379,13 @@ export default function CalendarView() {
                     key={sess.id}
                     className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
                       <span
                         className={`w-16 text-center px-2 py-1 rounded-md text-[11px] font-mono shrink-0 ${badgeCls}`}
                       >
                         {sess.short}
                       </span>
-                      <span className="font-bold text-sm text-slate-900 dark:text-white truncate">
+                      <span className="font-bold text-sm text-slate-900 dark:text-white">
                         {sess.name}
                       </span>
                       {sess.status === 'provisional' && (
@@ -391,7 +393,7 @@ export default function CalendarView() {
                       )}
                     </div>
 
-                    <div className="text-left sm:text-right font-mono tabular-nums pl-[76px] sm:pl-0 shrink-0">
+                    <div className="text-left sm:text-right font-mono tabular-nums min-[400px]:pl-[76px] sm:pl-0 shrink-0">
                       <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                         Your Time: {userWin.dayLabel} • {userWin.timeRange}
                       </div>

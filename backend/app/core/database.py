@@ -93,7 +93,7 @@ async def init_db() -> None:
     """
     Verify DB connectivity on startup.
     Schema creation is managed by Alembic migrations; only runs create_all()
-    if AUTO_CREATE_TABLES=true or if no tables exist yet in local dev SQLite.
+    if AUTO_CREATE_TABLES=true.
     """
     global engine, async_session_maker
     try:
@@ -101,6 +101,10 @@ async def init_db() -> None:
             await conn.execute(text("SELECT 1"))
             if settings.AUTO_CREATE_TABLES:
                 await conn.run_sync(Base.metadata.create_all)
+            elif settings.CACHE_BACKEND == "sqlite" and conn.dialect.name == "sqlite":
+                table = await conn.scalar(text("SELECT name FROM sqlite_master WHERE type='table' AND name='cache_entries'"))
+                if not table:
+                    logger.warning("Persistent cache unavailable. Run python -m alembic upgrade head in the backend directory.")
         logger.info("Database ready on %s", engine.url)
     except Exception as exc:
         logger.warning(

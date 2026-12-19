@@ -2,7 +2,9 @@ import http from './http';
 
 export const racesApi = {
   getSchedule: (season = 2026) => http.get(`/races/${season}`),
-  getSeasonPodiums: (season = 2026) => http.get(`/races/${season}/podiums`),
+  getSeasonPodiums: (season = 2026) => http.get(`/races/${season}/podiums`, {
+    cacheResponse: res => res?.driver_podium_counts != null && (season < 1958 || res.constructor_podium_counts != null),
+  }),
   getResults: (season = 2026, round = 23) => http.get(`/races/${season}/${round}/results`),
   getQualifying: (season = 2026, round = 23) => http.get(`/qualifying/${season}/${round}`),
   getLaps: (season = 2026, round = 23, params = {}) => http.get(`/races/${season}/${round}/laps`, { params }),

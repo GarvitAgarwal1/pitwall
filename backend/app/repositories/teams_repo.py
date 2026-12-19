@@ -40,7 +40,7 @@ class TeamsRepository:
         cache_key = f"teams:career:v3:{cid}"
         cached = await cache.get(cache_key)
         if isinstance(cached, dict) and cached.get("constructor_id") == cid:
-            return cached
+            return {**cached, **team}
 
         history_map = load_constructors_history()
         hist = history_map.get(cid, {})

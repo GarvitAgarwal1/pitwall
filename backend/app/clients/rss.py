@@ -525,6 +525,13 @@ class RSSClient:
 
         return articles
 
+    @staticmethod
+    def _published_articles(articles: List[Dict[str, Any]], limit: int) -> List[Dict[str, Any]]:
+        # Some feeds send scheduled stories early. Keep them in the snapshot so
+        # they become visible on time, without displacing published stories.
+        now = time.time()
+        return [article for article in articles if (article.get("_ts") or 0) <= now][:limit]
+
     async def get_news(
         self,
         limit: int = 30,
@@ -544,7 +551,7 @@ class RSSClient:
             now - snapshot.get("timestamp", 0) < NEWS_FRESH_SECONDS
             or now < self._news_retry_after.get(key, 0)
         ):
-            return articles[:limit]
+            return self._published_articles(articles, limit)
 
         refresh = self._news_refreshes.get(key)
         if refresh is None:
@@ -552,8 +559,8 @@ class RSSClient:
             self._news_refreshes[key] = refresh
 
         if articles and not force_refresh:
-            return articles[:limit]
-        return (await asyncio.shield(refresh))[:limit]
+            return self._published_articles(articles, limit)
+        return self._published_articles(await asyncio.shield(refresh), limit)
 
     async def get_news_refresh_time(self, source: str) -> Optional[str]:
         snapshot = await self.cache.get(f"rss:v7:agg:{source.lower()}") or {}

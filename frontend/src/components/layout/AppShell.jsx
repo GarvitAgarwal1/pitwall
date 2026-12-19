@@ -86,7 +86,7 @@ export default function AppShell({
       {/* Mobile Bottom Dock */}
       <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 px-3 pb-safe pt-2 pointer-events-none">
         <nav
-          className={`pointer-events-auto mx-auto max-w-md rounded-2xl border backdrop-blur-xl px-2 py-1.5 shadow-2xl flex items-center justify-around transition-all ${
+          className={`pointer-events-auto mx-auto max-w-md rounded-2xl border backdrop-blur-xl px-1 py-1.5 shadow-2xl grid grid-cols-[1fr_1.3fr_1fr_1.3fr_1.1fr_1fr] items-center transition-all ${
             isLight
               ? 'bg-white/95 border-slate-200 shadow-slate-300/50'
               : 'bg-[#0F131A]/95 border-white/10 shadow-black/80'
@@ -99,7 +99,7 @@ export default function AppShell({
               <button
                 key={item.id}
                 onClick={() => onSelectTab && onSelectTab(item.id)}
-                className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 rounded-xl transition-all ${
+                className={`relative flex flex-col items-center justify-center py-1.5 min-w-0 rounded-xl transition-all ${
                   isActive
                     ? 'text-[#E10600] scale-105'
                     : isLight
@@ -113,7 +113,7 @@ export default function AppShell({
                     <span className="absolute -top-1 -right-2 w-2 h-2 rounded-full bg-[#E10600] animate-pulse" />
                   )}
                 </div>
-                <span className={`text-[10px] font-mono tracking-tight mt-0.5 ${isActive ? 'font-black' : 'font-medium'}`}>
+                <span className={`text-[9px] min-[360px]:text-[10px] font-mono tracking-tight mt-0.5 ${isActive ? 'font-black' : 'font-medium'}`}>
                   {item.label}
                 </span>
                 {isActive && (
@@ -124,7 +124,7 @@ export default function AppShell({
           })}
           <button
             onClick={toggleSidebar}
-            className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-xl transition-all ${
+            className={`flex flex-col items-center justify-center py-1.5 min-w-0 rounded-xl transition-all ${
               sidebarOpen
                 ? 'text-[#E10600]'
                 : isLight
@@ -133,7 +133,7 @@ export default function AppShell({
             }`}
           >
             <Menu className="w-5 h-5" />
-            <span className="text-[10px] font-mono font-medium tracking-tight mt-0.5">Menu</span>
+            <span className="text-[9px] min-[360px]:text-[10px] font-mono font-medium tracking-tight mt-0.5">Menu</span>
           </button>
         </nav>
       </div>

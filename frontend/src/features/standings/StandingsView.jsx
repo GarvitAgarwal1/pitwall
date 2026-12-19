@@ -23,7 +23,6 @@ export default function StandingsView() {
   const [podiumResult, setPodiumResult] = useState(null);
   const current = standingsByTab[activeTab];
   const standings = current?.season === season ? current.response : null;
-  const needsPodiums = activeTab === 'races' || Boolean(standings?.standings?.length);
 
   useEffect(() => {
     if (activeTab === 'races') return;
@@ -44,7 +43,6 @@ export default function StandingsView() {
   }, [activeTab, season]);
 
   useEffect(() => {
-    if (!needsPodiums) return;
     let active = true;
 
     racesApi
@@ -59,7 +57,7 @@ export default function StandingsView() {
     return () => {
       active = false;
     };
-  }, [needsPodiums, season]);
+  }, [season]);
 
   const handleSeasonChange = (yr) => {
     setSeason(yr);
@@ -92,7 +90,7 @@ export default function StandingsView() {
               <button
                 type="button"
                 onClick={() => setActiveTab('drivers')}
-                className={`px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                className={`px-2.5 sm:px-3.5 py-2 sm:py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-colors ${
                   activeTab === 'drivers'
                     ? 'bg-[#E10600] text-white'
                     : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.05]'
@@ -104,7 +102,7 @@ export default function StandingsView() {
               <button
                 type="button"
                 onClick={() => setActiveTab('constructors')}
-                className={`px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 border-l border-slate-300 dark:border-white/15 transition-colors ${
+                className={`px-2.5 sm:px-3.5 py-2 sm:py-1.5 text-xs font-semibold flex items-center gap-1.5 border-l border-slate-300 dark:border-white/15 transition-colors ${
                   activeTab === 'constructors'
                     ? 'bg-[#E10600] text-white'
                     : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.05]'
@@ -116,7 +114,7 @@ export default function StandingsView() {
               <button
                 type="button"
                 onClick={() => setActiveTab('races')}
-                className={`px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 border-l border-slate-300 dark:border-white/15 transition-colors ${
+                className={`px-2.5 sm:px-3.5 py-2 sm:py-1.5 text-xs font-semibold flex items-center gap-1.5 border-l border-slate-300 dark:border-white/15 transition-colors ${
                   activeTab === 'races'
                     ? 'bg-[#E10600] text-white'
                     : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.05]'
@@ -336,13 +334,13 @@ export default function StandingsView() {
             <div className="overflow-x-auto bg-white dark:bg-transparent rounded-xl border border-slate-200 dark:border-0 px-4 dark:px-0 shadow-sm dark:shadow-none">
               <table aria-busy={podiumLoading} className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-300 dark:border-white/15 text-[11px] font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                    <th className="py-3 pr-4 w-14">Pos</th>
-                    <th className="py-3 px-3">Constructor</th>
-                    <th className="py-3 px-3 hidden sm:table-cell">Country</th>
-                    <th className="py-3 px-3 text-center">Wins</th>
-                    <th className="py-3 px-3 text-center" title="Grand Prix podium finishes">Podiums</th>
-                    <th className="py-3 pl-3 text-right">Points</th>
+                  <tr className="border-b border-slate-300 dark:border-white/15 text-[10px] sm:text-[11px] font-mono uppercase sm:tracking-wider text-slate-600 dark:text-slate-400">
+                    <th className="py-3 pr-1 sm:pr-4 sm:w-14">Pos</th>
+                    <th className="py-3 px-1 sm:px-3">Constructor</th>
+                    <th className="py-3 px-1 sm:px-3 hidden sm:table-cell">Country</th>
+                    <th className="py-3 px-1 sm:px-3 text-center">Wins</th>
+                    <th className="py-3 px-1 sm:px-3 text-center" title="Grand Prix podium finishes">Podiums</th>
+                    <th className="py-3 pl-1 sm:pl-3 text-right">Points</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 dark:divide-white/[0.06]">
@@ -351,29 +349,29 @@ export default function StandingsView() {
                     return (
                       <tr
                         key={`${c.constructor_id}-${c.position}`}
-                        className="hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors"
+                        className={`hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors ${c.constructor_id === favoriteTeam ? 'bg-[#E10600]/[0.05]' : ''}`}
                       >
-                        <td className="py-4 pr-4 font-mono font-black text-sm text-slate-900 dark:text-white tabular-nums">
+                        <td className="py-4 pr-1 sm:pr-4 font-mono font-black text-sm text-slate-900 dark:text-white tabular-nums">
                           {c.position}
                         </td>
-                        <td className="py-4 px-3">
-                          <div className="flex items-center gap-3">
+                        <td className="py-4 px-1 sm:px-3">
+                          <div className="flex items-center gap-1 sm:gap-3">
                             <span className="w-1.5 h-6 rounded-full shrink-0" style={{ backgroundColor: color }} />
                             <span className="font-sans font-bold text-sm text-slate-900 dark:text-white">
                               {c.constructor_name}
                             </span>
                           </div>
                         </td>
-                        <td className="py-4 px-3 hidden sm:table-cell">
+                        <td className="py-4 px-1 sm:px-3 hidden sm:table-cell">
                           <CountryFlag value={c.nationality} />
                         </td>
-                        <td className="py-4 px-3 text-center font-mono tabular-nums text-slate-800 dark:text-slate-300">
+                        <td className="py-4 px-1 sm:px-3 text-center font-mono tabular-nums text-slate-800 dark:text-slate-300">
                           {c.wins}
                         </td>
-                        <td className="py-4 px-3 text-center font-mono tabular-nums text-slate-800 dark:text-slate-300">
+                        <td className="py-4 px-1 sm:px-3 text-center font-mono tabular-nums text-slate-800 dark:text-slate-300">
                           {podiumCount(c.constructor_id)}
                         </td>
-                        <td className="py-4 pl-3 text-right font-mono font-black text-sm tabular-nums text-slate-950 dark:text-[#00F0FF]">
+                        <td className="py-4 pl-1 sm:pl-3 text-right font-mono font-black text-sm tabular-nums text-slate-950 dark:text-[#00F0FF]">
                           {c.points}
                         </td>
                       </tr>

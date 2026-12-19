@@ -33,6 +33,13 @@ def test_v1_calendar_2027_and_ics():
         payload = cal.json()
         assert payload["total_rounds"] == 24
         assert payload["pre_season_testing"]["start_date"] == "2027-02-24"
+        testing = payload["pre_season_testing"]["sessions"]
+        assert [s["local_date"] for s in testing] == [f"2027-02-{day}" for day in range(24, 28)]
+        assert all(s["status"] == "tbc" and s["start_utc"] is None and s["end_utc"] is None for s in testing)
+        meta = client.get("/api/v1/calendar/meta").json()
+        assert meta["testing_start_utc"] is None
+        assert meta["testing_start_date"] == testing[0]["local_date"]
+        assert meta["round1_start_utc"] == "2027-03-14T15:00:00Z"
         sprint_rounds = [r for r in payload["races"] if r.get("is_sprint")]
         assert len(sprint_rounds) == 10
         for race in payload["races"]:
@@ -55,9 +62,28 @@ def test_v1_calendar_2027_and_ics():
         assert ics.status_code == 200
         assert "BEGIN:VCALENDAR" in ics.text
         assert "2027 Pre-Season" in ics.text
+        assert "DTSTART;VALUE=DATE:20270224" in ics.text
+        assert "DTEND;VALUE=DATE:20270228" in ics.text
+        assert "DTSTART:20270224T" not in ics.text
         assert ics.text.count("BEGIN:VEVENT") == 124
         assert "UID:pitwall-2027-round-1-sq@pitwall.app" in ics.text
         assert "DTSTART:20271121T040000Z" in ics.text
+
+
+def test_circuit_grid_matches_calendar_without_remote_lookup(monkeypatch):
+    from app.routers import circuits
+    from app.repositories.season_data_repo import load_season_2027
+
+    remote = AsyncMock()
+    monkeypatch.setattr(circuits.jolpica_client, "get_race_schedule", remote)
+    monkeypatch.setattr(circuits.jolpica_client, "get_all_circuits", remote)
+    monkeypatch.setattr(circuits, "_resolve_target_season", lambda: 2027)
+    expected = {r["circuit_id"]: r["round"] for r in load_season_2027()["races"]}
+    assert expected["silverstone"] == 10 and expected["red_bull_ring"] == 11
+    with TestClient(app) as client:
+        rows = client.get("/api/v1/circuits?season=2027").json()["circuits"]
+    assert {r["circuit_id"]: r["round_current"] for r in rows} == expected
+    remote.assert_not_awaited()
 
 
 def test_v1_teams_2027_11_teams_22_drivers():
@@ -73,6 +99,9 @@ def test_v1_teams_2027_11_teams_22_drivers():
         teams = {team["constructor_id"]: team for team in data["teams"]}
         assert teams["ferrari"]["team_principal"] == "Frédéric Vasseur"
         assert teams["ferrari"]["leadership_status"] == "appointment_pending"
+        assert teams["audi"]["head_of_f1"] == "Mattia Binotto"
+        assert teams["audi"]["racing_director"] == "Allan McNish"
+        assert teams["audi"]["team_principal"] is None
         assert teams["alpine"]["full_name"] == "Gucci Racing Alpine Formula One Team"
 
         merc = client.get("/api/v1/teams/mercedes/career")

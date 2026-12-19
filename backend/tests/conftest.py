@@ -11,11 +11,16 @@ backend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if backend_dir not in sys.path:
     sys.path.insert(0, backend_dir)
 
+# Endpoint tests must never read live snapshots or persist mocked data into the
+# developer's database. Set the URLs before importing the app's singletons.
+TEST_DB_URL = "sqlite+aiosqlite:///:memory:"
+os.environ["DATABASE_URL"] = TEST_DB_URL
+os.environ["CACHE_BACKEND"] = "memory"
+os.environ["AUTO_CREATE_TABLES"] = "true"
+
 from app.cache import InMemoryCache, DualModeCache
 from app.database import Base
 from app.rate_limiter import RateLimiter
-
-TEST_DB_URL = "sqlite+aiosqlite:///:memory:"
 
 
 @pytest.fixture(scope="session")

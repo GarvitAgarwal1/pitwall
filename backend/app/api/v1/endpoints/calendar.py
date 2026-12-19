@@ -4,6 +4,7 @@ from fastapi import APIRouter, Path
 from fastapi.responses import Response
 
 from app.core.config import settings
+from app.repositories.season_data_repo import load_season_2027
 from app.services.calendar_service import calendar_service
 from app.services.race_service import race_service
 
@@ -13,13 +14,20 @@ router = APIRouter(prefix="/calendar", tags=["calendar"])
 @router.get("/meta")
 async def get_calendar_meta():
     """Return active season metadata (off-season readiness, current/upcoming seasons)."""
+    seed = load_season_2027()
+    testing = seed.get("pre_season_testing") or {}
+    first_test = next(iter(testing.get("sessions", [])), {})
+    opener = next((r for r in seed.get("races", []) if r.get("round") == 1), {})
+    race = next((s for s in opener.get("sessions", []) if s.get("id") == "race"), {})
     return {
         "current_season": settings.CURRENT_SEASON,
         "upcoming_season": settings.UPCOMING_SEASON,
         "off_season_mode": settings.OFF_SEASON_MODE,
-        "testing_start_utc": "2027-02-24T07:00:00Z",
-        "round1_start_utc": "2027-03-14T15:00:00Z",
-        "round1_name": "2027 Bahrain Grand Prix",
+        "testing_start_date": testing.get("start_date"),
+        "testing_end_date": testing.get("end_date"),
+        "testing_start_utc": first_test.get("start_utc"),
+        "round1_start_utc": race.get("start_utc"),
+        "round1_name": f"2027 {opener['race_name']}" if opener else None,
     }
 
 

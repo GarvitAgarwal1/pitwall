@@ -1,4 +1,4 @@
-"""Circuits Router: Rolling 2017–Present F1 Circuits Directory, specifications, DB sync, and historical winners."""
+"""Circuits Router: Rolling 2005–Present F1 Circuits Directory, specifications, DB sync, and historical winners."""
 
 from datetime import datetime, timezone
 import json
@@ -32,7 +32,7 @@ _synced_seasons: set[int] = set()
 
 
 def _load_circuits_catalog() -> List[Dict[str, Any]]:
-    """Load the verified 2017–present circuit catalog with mtime invalidation."""
+    """Load the verified 2005–present circuit catalog with mtime invalidation."""
     try:
         mtime_ns = CATALOG_PATH.stat().st_mtime_ns
         if _catalog_cache["mtime_ns"] != mtime_ns:
@@ -97,7 +97,7 @@ async def list_circuits(
     limit: int = Query(100, description="Max circuits to return"),
     offset: int = Query(0, description="Pagination offset"),
 ) -> CircuitsListResponse:
-    """Fetch rolling 2017–present Formula 1 circuit archive and current-season grid tracks."""
+    """Fetch rolling 2005–present Formula 1 circuit archive and current-season grid tracks."""
     target_season = _resolve_target_season()
     catalog = _load_circuits_catalog()
     by_id: Dict[str, Dict[str, Any]] = {
@@ -110,21 +110,11 @@ async def list_circuits(
         r["circuit_id"]: int(r["round"]) for r in s27.get("races", []) if r.get("circuit_id")
     }
 
-    try:
-        upstream_circuits = await jolpica_client.get_all_circuits(limit=max(limit, 100), offset=0)
-        for uc in upstream_circuits:
-            cid = uc.get("circuitId")
-            if cid and cid in by_id:
-                loc = uc.get("Location", {})
-                by_id[cid]["circuit_name"] = uc.get("circuitName") or by_id[cid]["circuit_name"]
-                if loc.get("locality"):
-                    by_id[cid]["locality"] = loc["locality"]
-                if loc.get("country"):
-                    by_id[cid]["country"] = loc["country"]
-    except Exception as exc:
-        logger.debug(f"Upstream circuit metadata sync skipped: {exc}")
-
-    for yr in range(2027, target_season + 1):
+    # The reviewed catalog already covers the full 2027 grid. Avoid two upstream
+    # requests (and conflicting names or round numbers) for this local directory.
+    complete_grid = len(current_rounds) == 24 and current_rounds.keys() <= by_id.keys()
+    first_missing_year = 2028 if complete_grid else 2027
+    for yr in range(first_missing_year, target_season + 1):
         try:
             races = await jolpica_client.get_race_schedule(str(yr))
             if races:

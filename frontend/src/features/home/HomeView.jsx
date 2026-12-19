@@ -25,72 +25,92 @@ import { getCurrentCarImage } from '../../utils/drivers';
 import CountryFlag from '../../components/common/CountryFlag';
 import { StatCard } from '../../components/ui/Primitives';
 
+function SeasonDates({ calendar, timezone }) {
+  const testing = calendar?.pre_season_testing;
+  const opener = calendar?.races?.find(r => r.round === 1);
+  const start = opener?.sessions?.find(session => session.id === 'race')?.start_utc;
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!start || Date.parse(start) <= Date.now()) return;
+    const timer = setInterval(() => {
+      const time = Date.now();
+      setNow(time);
+      if (time >= Date.parse(start)) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [start]);
+
+  const dateLabel = (date) => new Date(date).toLocaleDateString('en-US', {
+    month: 'short', day: 'numeric', timeZone: 'UTC',
+  });
+  const pending = calendar === undefined ? 'Loading schedule…' : 'Schedule unavailable';
+  const remaining = Math.ceil((Date.parse(start) - now) / 1000);
+  const countdown = formatCountdown(remaining);
+  const firstTest = testing?.sessions?.[0]?.start_utc;
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-4 xl:w-[325px] min-w-0 shrink-0">
+      <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/90 dark:bg-white/[0.03] p-4 border-l-[3px] border-l-cyan-600 dark:border-l-[#00F0FF]">
+        <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-700 dark:text-[#00F0FF] font-bold">2027 Pre-Season Testing</div>
+        <div className="mt-2 font-bold text-slate-900 dark:text-white">
+          {testing ? `${testing.country} · ${dateLabel(testing.start_date)} – ${dateLabel(testing.end_date)}` : pending}
+        </div>
+        {testing && <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+          {firstTest ? formatSessionInTimezone(testing.start_date, firstTest, timezone) : 'Session times to be confirmed'}
+        </p>}
+      </div>
+      <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/90 dark:bg-white/[0.03] p-4 border-l-[3px] border-l-[#E10600]">
+        <div className="text-[11px] font-mono uppercase tracking-wider text-[#C80500] dark:text-[#FF453A] font-bold">
+          Round 1 · {opener?.race_name || 'Grand Prix'}
+        </div>
+        {remaining > 0 && <div className="grid grid-cols-4 gap-2 mt-2.5 text-center font-mono">
+          {Object.entries(countdown).map(([unit, value]) => (
+            <div key={unit} className="rounded-lg bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 py-1.5">
+              <div className="text-lg font-black tabular-nums text-slate-900 dark:text-white leading-none">{value}</div>
+              <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-0.5">{unit[0].toUpperCase()}</div>
+            </div>
+          ))}
+        </div>}
+        <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-2">
+          {start ? formatSessionInTimezone(opener.date, start, timezone) : pending}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StandingsStatus({ rows }) {
+  return <p role="status" className="py-6 text-xs font-mono text-slate-500 dark:text-slate-400">
+    {rows === null ? 'Loading standings…' : 'Standings unavailable'}
+  </p>;
+}
+
 export default function HomeView({ onNavigate }) {
   const { timezone, spoilerFree } = usePreferences();
   const [revealSpoiler, setRevealSpoiler] = useState(false);
-  const [cal2026, setCal2026] = useState(null);
-  const [drivers2026, setDrivers2026] = useState([]);
-  const [constructors2026, setConstructors2026] = useState([]);
-  const [latestNews, setLatestNews] = useState([]);
+  const [calendar, setCalendar] = useState();
+  const [drivers2026, setDrivers2026] = useState(null);
+  const [constructors2026, setConstructors2026] = useState(null);
+  const [latestNews, setLatestNews] = useState(null);
   const [carImgErr, setCarImgErr] = useState(false);
-  const [testingCountdown, setTestingCountdown] = useState({
-    days: '00',
-    hours: '00',
-    minutes: '00',
-    seconds: '00',
-  });
-  const [r1Countdown, setR1Countdown] = useState({
-    days: '00',
-    hours: '00',
-    minutes: '00',
-    seconds: '00',
-  });
-
   useEffect(() => {
-    const update = () => {
-      const now = Date.now();
-      const tDiff = Math.max(0, Math.floor((new Date('2027-02-24T07:00:00Z').getTime() - now) / 1000));
-      const r1Diff = Math.max(0, Math.floor((new Date('2027-03-14T15:00:00Z').getTime() - now) / 1000));
-      setTestingCountdown(formatCountdown(tDiff));
-      setR1Countdown(formatCountdown(r1Diff));
-    };
-    update();
-    const timer = setInterval(update, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    Promise.allSettled([
-      calendarApi.getSeasonCalendar(2026),
-      standingsApi.getDriverStandings(2026),
-      standingsApi.getConstructorStandings(2026),
-      apiClient.get('/news?limit=4'),
-    ]).then(([cRes, dRes, ccRes, nRes]) => {
-      if (cRes.status === 'fulfilled') setCal2026(cRes.value);
-      if (dRes.status === 'fulfilled' && dRes.value?.standings) setDrivers2026(dRes.value.standings);
-      if (ccRes.status === 'fulfilled' && ccRes.value?.standings) setConstructors2026(ccRes.value.standings);
-      if (nRes.status === 'fulfilled' && nRes.value?.articles) setLatestNews(nRes.value.articles.slice(0, 4));
-    });
+    let active = true;
+    const show = (setter) => (data) => { if (active) setter(data); };
+    calendarApi.getSeasonCalendar(2027).catch(() => null).then(show(setCalendar));
+    standingsApi.getDriverStandings(2026).then(res => res?.standings || []).catch(() => []).then(show(setDrivers2026));
+    standingsApi.getConstructorStandings(2026).then(res => res?.standings || []).catch(() => []).then(show(setConstructors2026));
+    apiClient.get('/news', { params: { limit: 4 }, cacheResponse: res => res?.articles?.length })
+      .then(res => res?.articles || []).catch(() => []).then(show(setLatestNews));
+    return () => { active = false; };
   }, []);
 
   const hideWinners = spoilerFree && !revealSpoiler;
-  const top3Drivers = drivers2026.slice(0, 3);
-  const top3Teams = constructors2026.slice(0, 3);
-  const champ = cal2026?.wdc_champion || {
-    name: 'Andrea Kimi Antonelli',
-    driver_code: 'ANT',
-    constructor_name: 'Mercedes',
-    points: 442,
-    wins: 10,
-  };
-  const wccChamp = cal2026?.wcc_champion || {
-    constructor_id: 'mercedes',
-    constructor_name: 'Mercedes',
-    points: 736,
-    wins: 13,
-  };
-  const champCarUrl = getCurrentCarImage(wccChamp.constructor_id || 'mercedes');
-  const wccColor = getTeamColor(wccChamp.constructor_name);
+  const top3Drivers = drivers2026?.slice(0, 3) || [];
+  const top3Teams = constructors2026?.slice(0, 3) || [];
+  const champ = top3Drivers[0];
+  const wccChamp = top3Teams[0];
+  const champCarUrl = wccChamp && getCurrentCarImage(wccChamp.constructor_id);
+  const wccColor = getTeamColor(wccChamp?.constructor_name);
 
   return (
     <div className="space-y-8">
@@ -144,58 +164,7 @@ export default function HomeView({ onNavigate }) {
             </div>
           </div>
 
-          {/* Segmented 2027 Countdown Clocks */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-4 xl:w-[325px] min-w-0 shrink-0">
-            <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/90 dark:bg-white/[0.03] p-4 border-l-[3px] border-l-cyan-600 dark:border-l-[#00F0FF]">
-              <div className="flex items-center justify-between gap-2 text-[11px] font-mono uppercase tracking-wider">
-                <span className="text-cyan-700 dark:text-[#00F0FF] font-bold">2027 Pre-Season Testing</span>
-                <span className="text-slate-500 dark:text-slate-400">Bahrain</span>
-              </div>
-              <div className="grid grid-cols-4 gap-2 mt-2.5 text-center font-mono">
-                {[
-                  { val: testingCountdown.days, unit: 'D' },
-                  { val: testingCountdown.hours, unit: 'H' },
-                  { val: testingCountdown.minutes, unit: 'M' },
-                  { val: testingCountdown.seconds, unit: 'S' },
-                ].map((seg) => (
-                  <div key={seg.unit} className="rounded-lg bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 py-1.5">
-                    <div className="text-lg font-black tabular-nums text-slate-900 dark:text-white leading-none">
-                      {seg.val}
-                    </div>
-                    <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-0.5">{seg.unit}</div>
-                  </div>
-                ))}
-              </div>
-              <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-2">
-                {formatSessionInTimezone('2027-02-24', '07:00:00Z', timezone)}
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/90 dark:bg-white/[0.03] p-4 border-l-[3px] border-l-[#E10600]">
-              <div className="flex items-center justify-between gap-2 text-[11px] font-mono uppercase tracking-wider">
-                <span className="text-[#C80500] dark:text-[#FF453A] font-bold">Round 1 • Lights Out</span>
-                <span className="text-slate-500 dark:text-slate-400">Mar 14</span>
-              </div>
-              <div className="grid grid-cols-4 gap-2 mt-2.5 text-center font-mono">
-                {[
-                  { val: r1Countdown.days, unit: 'D' },
-                  { val: r1Countdown.hours, unit: 'H' },
-                  { val: r1Countdown.minutes, unit: 'M' },
-                  { val: r1Countdown.seconds, unit: 'S' },
-                ].map((seg) => (
-                  <div key={seg.unit} className="rounded-lg bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 py-1.5">
-                    <div className="text-lg font-black tabular-nums text-slate-900 dark:text-white leading-none">
-                      {seg.val}
-                    </div>
-                    <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-0.5">{seg.unit}</div>
-                  </div>
-                ))}
-              </div>
-              <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-2">
-                {formatSessionInTimezone('2027-03-14', '15:00:00Z', timezone)}
-              </div>
-            </div>
-          </div>
+          <SeasonDates calendar={calendar} timezone={timezone} />
         </div>
       </section>
 
@@ -205,15 +174,15 @@ export default function HomeView({ onNavigate }) {
           accent="red"
           icon={Trophy}
           label="2026 World Champion"
-          value={hideWinners ? 'SPOILER HIDDEN' : champ.name}
-          subtext={hideWinners ? 'Reveal in snapshot below' : `${champ.constructor_name} • ${champ.points} PTS (${champ.wins} wins)`}
+          value={hideWinners ? 'SPOILER HIDDEN' : champ ? `${champ.given_name} ${champ.family_name}` : drivers2026 ? 'Unavailable' : 'Loading…'}
+          subtext={hideWinners ? 'Reveal in snapshot below' : champ && `${champ.constructor_name} • ${champ.points} PTS (${champ.wins} wins)`}
         />
         <StatCard
           accent="cyan"
           icon={Shield}
           label="2026 Constructors"
-          value={hideWinners ? 'SPOILER HIDDEN' : wccChamp.constructor_name}
-          subtext={hideWinners ? 'Spoiler guard active' : `${wccChamp.points} PTS • ${wccChamp.wins} GP wins`}
+          value={hideWinners ? 'SPOILER HIDDEN' : wccChamp?.constructor_name || (constructors2026 ? 'Unavailable' : 'Loading…')}
+          subtext={hideWinners ? 'Spoiler guard active' : wccChamp && `${wccChamp.points} PTS • ${wccChamp.wins} GP wins`}
         />
         <StatCard
           accent="emerald"
@@ -296,7 +265,7 @@ export default function HomeView({ onNavigate }) {
         )}
 
         {/* 3-Column Snapshot: Top 3 WDC + Top 3 WCC + Latest Paddock News */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           {/* Top 3 Drivers */}
           <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-5 shadow-sm dark:shadow-none">
             <div className="flex items-center justify-between pb-2.5 border-b border-slate-200 dark:border-white/10 text-[11px] font-mono uppercase tracking-[0.14em] text-slate-600 dark:text-slate-400 font-semibold">
@@ -304,12 +273,13 @@ export default function HomeView({ onNavigate }) {
               <span>PTS</span>
             </div>
             <div className="divide-y divide-slate-200 dark:divide-white/[0.06]">
+              {!top3Drivers.length && <StandingsStatus rows={drivers2026} />}
               {top3Drivers.map((d) => {
                 const color = getTeamColor(d.constructor_name);
                 return (
                   <div key={d.driver_id} className="flex items-center justify-between gap-3 py-3.5">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-1 h-7 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                      <span className="w-1 h-7 rounded-full shrink-0" style={{ backgroundColor: hideWinners ? undefined : color }} />
                       <span className="font-mono text-xs font-bold w-6 text-slate-500 dark:text-slate-400">
                         P{d.position}
                       </span>
@@ -318,10 +288,10 @@ export default function HomeView({ onNavigate }) {
                           <span className="font-bold text-sm text-slate-900 dark:text-white truncate">
                             {hideWinners ? '••••• •••••••' : `${d.given_name} ${d.family_name}`}
                           </span>
-                          <CountryFlag value={d.nationality} showName={false} />
+                          {!hideWinners && <CountryFlag value={d.nationality} showName={false} />}
                         </div>
                         <div className="text-xs text-slate-600 dark:text-slate-400 truncate">
-                          {d.constructor_name} • {hideWinners ? '–' : `${d.wins} wins`}
+                          {hideWinners ? 'Hidden' : `${d.constructor_name} • ${d.wins} wins`}
                         </div>
                       </div>
                     </div>
@@ -341,17 +311,19 @@ export default function HomeView({ onNavigate }) {
               <span>PTS</span>
             </div>
             <div className="divide-y divide-slate-200 dark:divide-white/[0.06]">
+              {!top3Teams.length && <StandingsStatus rows={constructors2026} />}
               {top3Teams.map((t) => {
                 const color = getTeamColor(t.constructor_name);
                 return (
                   <button
                     key={t.constructor_id}
                     type="button"
-                    onClick={() => onNavigate('teams')}
+                    disabled={hideWinners}
+                    onClick={() => onNavigate('teams', t.constructor_id)}
                     className="w-full text-left flex items-center justify-between gap-3 py-3.5 hover:opacity-85 transition-opacity"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-1 h-7 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                      <span className="w-1 h-7 rounded-full shrink-0" style={{ backgroundColor: hideWinners ? undefined : color }} />
                       <span className="font-mono text-xs font-bold w-6 text-slate-500 dark:text-slate-400">
                         P{t.position}
                       </span>
@@ -360,7 +332,7 @@ export default function HomeView({ onNavigate }) {
                           <span className="font-bold text-sm text-slate-900 dark:text-white truncate">
                             {hideWinners ? '•••••••' : t.constructor_name}
                           </span>
-                          <CountryFlag value={t.nationality} showName={false} />
+                          {!hideWinners && <CountryFlag value={t.nationality} showName={false} />}
                         </div>
                         <div className="text-xs text-slate-600 dark:text-slate-400 truncate">
                           {hideWinners ? '–' : `${t.wins} Grand Prix wins`}
@@ -393,7 +365,9 @@ export default function HomeView({ onNavigate }) {
                 </button>
               </div>
               <div className="divide-y divide-slate-200 dark:divide-white/[0.06]">
-                {latestNews.length > 0 ? (
+                {latestNews === null ? (
+                  <p role="status" className="py-6 text-xs font-mono text-slate-500 dark:text-slate-400">Loading headlines…</p>
+                ) : latestNews.length > 0 ? (
                   latestNews.slice(0, 3).map((item, idx) => (
                     <a
                       key={item.link || idx}
@@ -460,7 +434,7 @@ export default function HomeView({ onNavigate }) {
             accent: 'text-emerald-700 dark:text-emerald-400 border-t-emerald-500',
             tag: '24 Rounds',
             title: '2027 Race Calendar',
-            desc: 'Automatic local timezone schedules, Sprint badges, and .ics calendar export.',
+            desc: 'See local start times, Sprint weekends and each session at the track.',
           },
         ].map((card) => {
           const Icon = card.icon;

@@ -32,7 +32,10 @@ export function PreferencesProvider({ children }) {
     () => localStorage.getItem('pitwall_spoiler_free') === 'true'
   );
   const [favoriteTeam, setFavoriteTeam] = useState(
-    () => localStorage.getItem('pitwall_fav_team') || 'mercedes'
+    () => {
+      const saved = localStorage.getItem('pitwall_fav_team') || 'mercedes';
+      return ({ redbull: 'red_bull', astonmartin: 'aston_martin' })[saved] || saved;
+    }
   );
   const [favoriteDriver, setFavoriteDriver] = useState(
     () => localStorage.getItem('pitwall_fav_driver') || 'ANT'

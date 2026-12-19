@@ -17,11 +17,16 @@ export default defineConfig(({ mode }) => ({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom'],
-          'charts-vendor': ['recharts'],
-          'icons-vendor': ['lucide-react'],
-          'http-vendor': ['axios'],
+        // Group only the named packages. Pulling transitive dependencies into
+        // the charts chunk also pulled React into it on non-chart routes.
+        manualChunks(id) {
+          if (id.includes('commonjsHelpers')) return 'vendor-helpers';
+          if (!id.includes('/node_modules/')) return;
+          const pkg = id.split('/node_modules/').pop().split('/')[0];
+          if (['react', 'react-dom', 'scheduler'].includes(pkg)) return 'react-vendor';
+          if (pkg === 'lucide-react') return 'icons-vendor';
+          if (pkg === 'axios') return 'http-vendor';
+          if (pkg === 'recharts') return 'charts-vendor';
         },
       },
     },

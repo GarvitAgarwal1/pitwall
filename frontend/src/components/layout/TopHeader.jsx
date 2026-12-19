@@ -91,11 +91,11 @@ export default function TopHeader({
         </button>
 
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="lg:hidden font-black italic text-base tracking-tight text-[#E10600] uppercase shrink-0">
+          <span className="hidden min-[460px]:inline lg:hidden font-black italic text-base tracking-tight text-[#E10600] uppercase shrink-0">
             PITWALL
           </span>
-          <span className="lg:hidden text-slate-400">/</span>
-          <h1 className="text-sm sm:text-base font-display font-bold tracking-wider uppercase truncate">
+          <span className="hidden min-[460px]:inline lg:hidden text-slate-400">/</span>
+          <h1 className="text-xs min-[380px]:text-sm sm:text-base font-display font-bold tracking-wider uppercase truncate">
             {title}
           </h1>
         </div>

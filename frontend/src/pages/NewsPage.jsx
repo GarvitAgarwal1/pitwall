@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Clock,
   ExternalLink,
-  Newspaper,
   RefreshCw,
 } from 'lucide-react';
 import apiClient from '../api/client';
@@ -38,39 +37,27 @@ function formatRelativeTime(dateStr) {
   return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
-function ArticleThumbnail({ url, source, title, tall = false }) {
-  const [failed, setFailed] = useState(false);
-
-  if (!url || failed) {
-    return (
-      <div
-        className={`${
-          tall ? 'h-56 sm:h-72 lg:h-full lg:min-h-[280px]' : 'h-44'
-        } w-full bg-gradient-to-br from-slate-200 via-slate-100 to-slate-200 dark:from-[#121826] dark:via-[#0D111A] dark:to-[#181D2B] flex flex-col items-center justify-center p-6 text-center relative overflow-hidden`}
-      >
-        <Newspaper className="w-8 h-8 text-slate-400 dark:text-slate-600 mb-2" />
-        <span className="text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
-          {source || 'Motorsport Wire'}
-        </span>
-      </div>
-    );
-  }
+function ArticleThumbnail({ article, tall = false }) {
+  const [failedUrl, setFailedUrl] = useState(null);
+  const url = article.thumbnail_url;
+  if (!url || failedUrl === url) return null;
 
   return (
-    <div
-      className={`${
-        tall ? 'h-56 sm:h-72 lg:h-full lg:min-h-[280px]' : 'h-44'
-      } w-full overflow-hidden bg-slate-100 dark:bg-[#111622]`}
+    <a
+      href={article.link}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`block overflow-hidden bg-slate-100 dark:bg-[#111622] ${tall ? 'h-56 sm:h-72 md:h-full md:min-h-[280px]' : 'h-44'}`}
     >
       <img
         src={url}
-        alt={title}
+        alt={article.title}
         className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-        loading="lazy"
+        loading={tall ? 'eager' : 'lazy'}
         referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
+        onError={() => setFailedUrl(url)}
       />
-    </div>
+    </a>
   );
 }
 
@@ -106,6 +93,7 @@ export default function NewsPage() {
       .get('/news', {
         params: { limit: 84, refresh: forceRefresh || undefined },
         cacheTtlMs: 3000,
+        cacheResponse: res => res?.status !== 'unavailable' && res?.articles?.length > 0,
       })
       .then((res) => {
         if (id !== requestId.current) return;
@@ -192,20 +180,8 @@ export default function NewsPage() {
           {/* Lead & Top Stories */}
           {showHero && leadArticle && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-              <article className="lg:col-span-2 group rounded-2xl border border-slate-300 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/25 bg-white dark:bg-[#0D111A] overflow-hidden shadow-sm hover:shadow-md dark:shadow-none transition-all grid grid-cols-1 md:grid-cols-2">
-                <a
-                  href={leadArticle.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block overflow-hidden"
-                >
-                  <ArticleThumbnail
-                    url={leadArticle.thumbnail_url}
-                    source={leadArticle.source}
-                    title={leadArticle.title}
-                    tall
-                  />
-                </a>
+              <article className="lg:col-span-2 group rounded-2xl border border-slate-300 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/25 bg-white dark:bg-[#0D111A] overflow-hidden shadow-sm hover:shadow-md dark:shadow-none transition-all grid grid-cols-1 md:has-[img]:grid-cols-2">
+                <ArticleThumbnail article={leadArticle} tall />
                 <div className="p-5 sm:p-6 flex flex-col justify-between gap-4">
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
@@ -308,18 +284,7 @@ export default function NewsPage() {
                 className="group hover-lift rounded-2xl border border-slate-300 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/25 bg-white dark:bg-[#0D111A] overflow-hidden shadow-sm hover:shadow-md dark:shadow-none flex flex-col justify-between"
               >
                 <div>
-                  <a
-                    href={article.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block overflow-hidden"
-                  >
-                    <ArticleThumbnail
-                      url={article.thumbnail_url}
-                      source={article.source}
-                      title={article.title}
-                    />
-                  </a>
+                  <ArticleThumbnail article={article} />
 
                   <div className="p-4 sm:p-5 space-y-2.5">
                     <div className="flex items-center justify-between gap-2 min-w-0">

@@ -14,26 +14,34 @@
       {
         "day": 1,
         "name": "Test Day 1",
-        "start_utc": "2027-02-24T07:00:00Z",
-        "end_utc": "2027-02-24T16:00:00Z"
+        "local_date": "2027-02-24",
+        "status": "tbc",
+        "start_utc": null,
+        "end_utc": null
       },
       {
         "day": 2,
         "name": "Test Day 2",
-        "start_utc": "2027-02-25T07:00:00Z",
-        "end_utc": "2027-02-25T16:00:00Z"
+        "local_date": "2027-02-25",
+        "status": "tbc",
+        "start_utc": null,
+        "end_utc": null
       },
       {
         "day": 3,
         "name": "Test Day 3",
-        "start_utc": "2027-02-26T07:00:00Z",
-        "end_utc": "2027-02-26T16:00:00Z"
+        "local_date": "2027-02-26",
+        "status": "tbc",
+        "start_utc": null,
+        "end_utc": null
       },
       {
         "day": 4,
         "name": "Test Day 4",
-        "start_utc": "2027-02-27T07:00:00Z",
-        "end_utc": "2027-02-27T16:00:00Z"
+        "local_date": "2027-02-27",
+        "status": "tbc",
+        "start_utc": null,
+        "end_utc": null
       }
     ],
     "venue_tz": "Asia/Bahrain"
@@ -337,7 +345,9 @@
       "chassis": "R27",
       "power_unit": "Audi",
       "color": "#F50537",
-      "team_principal": "Mattia Binotto",
+      "team_principal": null,
+      "head_of_f1": "Mattia Binotto",
+      "racing_director": "Allan McNish",
       "championships": 0,
       "drivers": [
         {

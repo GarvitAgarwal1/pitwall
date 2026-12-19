@@ -274,12 +274,12 @@ export default function F1GuidePage() {
               <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                 Sample Broadcast Timing Row
               </div>
-              <div className="min-w-[600px] grid grid-cols-7 items-center gap-3 text-xs font-mono py-2 px-3 rounded-lg bg-white dark:bg-[#111520] border border-slate-200 dark:border-white/10">
+              <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-mono py-2 px-3 rounded-lg bg-white dark:bg-[#111520] border border-slate-200 dark:border-white/10">
                 <div className="font-black text-slate-900 dark:text-white">P2</div>
                 <div className="font-black text-[#27F4D2] bg-slate-900 px-2 py-0.5 rounded w-fit">ANT</div>
                 <div className="text-slate-700 dark:text-slate-300">Gap +1.842s</div>
                 <div className="font-bold text-slate-900 dark:text-white">1:28.412</div>
-                <div className="col-span-2 flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className="px-2 py-0.5 rounded bg-purple-600 text-white text-[10px] font-bold">S1 28.1</span>
                   <span className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">S2 33.4</span>
                   <span className="px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-bold">S3 26.9</span>
@@ -410,7 +410,7 @@ export default function F1GuidePage() {
                 <Award className="w-5 h-5 text-[#E10600]" />
               </div>
 
-              <div className="grid grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {SPRINT_POINTS.map((row) => (
                   <div
                     key={row.pos}

@@ -346,6 +346,22 @@ async def test_jolpica_standings_and_schedule(dual_cache):
 
 
 @pytest.mark.asyncio
+async def test_podiums_reuse_complete_season_results(dual_cache, monkeypatch):
+    from unittest.mock import AsyncMock
+    client = JolpicaClient(cache_client=dual_cache)
+    fetch = AsyncMock(return_value={})
+    monkeypatch.setattr(client, "_request", fetch)
+    key = "jolpica:paged:v3:2026/results:Results:800"
+    race = {"round": "1", "Results": [{"position": "1"}, {"position": "2"}]}
+    await dual_cache.set(key, [race])
+    assert await client.get_season_position_results("2026", 2) == [{"round": "1", "Results": [{"position": "2"}]}]
+    fetch.assert_not_awaited()
+    assert len(race["Results"]) == 2
+    await client.get_season_position_results("2026", 3)
+    fetch.assert_awaited_once()
+
+
+@pytest.mark.asyncio
 async def test_jolpica_driver_career_and_circuit(dual_cache):
     mock_driver_bio = {"MRData": {"DriverTable": {"Drivers": [{"driverId": "alonso", "code": "ALO"}]}}}
     mock_results = {"MRData": {"total": "390", "RaceTable": {"Races": []}}}
@@ -473,6 +489,23 @@ async def test_rss_get_news_aggregation(dual_cache):
     assert news[0]["title"] == "Article 2 - Newer"
 
     await client.close()
+
+
+@pytest.mark.asyncio
+async def test_future_news_does_not_displace_published_headlines(dual_cache, monkeypatch):
+    now = datetime.now(timezone.utc).timestamp()
+    scheduled = {"title": "Scheduled", "_ts": now + 300}
+    published = {"title": "Published", "_ts": now - 60}
+    undated = {"title": "Undated"}
+
+    async def collect(source, force_refresh):
+        return [scheduled, published, undated]
+
+    client = RSSClient(cache_client=dual_cache)
+    monkeypatch.setattr(client, "_collect_news", collect)
+    assert await client.get_news(limit=1, force_refresh=True) == [published]
+    assert await client.get_news(limit=2) == [published, undated]
+    assert client._published_articles([{**scheduled, "_ts": now - 1}], 1)[0]["title"] == "Scheduled"
 
 
 @pytest.mark.asyncio

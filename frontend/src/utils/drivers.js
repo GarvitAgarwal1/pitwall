@@ -938,11 +938,11 @@ export const CURRENT_DRIVER_SEASONS = {
   },
   LEC: {
     debuted: 2018,
-    summary: 'Ferrari mainstay since 2019 after his Sauber rookie year; won Silverstone on route to P6 in 2026.',
+    summary: 'Ferrari mainstay since 2019 after his Sauber rookie year; won at Silverstone en route to P6 in 2026.',
   },
   HAM: {
     debuted: 2007,
-    summary: 'Seven-time World Champion across McLaren, Mercedes, and Ferrari; added a Barcelona victory in 2026.',
+    summary: 'Won one world title with McLaren and six with Mercedes before winning in Barcelona with Ferrari in 2026.',
   },
   VER: {
     debuted: 2015,
@@ -970,7 +970,7 @@ export const CURRENT_DRIVER_SEASONS = {
   },
   GAS: {
     debuted: 2017,
-    summary: 'Grand Prix winner spearheading BWT Alpine, placing P10 with 54 points in the 2026 season.',
+    summary: 'Grand Prix winner spearheading Alpine, placing P10 with 54 points in the 2026 season.',
   },
   COL: {
     debuted: 2024,
@@ -982,7 +982,7 @@ export const CURRENT_DRIVER_SEASONS = {
   },
   SAI: {
     debuted: 2015,
-    summary: 'Four-time GP winner across McLaren and Ferrari, bringing veteran racecraft to Williams.',
+    summary: 'Won four Grands Prix with Ferrari before joining Williams in 2025.',
   },
   LAW: {
     debuted: 2023,

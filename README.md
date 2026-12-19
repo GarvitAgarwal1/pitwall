@@ -108,8 +108,9 @@ The PitWall backend exposes 24 high-performance RESTful API endpoints organized 
    ```bash
    pip install -r requirements.txt
    ```
-3. Start the FastAPI development server:
+3. Apply the database migrations to enable persistent caching, then start the FastAPI development server.
    ```bash
+   python -m alembic upgrade head
    uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
    ```
 4. Access interactive API documentation:

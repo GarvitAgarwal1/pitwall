@@ -338,6 +338,15 @@ class JolpicaClient:
         self, season: str, position: int = 1, limit: int = 100
     ) -> List[Dict[str, Any]]:
         """Fetch finishing position results (e.g. P1, P2, P3) across all rounds of a season."""
+        # A complete season already fetched for Compare also contains the podiums.
+        bulk = await self.cache.get(f"jolpica:paged:v3:{season}/results:Results:800")
+        if bulk and len(bulk) <= limit:
+            selected = [
+                {**race, "Results": [r for r in race.get("Results", []) if str(r.get("position")) == str(position)]}
+                for race in bulk
+            ]
+            if all(r["Results"] and not r.get("_partial_results") for r in selected):
+                return selected
         path = f"{season}/results/{position}"
         data = await self._request(path, params={"limit": limit}, ttl=86400)
         return data.get("RaceTable", {}).get("Races", [])

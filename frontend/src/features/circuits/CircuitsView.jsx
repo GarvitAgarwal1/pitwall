@@ -162,7 +162,7 @@ export default function CircuitsView() {
   }, [selectedCircuit?.circuit_id]);
 
   const visibleTracks = useMemo(() => {
-    if (activeTab === 'current' || sortBy === 'current') {
+    if (activeTab === 'current') {
       return circuits
         .filter((c) => c.is_current_season)
         .slice()
@@ -171,6 +171,10 @@ export default function CircuitsView() {
 
     const base = circuits.slice();
     return base.sort((a, b) => {
+      if (sortBy === 'current') {
+        const roundOrder = (a.round_current ?? Infinity) - (b.round_current ?? Infinity);
+        if (roundOrder) return roundOrder;
+      }
       if (sortBy === 'az') {
         return a.circuit_name.localeCompare(b.circuit_name);
       }
@@ -219,7 +223,7 @@ export default function CircuitsView() {
                   className="bg-transparent text-xs font-mono font-bold text-slate-800 dark:text-white focus:outline-none cursor-pointer"
                 >
                   <option value="current" className="bg-white dark:bg-[#0D111A] text-slate-900 dark:text-white">
-                    Sort: Current
+                    Sort: Current first
                   </option>
                   <option value="latest" className="bg-white dark:bg-[#0D111A] text-slate-900 dark:text-white">
                     Sort: Latest

@@ -2,7 +2,7 @@ import http from './http';
 
 export const calendarApi = {
   getMeta: () => http.get('/calendar/meta'),
-  getSeasonCalendar: (season = 2027) => http.get(`/calendar/${season}`),
+  getSeasonCalendar: (season = 2027) => http.get(`/calendar/${season}`, { cacheResponse: res => res?.races?.length > 0 }),
 };
 
 const hasStandings = (response) => Boolean(response?.standings?.length);
