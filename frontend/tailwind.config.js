@@ -69,12 +69,12 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-        display: ['"Titillium Web"', 'Orbitron', 'sans-serif'],
-        tech: ['"Chakra Petch"', 'monospace'],
-        racing: ['"Titillium Web"', 'sans-serif'],
+        sans: ['"Archivo Variable"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        display: ['"Barlow Condensed"', 'Orbitron', 'sans-serif'],
+        tech: ['"JetBrains Mono Variable"', 'monospace'],
+        racing: ['"Barlow Condensed"', 'sans-serif'],
         mono: [
-          '"JetBrains Mono"',
+          '"JetBrains Mono Variable"',
           'Roboto Mono',
           'ui-monospace',
           'SFMono-Regular',

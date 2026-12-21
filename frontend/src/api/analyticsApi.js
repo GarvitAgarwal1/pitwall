@@ -2,10 +2,18 @@ import http from './http';
 
 export const analyticsApi = {
   getAnalysisSessions: (season, signal) =>
-    http.get(`/analytics/sessions/${season}`, { signal, timeout: 20000 }),
+    http.get(`/analytics/sessions/${season}`, {
+      params: { archive: true }, signal, timeout: 20000, cacheResponse: data => !!data?.meetings?.length,
+    }),
 
   getSessionAnalysis: (key, signal) =>
-    http.get(`/analytics/session/${key}`, { signal, timeout: 35000 }),
+    http.get(`/analytics/archive/${key}`, { signal, cacheResponse: data => !!data?.drivers?.length }),
+
+  getSessionTiming: (key, signal) =>
+    http.get(`/analytics/archive/${key}`, {
+      params: { timing: true }, signal, timeout: 75000,
+      cacheResponse: data => data?.drivers?.some(d => d.laps.length),
+    }),
 
   getRacePace: (season = 2026, round = 23, cleanAirOnly = true) =>
     http.get(`/analytics/pace/${season}/${round}`, { params: { clean_air_only: cleanAirOnly }, timeout: 25000 }),

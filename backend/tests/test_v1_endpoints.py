@@ -177,6 +177,7 @@ def test_v1_session_analysis_uses_recorded_data_and_keeps_missing_values(monkeyp
     }
     cancelled = {**session, "session_key": 112, "is_cancelled": True}
     sessions = AsyncMock(return_value=[cancelled, session])
+    monkeypatch.setattr(openf1_client, "get_session_result", AsyncMock(return_value=[]))
     monkeypatch.setattr(openf1_client, "get_sessions", sessions)
     monkeypatch.setattr(openf1_client, "get_meetings", AsyncMock(return_value=[
         {"meeting_key": 10, "meeting_name": "Canadian Grand Prix"},
@@ -205,7 +206,7 @@ def test_v1_session_analysis_uses_recorded_data_and_keeps_missing_values(monkeyp
 
     with TestClient(app) as client:
         old = client.get("/api/v1/analytics/sessions/2022").json()
-        assert old["meetings"] == [] and "2023" in old["era_notice"]
+        assert old["source"] == "F1DB" and len(old["meetings"]) == 22
         sessions.assert_not_called()
         meetings = client.get("/api/v1/analytics/sessions/2024").json()["meetings"]
         assert [entry["key"] for entry in meetings[0]["sessions"]] == [111]

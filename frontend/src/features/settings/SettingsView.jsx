@@ -11,6 +11,8 @@ import {
   Check,
   UserCheck,
 } from 'lucide-react';
+import { PITWALL_COLOR } from '../../utils/theme';
+import Livery from '../../components/common/Livery';
 import useCurrentTeams from '../../hooks/useCurrentTeams';
 import { usePreferences } from '../../store/preferences';
 import { SectionHeader } from '../../components/ui/Primitives';
@@ -55,14 +57,15 @@ export default function SettingsView() {
   };
 
   const teams = useCurrentTeams();
+  const supported = teams.find(t => t.constructor_id === favoriteTeam);
   const activeDrivers = teams.flatMap(team => team.drivers);
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <div className="pw-preferences space-y-8">
       <SectionHeader
-        badge="Preferences & Personalization"
-        subtitle="All preferences persist locally across sessions"
-        title="Pitwall System Settings"
+        badge="Preferences"
+        subtitle="Your choices are saved on this device."
+        title="Settings"
         rightContent={
           savedToast && (
             <span className="px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 text-xs font-mono font-bold flex items-center gap-1.5">
@@ -73,42 +76,82 @@ export default function SettingsView() {
         }
       />
 
-      {/* Theme Mode */}
-      <div className="pb-6 border-b border-slate-200 dark:border-white/[0.08] space-y-4">
-        <h3 className="font-bold uppercase text-sm text-slate-900 dark:text-white flex items-center gap-2">
-          <Sun className="w-4 h-4 text-amber-500" />
-          <span>Display Theme</span>
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <button
-            onClick={() => { toggleTheme('dark'); flashSaved(); }}
-            className={`p-4 rounded-xl border text-left transition-all ${
-              theme === 'dark'
-                ? 'border-[#E10600] ring-2 ring-[#E10600]/30 bg-slate-900 text-white'
-                : 'border-slate-300 dark:border-white/15 text-slate-800 dark:text-slate-200 hover:border-slate-500'
-            }`}
-          >
-            <div className="flex items-center gap-2 font-bold text-sm">
-              <Moon className="w-4 h-4 text-[#00F0FF]" />
-              <span>Dark Telemetry Cockpit</span>
-            </div>
-            <p className="text-xs font-mono text-slate-400 mt-1">Default high-contrast carbon canvas</p>
-          </button>
+      <section className="pw-appearance">
+        <div>
+          <h2>Appearance</h2>
+          <div className="pw-modes">
+            {[['dark', Moon, 'Dark'], ['light', Sun, 'Light']].map(([mode, Icon, label]) =>
+              <button key={mode} aria-pressed={mode === theme} onClick={() => { toggleTheme(mode); flashSaved(); }}>
+                <Icon size={17}/>{label}
+              </button>)}
+          </div>
+          <h3>{supported ? 'Supporting ' + supported.constructor_name : 'Pitwall colours'}</h3>
+          <p>Choose a team below to personalise your car, controls and standings.</p>
+        </div>
+        <div className="pw-sample" aria-hidden="true">
+          <Livery team={favoriteTeam} />
+          <img alt="" src={theme === 'light' ? '/daylight-sm.webp' : '/launch-sm.webp'} style={{ filter: 'url(#supporter-paint)' }} />
+          <span>{supported?.constructor_name || 'Pitwall'}</span>
+        </div>
+      </section>
 
-          <button
-            onClick={() => { toggleTheme('light'); flashSaved(); }}
-            className={`p-4 rounded-xl border text-left transition-all ${
-              theme === 'light'
-                ? 'border-[#E10600] ring-2 ring-[#E10600]/30 bg-amber-50/40 text-slate-900'
-                : 'border-slate-300 dark:border-white/15 text-slate-800 dark:text-slate-200 hover:border-slate-500'
-            }`}
-          >
-            <div className="flex items-center gap-2 font-bold text-sm">
-              <Sun className="w-4 h-4 text-amber-500" />
-              <span>Light Paddock Mode</span>
-            </div>
-            <p className="text-xs font-mono text-slate-500 mt-1">Daylight-optimized technical contrast</p>
+      {/* Favorite Driver & Constructor */}
+      <div className="pb-6 border-b border-slate-200 dark:border-white/[0.08] space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h3 className="font-bold uppercase text-sm text-slate-900 dark:text-white flex items-center gap-2">
+            <Trophy className="w-4 h-4 text-amber-500" />
+            <span>Team & driver</span>
+          </h3>
+          <div className="flex items-center gap-2">
+            <UserCheck className="w-4 h-4 text-[#E10600]" />
+            <select
+              value={favoriteDriver}
+              onChange={(e) => { setFavoriteDriver(e.target.value); flashSaved(); }}
+              className="bg-white dark:bg-[#111520] border border-slate-300 dark:border-white/15 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-900 dark:text-white"
+              aria-label="Favorite Driver"
+            >
+              {activeDrivers.map((d) => (
+                <option key={d.driver_code} value={d.driver_code}>
+                  {d.driver_code} — {d.given_name} {d.family_name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <button type="button" className="pw-option" aria-pressed={!favoriteTeam} onClick={() => { setFavoriteTeam(''); flashSaved(); }}>
+            <i style={{ background: PITWALL_COLOR }} />
+            <strong>Pitwall</strong><small>Original colours</small>
+            {!favoriteTeam && <Check size={17} />}
           </button>
+          {teams.map(team => {
+            const id = team.constructor_id;
+            const isSelected = favoriteTeam === id;
+            return (
+              <button
+                key={id}
+                aria-pressed={isSelected}
+                onClick={() => { setFavoriteTeam(id); flashSaved(); }}
+                className="pw-option"
+              >
+                <i style={{ backgroundColor: team.color }} />
+                <strong>{team.constructor_name}</strong>
+                <small>{team.power_unit}</small>
+                {isSelected && <Check size={17} />}
+                <div className="flex flex-wrap items-center gap-2">
+                  {team.drivers.map(({ driver_code: dCode }) => (
+                    <span
+                      key={dCode}
+                      className="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200 px-2 py-0.5 rounded border border-slate-300 dark:border-white/15"
+                    >
+                      {dCode}
+                    </span>
+                  ))}
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -145,7 +188,7 @@ export default function SettingsView() {
                   onClick={() => { setSpeedUnit(u); flashSaved(); }}
                   className={`py-2.5 rounded-xl border text-xs font-mono font-bold ${
                     speedUnit === u
-                      ? 'bg-[#E10600]/15 border-[#E10600] text-[#E10600]'
+                      ? 'pw-choice'
                       : 'border-slate-300 dark:border-white/15 text-slate-600 dark:text-slate-300'
                   }`}
                 >
@@ -167,7 +210,7 @@ export default function SettingsView() {
                   onClick={() => { setTempUnit(u); flashSaved(); }}
                   className={`py-2.5 rounded-xl border text-xs font-mono font-bold ${
                     tempUnit === u
-                      ? 'bg-[#E10600]/15 border-[#E10600] text-[#E10600]'
+                      ? 'pw-choice'
                       : 'border-slate-300 dark:border-white/15 text-slate-600 dark:text-slate-300'
                   }`}
                 >
@@ -206,7 +249,7 @@ export default function SettingsView() {
       <div className="pb-6 border-b border-slate-200 dark:border-white/[0.08] space-y-4">
         <h3 className="font-bold uppercase text-sm text-slate-900 dark:text-white flex items-center gap-2">
           <Columns className="w-4 h-4 text-[#00F0FF]" />
-          <span>Live & Replay TimingTower Columns</span>
+          <span>Timing tower columns</span>
         </h3>
         <div className="flex flex-wrap gap-2">
           {[
@@ -222,73 +265,16 @@ export default function SettingsView() {
             return (
               <button
                 key={col.key}
+                aria-pressed={on}
                 onClick={() => { toggleTimingColumn(col.key); flashSaved(); }}
                 className={`px-3 py-1.5 rounded-lg border text-xs font-mono font-bold transition-all ${
                   on
-                    ? 'bg-sky-500/15 border-sky-500 text-sky-600 dark:text-[#00F0FF]'
+                    ? 'pw-choice'
                     : 'border-slate-300 dark:border-white/15 text-slate-600 dark:text-slate-300'
                 }`}
               >
                 {on ? '✓ ' : '+ '}
                 {col.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Favorite Driver & Constructor */}
-      <div className="pb-6 border-b border-slate-200 dark:border-white/[0.08] space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h3 className="font-bold uppercase text-sm text-slate-900 dark:text-white flex items-center gap-2">
-            <Trophy className="w-4 h-4 text-amber-500" />
-            <span>Pinned Favorite Team & Driver</span>
-          </h3>
-          <div className="flex items-center gap-2">
-            <UserCheck className="w-4 h-4 text-[#E10600]" />
-            <select
-              value={favoriteDriver}
-              onChange={(e) => { setFavoriteDriver(e.target.value); flashSaved(); }}
-              className="bg-white dark:bg-[#111520] border border-slate-300 dark:border-white/15 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-900 dark:text-white"
-              aria-label="Favorite Driver"
-            >
-              {activeDrivers.map((d) => (
-                <option key={d.driver_code} value={d.driver_code}>
-                  {d.driver_code} — {d.given_name} {d.family_name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {teams.map(team => {
-            const id = team.constructor_id;
-            const isSelected = favoriteTeam === id;
-            return (
-              <button
-                key={id}
-                aria-pressed={isSelected}
-                onClick={() => { setFavoriteTeam(id); flashSaved(); }}
-                className={`p-3 rounded-xl border text-left transition-all ${
-                  isSelected
-                    ? 'border-[#E10600] ring-1 ring-[#E10600] bg-red-50/30 dark:bg-[#1C2230]'
-                    : 'border-slate-200 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/25'
-                }`}
-              >
-                <div className="h-1.5 rounded mb-2" style={{ backgroundColor: team.color }} />
-                <div className="font-bold text-xs text-slate-900 dark:text-white">{team.full_name}</div>
-                <div className="text-[10px] font-mono text-slate-500 mb-2">{team.power_unit}</div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {team.drivers.map(({ driver_code: dCode }) => (
-                    <span
-                      key={dCode}
-                      className="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200 px-2 py-0.5 rounded border border-slate-300 dark:border-white/15"
-                    >
-                      {dCode}
-                    </span>
-                  ))}
-                </div>
               </button>
             );
           })}

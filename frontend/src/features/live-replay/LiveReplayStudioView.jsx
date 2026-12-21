@@ -150,9 +150,9 @@ export default function LiveReplayStudioView({ mode = 'live' }) {
   return (
     <div className="space-y-5">
       <SectionHeader
-        badge={mode === 'live' ? (sseConnected ? 'LIVE SSE HUB' : 'LIVE POLLING') : 'REPLAY STUDIO'}
+        badge={mode === 'live' ? (sseConnected ? 'Live feed' : 'Periodic updates') : 'Session playback'}
         subtitle={`${frame?.session_name || 'Grand Prix Session'} • Lap ${frame?.current_lap || replayLap} / ${totalLaps}`}
-        title={mode === 'live' ? 'Live Timing & TV Sync Studio' : 'Interactive Telemetry Replay Studio'}
+        title={mode === 'live' ? 'Live timing' : 'Replay studio'}
         rightContent={
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
             <span className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-white/15 font-bold tabular-nums text-slate-900 dark:text-white">

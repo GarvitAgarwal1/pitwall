@@ -192,43 +192,16 @@ export default function TeamDetailView({ teamId, onBack, onSelectTeam }) {
 
   return (
     <div className="space-y-8">
-      {/* Top Bar: Back Button & Quick Constructor Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#0D111A] text-xs font-mono font-bold text-slate-800 dark:text-white hover:border-[#E10600]/60 transition-colors"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 text-[#E10600]" />
-          <span>All Teams</span>
-        </button>
-
-        {allTeams.length > 0 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto max-w-full pb-1">
-            {allTeams.map((t) => {
-              const isCurr = t.constructor_id === career.constructor_id;
-              return (
-                <button
-                  key={t.constructor_id}
-                  type="button"
-                  onClick={() => onSelectTeam && onSelectTeam(t.constructor_id)}
-                  className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold border transition-colors ${
-                    isCurr
-                      ? 'bg-[#E10600] text-white border-[#E10600]'
-                      : 'bg-white dark:bg-[#0D111A] text-slate-600 dark:text-slate-300 border-slate-300 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/25'
-                  }`}
-                >
-                  {t.constructor_name}
-                </button>
-              );
-            })}
-          </div>
-        )}
+      <div className="grid-profile-nav">
+        <button type="button" onClick={onBack}><ArrowLeft size={18} />All teams</button>
+        <select value={career.constructor_id} aria-label="Switch team" onChange={event => onSelectTeam?.(event.target.value)}>
+          {allTeams.map(team => <option key={team.constructor_id} value={team.constructor_id}>{team.constructor_name}</option>)}
+        </select>
       </div>
 
       {/* Hero Constructor Header + Current Car Livery */}
       <section
-        className="relative overflow-hidden rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-6 sm:p-8 shadow-sm dark:shadow-none"
+        className="relative overflow-hidden rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0D111A] p-5 sm:p-8 shadow-sm dark:shadow-none"
         style={{
           backgroundImage: isLight
             ? `radial-gradient(circle at 95% 15%, ${liveryColor}18 0%, transparent 55%)`
@@ -259,7 +232,7 @@ export default function TeamDetailView({ teamId, onBack, onSelectTeam }) {
             </div>
 
             <div>
-              <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white">
+              <h1 className="font-racing uppercase text-5xl sm:text-6xl text-slate-900 dark:text-white">
                 {career.constructor_name}
               </h1>
               <p className="text-sm font-semibold text-slate-700 dark:text-slate-300 mt-1">
@@ -302,7 +275,7 @@ export default function TeamDetailView({ teamId, onBack, onSelectTeam }) {
               <img
                 src={carUrl}
                 alt={`${career.constructor_name} 2026 car livery`}
-                className="max-h-36 sm:max-h-44 w-auto object-contain drop-shadow-md dark:drop-shadow-xl"
+                className="w-full aspect-[4/1] object-contain drop-shadow-md dark:drop-shadow-xl"
                 onError={() => setCarImgErr(true)}
               />
             ) : (

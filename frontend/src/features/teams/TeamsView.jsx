@@ -1,17 +1,14 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, Trophy } from 'lucide-react';
+import { ArrowUpRight, CarFront, Star, Trophy, Users } from 'lucide-react';
 import useCurrentTeams from '../../hooks/useCurrentTeams';
 import { usePreferences } from '../../store/preferences';
-import { getAccessibleAccentColor, getContrastTextColor, getTeamColor } from '../../utils/theme';
-import {
-  CURRENT_DRIVER_SEASONS,
-  getCurrentCarImage,
-  getDriverProfile,
-} from '../../utils/drivers';
+import { getAccessibleAccentColor, getTeamColor } from '../../utils/theme';
+import { CURRENT_DRIVER_SEASONS, getCurrentCarImage, getDriverProfile } from '../../utils/drivers';
 import CountryFlag from '../../components/common/CountryFlag';
 import { SectionHeader } from '../../components/ui/Primitives';
+import './teams.css';
 
-function FallbackCarSilhouette({ color = '#E10600' }) {
+function FallbackCarSilhouette({ color }) {
   return (
     <svg viewBox="0 0 420 96" className="w-full max-w-[320px] h-auto select-none" aria-hidden="true">
       <ellipse cx="210" cy="84" rx="180" ry="6" fill="rgba(0,0,0,0.22)" />
@@ -25,196 +22,96 @@ function FallbackCarSilhouette({ color = '#E10600' }) {
   );
 }
 
-function CurrentDriverPortrait({ code, number, color, accessibleColor, name }) {
-  const profile = getDriverProfile(code);
-  const [imgErr, setImgErr] = useState(false);
 
-  if (!profile?.image || imgErr) {
-    return (
-      <div
-        className="w-14 h-14 rounded-xl flex flex-col items-center justify-center font-mono font-black text-white shrink-0 shadow-sm"
-        style={{ backgroundColor: accessibleColor, color: getContrastTextColor(accessibleColor) }}
-      >
-        <span className="text-sm leading-none">#{number}</span>
-        <span className="text-[10px] opacity-90 mt-0.5">{code}</span>
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className="w-14 h-14 rounded-xl overflow-hidden border shrink-0 bg-slate-100 dark:bg-slate-900/80"
-      style={{ borderColor: `${color}90` }}
-    >
-      <img
-        src={profile.image}
-        alt={name}
-        className="w-full h-full object-cover object-top"
-        loading="lazy"
-        onError={() => setImgErr(true)}
-      />
-    </div>
-  );
+function Car({ team }) {
+  const src = getCurrentCarImage(team.constructor_id);
+  const [failed, setFailed] = useState(false);
+  return <div className="grid-car">
+    {src && !failed
+      ? <img src={src} alt={team.constructor_name + ' 2026 livery'} loading="lazy" onError={() => setFailed(true)} />
+      : <FallbackCarSilhouette color="var(--team-ink)" />}
+  </div>;
 }
 
-function CarLiveryImage({ constructorId, constructorName, color, large = false }) {
-  const carUrl = getCurrentCarImage(constructorId);
+function Driver({ driver, solo = false }) {
+  const src = getDriverProfile(driver.driver_code)?.image;
   const [failed, setFailed] = useState(false);
-
-  if (!carUrl || failed) {
-    return <FallbackCarSilhouette color={color} />;
-  }
-
-  return (
-    <img
-      src={carUrl}
-      alt={`${constructorName} 2026 car livery`}
-      className={`${large ? 'h-28 sm:h-36 max-w-full' : 'h-12 sm:h-[52px] max-w-full'} w-auto object-contain select-none drop-shadow-md dark:drop-shadow-xl`}
-      loading="lazy"
-      onError={() => setFailed(true)}
-    />
-  );
+  const debut = CURRENT_DRIVER_SEASONS[driver.driver_code]?.debuted;
+  return <div className="grid-seat">
+    <div className="grid-portrait">
+      {src && !failed
+        ? <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} />
+        : <strong>{driver.driver_code}</strong>}
+    </div>
+    <div className="grid-name">
+      <b>#{driver.driver_number}</b>
+      <span>{driver.given_name}</span>
+      <strong>{driver.family_name}</strong>
+      {solo && debut && <small>Debut {debut}</small>}
+    </div>
+  </div>;
 }
 
 export default function TeamsView({ onSelectTeam }) {
-  const { theme } = usePreferences();
-  const isLight = theme === 'light';
+  const { theme, favoriteTeam } = usePreferences();
   const teams = useCurrentTeams();
+  const [showDrivers, setShowDrivers] = useState(false);
+  const seats = teams.reduce((total, team) => total + (team.drivers?.length || 0), 0);
 
-  return (
-    <div className="space-y-8">
-      <SectionHeader
-        badge="2027 Formula 1 Grid"
-        subtitle="Explore the 11 constructors and 22 drivers confirmed for the 2027 season."
-        title="Teams & Drivers"
-      />
+  return <div className="pw-grid">
+    <SectionHeader
+      badge={showDrivers ? '2027 grid · Driver line-up' : '2027 grid · 2026 liveries'}
+      title="Teams & drivers"
+      rightContent={<div className="grid-switch" role="group" aria-label="Browse the grid">
+        <button aria-pressed={!showDrivers} onClick={() => setShowDrivers(false)}>
+          <CarFront size={18} />Teams <span>{teams.length}</span>
+        </button>
+        <button aria-pressed={showDrivers} onClick={() => setShowDrivers(true)}>
+          <Users size={17} />Drivers <span>{seats}</span>
+        </button>
+      </div>}
+    />
+    <div className={'grid-roster' + (showDrivers ? ' grid-drivers' : '')}>
+      {teams.map(team => {
+        const id = team.constructor_id;
+        const paint = team.color || getTeamColor(id);
+        const supported = favoriteTeam === id;
+        const link = {
+          href: '/teams/' + encodeURIComponent(id),
+          style: { '--team': paint, '--team-ink': getAccessibleAccentColor(paint, theme === 'light') },
+          onClick: event => {
+            if (!onSelectTeam || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+            event.preventDefault();
+            onSelectTeam(id);
+          },
+        };
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {teams.map((team) => {
-            const liveryColor = team.color || getTeamColor(team.constructor_name);
-            const inkColor = getAccessibleAccentColor(liveryColor, isLight);
-            return (
-              <button
-                key={team.constructor_id}
-                type="button"
-                onClick={() => onSelectTeam && onSelectTeam(team.constructor_id)}
-                className="group relative text-left rounded-2xl overflow-hidden border border-slate-300 dark:border-white/10 shadow-sm hover:shadow-md dark:shadow-none transition-colors hover:border-slate-400 dark:hover:border-white/25 bg-white dark:bg-[#0D111A] p-4 sm:p-6 flex flex-col justify-between gap-5"
-                style={{
-                  backgroundImage: isLight
-                    ? `radial-gradient(circle at 100% 0%, ${liveryColor}16 0%, transparent 56%)`
-                    : `radial-gradient(circle at 100% 0%, ${liveryColor}26 0%, transparent 56%)`,
-                }}
-              >
-                <div
-                  className="absolute top-0 left-0 right-0 h-1.5"
-                  style={{ backgroundColor: liveryColor }}
-                />
+        if (showDrivers) return team.drivers?.map(driver =>
+          <a {...link} key={driver.driver_id} className="grid-entry grid-individual"
+            aria-label={driver.given_name + ' ' + driver.family_name + ' · View ' + team.constructor_name + ' profile'}>
+            <Driver driver={driver} solo />
+            <div className="grid-driver-team">{team.constructor_name}<ArrowUpRight size={18} /></div>
+          </a>
+        );
 
-                {/* Constructor Header */}
-                <div className="flex items-start justify-between gap-2 pt-1">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">
-                      <CountryFlag value={team.nationality} className="text-[11px]" />
-                      {team.championships > 0 && (
-                        <>
-                          <span>•</span>
-                          <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400 font-bold">
-                            <Trophy className="w-3 h-3" /> {team.championships} WCC
-                          </span>
-                        </>
-                      )}
-                    </div>
-                    <h2 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white mt-1">
-                      {team.constructor_name}
-                    </h2>
-                    <p className="text-xs text-slate-700 dark:text-slate-300 mt-0.5 font-medium">
-                      {team.full_name}
-                    </p>
-                  </div>
-
-                  <span className="inline-flex items-center gap-1 text-xs font-mono font-bold text-slate-600 dark:text-slate-300 group-hover:text-slate-950 dark:group-hover:text-white shrink-0">
-                    Career <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                  </span>
-                </div>
-
-                {/* Current Drivers: Portrait + Name + Debuted + Summary */}
-                <div className="space-y-3.5 py-3.5 border-y border-slate-200 dark:border-white/[0.08]">
-                  {team.drivers?.map((drv) => {
-                    const seasonInfo = CURRENT_DRIVER_SEASONS[drv.driver_code] || {
-                      debuted: null,
-                      summary: drv.role || 'Active Championship Driver',
-                    };
-                    const fullName = `${drv.given_name} ${drv.family_name}`.trim();
-                    return (
-                      <div key={drv.driver_id} className="flex items-start gap-3.5">
-                        <CurrentDriverPortrait
-                          code={drv.driver_code}
-                          number={drv.driver_number}
-                          color={liveryColor}
-                          accessibleColor={inkColor}
-                          name={fullName}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="font-bold text-sm text-slate-900 dark:text-white break-words">
-                              {fullName}
-                            </div>
-                            <span
-                              className="font-mono text-xs font-black shrink-0"
-                              style={{ color: inkColor }}
-                            >
-                              #{drv.driver_number}
-                            </span>
-                          </div>
-                          <div className="text-[11px] font-mono text-[#C80500] dark:text-[#FF453A] font-bold mt-0.5">
-                            {seasonInfo.debuted ? `Debuted ${seasonInfo.debuted}` : 'Debut unavailable'}
-                          </div>
-                          <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed mt-0.5">
-                            {seasonInfo.summary}
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Team Metadata & Car Livery */}
-                <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row sm:items-end lg:items-stretch xl:items-end justify-between gap-4 pt-1">
-                  <div className="text-[11px] font-mono text-slate-600 dark:text-slate-400 space-y-0.5 min-w-0 flex-1">
-                    <div>
-                      {team.head_of_f1 ? (
-                        <>
-                          Head of F1: <strong>{team.head_of_f1}</strong>
-                          <span className="block">Racing director: <strong>{team.racing_director}</strong></span>
-                        </>
-                      ) : (
-                        <>
-                          {team.leadership_status === 'appointment_pending' ? '2026 team principal: ' : 'Chief: '}
-                          <span className="text-slate-900 dark:text-white font-bold">{team.team_principal}</span>
-                          {team.leadership_status === 'appointment_pending' && <span className="block">2027 appointment pending</span>}
-                        </>
-                      )}
-                    </div>
-                    <div className="break-words">
-                      Power Unit: <span className="text-slate-900 dark:text-slate-200 font-semibold">{team.power_unit}</span>
-                    </div>
-                    <div className="break-words">
-                      Base: <span className="text-slate-800 dark:text-slate-300">{team.base}</span>
-                    </div>
-                  </div>
-                  <div className="w-full sm:w-[252px] shrink-0 flex flex-col items-center sm:items-end rounded-xl px-1.5 py-1.5 bg-slate-100/80 dark:bg-transparent">
-                    <CarLiveryImage
-                      constructorId={team.constructor_id}
-                      constructorName={team.constructor_name}
-                      color={inkColor}
-                    />
-                    {getCurrentCarImage(team.constructor_id) && <span className="text-[10px] text-slate-600 dark:text-slate-400">2026 livery reference</span>}
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+        return <a {...link} key={id} className="grid-entry" aria-label={'View ' + team.constructor_name + ' profile'} aria-describedby={'seats-' + id}>
+          <div className="grid-studio">
+            <div className="grid-team-heading">
+              <h2>{team.constructor_name}</h2>
+              {supported && <span className="grid-support"><Star size={14} fill="currentColor" /> My team</span>}
+              <ArrowUpRight className="grid-arrow" size={23} />
+            </div>
+            <div className="grid-origin">
+              <CountryFlag value={team.nationality} />
+              {team.championships > 0 && <span><Trophy size={14} />{team.championships} titles</span>}
+            </div>
+            <Car team={team} />
+          </div>
+          <div className="grid-pair" id={'seats-' + id}>
+            {team.drivers?.map(driver => <Driver key={driver.driver_id} driver={driver} />)}
+          </div>
+        </a>;
+      })}
     </div>
-  );
+  </div>;
 }

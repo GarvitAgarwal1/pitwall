@@ -1,4 +1,6 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useLayoutEffect, useState } from 'react';
+
+import { supporterPalette } from '../utils/theme';
 
 const DEFAULT_COLUMNS = {
   gap: true,
@@ -33,7 +35,7 @@ export function PreferencesProvider({ children }) {
   );
   const [favoriteTeam, setFavoriteTeam] = useState(
     () => {
-      const saved = localStorage.getItem('pitwall_fav_team') || 'mercedes';
+      const saved = localStorage.getItem('pitwall_fav_team') || '';
       return ({ redbull: 'red_bull', astonmartin: 'aston_martin' })[saved] || saved;
     }
   );
@@ -52,15 +54,21 @@ export function PreferencesProvider({ children }) {
     }
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     root.classList.remove('light', 'dark');
     root.classList.add(theme);
+    const { livery, ink, fill, onFill } = supporterPalette(favoriteTeam, theme);
+    root.style.setProperty('--livery', livery);
+    root.style.setProperty('--support', ink);
+    root.style.setProperty('--action', fill);
+    root.style.setProperty('--on-action', onFill);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0c0d10' : '#ffffff');
     localStorage.setItem('pitwall_theme', theme);
-  }, [theme]);
+  }, [theme, favoriteTeam]);
 
   const toggleTheme = (next) => {
-    const val = next || (theme === 'dark' ? 'light' : 'dark');
+    const val = ['light', 'dark'].includes(next) ? next : (theme === 'dark' ? 'light' : 'dark');
     setTheme(val);
     localStorage.setItem('pitwall_theme', val);
   };

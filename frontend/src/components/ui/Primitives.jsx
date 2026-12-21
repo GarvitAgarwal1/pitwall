@@ -42,37 +42,15 @@ export function StatCard({ label, value, subtext, accent = 'default', icon: Icon
   );
 }
 
-/**
- * Open Typographic Section Header with Hairline Rule (No outer container box)
- */
 export function SectionHeader({ badge, subtitle, title, rightContent }) {
-  return (
-    <header className="pb-5 border-b border-slate-200 dark:border-white/[0.08] transition-colors">
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div className="min-w-0">
-          {badge && (
-            <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#E10600] font-bold mb-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#E10600]" />
-              {badge}
-            </div>
-          )}
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">
-            {title}
-          </h1>
-          {subtitle && (
-            <p className="text-sm text-slate-600 dark:text-slate-300 mt-1.5 max-w-2xl leading-relaxed">
-              {subtitle}
-            </p>
-          )}
-        </div>
-        {rightContent && (
-          <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-            {rightContent}
-          </div>
-        )}
-      </div>
-    </header>
-  );
+  return <header className="pw-section">
+    <div className="pw-heading">
+      {badge && <div className="pw-kicker">{badge}</div>}
+      <h1>{title}</h1>
+      {subtitle && <p>{subtitle}</p>}
+    </div>
+    {rightContent && <div className="pw-tools">{rightContent}</div>}
+  </header>;
 }
 
 /**

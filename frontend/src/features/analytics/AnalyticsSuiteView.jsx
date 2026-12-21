@@ -111,6 +111,7 @@ export default function AnalyticsSuiteView({ initialTab = 'session' }) {
 
   // Keep schedule synced for accurate GP round names when switching seasons
   useEffect(() => {
+    if (activeTab !== 'pace' && activeTab !== 'telemetry') return;
     let active = true;
     calendarApi
       .getSeasonCalendar(season)
@@ -128,7 +129,7 @@ export default function AnalyticsSuiteView({ initialTab = 'session' }) {
     return () => {
       active = false;
     };
-  }, [season]);
+  }, [season, activeTab]);
 
   // Fetch active tab data
   useEffect(() => {
@@ -277,6 +278,12 @@ export default function AnalyticsSuiteView({ initialTab = 'session' }) {
     link.click();
   };
 
+  if (activeTab === 'session') {
+    const year = season >= 1950 ? season : 2026;
+    return <SessionAnalysisView key={year} season={year} onSeason={setSeason}
+      onTool={tab => { setSeason(year); setActiveTab(tab); }} />;
+  }
+
   return (
     <div className="space-y-6">
       <SectionHeader
@@ -317,7 +324,7 @@ export default function AnalyticsSuiteView({ initialTab = 'session' }) {
 
       <div className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-white/[0.08] pb-3">
         {[
-          { id: 'session', label: 'Lap Times & Standings', icon: Flag },
+          { id: 'session', label: 'Session analysis', icon: Flag },
           { id: 'teammates', label: 'Teammate H2H (All Teams)', icon: Users },
           { id: 'explorer', label: 'Season Standings Graph', icon: Trophy },
           { id: 'pace', label: 'Pace & Degradation', icon: LineChartIcon },
@@ -345,7 +352,6 @@ export default function AnalyticsSuiteView({ initialTab = 'session' }) {
         })}
       </div>
 
-      {activeTab === 'session' && <SessionAnalysisView key={season} season={season} />}
 
       {/* ==================== TAB TEAMMATES: ALL 11 CONSTRUCTORS H2H MATRIX ==================== */}
       {activeTab === 'teammates' && (

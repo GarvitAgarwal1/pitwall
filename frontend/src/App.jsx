@@ -94,7 +94,7 @@ function PitwallShellRouter() {
       window.history.pushState({ tab: targetTab, subId: nextSubId }, '', targetPath);
     }
     setRouteState({ tab: targetTab, subId: nextSubId });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const renderActiveView = () => {

@@ -141,7 +141,7 @@ export default function NewsPage() {
       <SectionHeader
         badge="Latest Headlines"
         title="Paddock News"
-        subtitle="Breaking news, Grand Prix reports, driver market updates, and technical coverage from across the Formula 1 paddock."
+        subtitle="Race reports, driver moves and technical analysis from across the paddock."
         rightContent={
           <div className="flex items-center gap-3">
             {lastUpdated && (
@@ -180,7 +180,7 @@ export default function NewsPage() {
           {/* Lead & Top Stories */}
           {showHero && leadArticle && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-              <article className="lg:col-span-2 group rounded-2xl border border-slate-300 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/25 bg-white dark:bg-[#0D111A] overflow-hidden shadow-sm hover:shadow-md dark:shadow-none transition-all grid grid-cols-1 md:has-[img]:grid-cols-2">
+              <article className="pw-lead lg:col-span-2 group rounded-2xl border border-slate-300 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/25 bg-white dark:bg-[#0D111A] overflow-hidden shadow-sm hover:shadow-md dark:shadow-none transition-all grid grid-cols-1 md:has-[img]:grid-cols-2">
                 <ArticleThumbnail article={leadArticle} tall />
                 <div className="p-5 sm:p-6 flex flex-col justify-between gap-4">
                   <div className="space-y-3">

@@ -81,8 +81,8 @@ export default function StandingsView() {
     <div className="space-y-8">
       <SectionHeader
         badge={`${season} Season`}
-        subtitle="Official Drivers' and Constructors' standings, season podiums, and race-by-race classifications from 1950 to 2026."
-        title={`${season} Championship Standings`}
+        subtitle="Driver and constructor points, podiums and results by round."
+        title="Championship standings"
         rightContent={
           <div className="flex items-center gap-3 flex-wrap">
             <SeasonSelect value={season} onChange={handleSeasonChange} maxYear={2026} />
@@ -165,8 +165,8 @@ export default function StandingsView() {
                   return (
                     <div
                       key={`pod-drv-${d.driver_id}-${idx}`}
-                      className={`${orderClass} ${stepHeight} ${stepBg} hover-lift min-w-0 text-left flex flex-col justify-between border-t-[4px] rounded-t-xl border-x border-b border-slate-300 dark:border-white/[0.08] p-2 sm:p-4`}
-                      style={{ borderTopColor: color }}
+                      className={`${orderClass} ${stepHeight} ${stepBg} pw-podium hover-lift min-w-0 text-left flex flex-col justify-between border-t-[4px] rounded-t-xl border-x border-b border-slate-300 dark:border-white/[0.08] p-2 sm:p-4`}
+                      style={{ borderTopColor: color, '--podium': color }}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className={`text-[11px] font-mono font-bold tracking-wider ${PODIUM_BADGE_STYLES[idx]}`}>
@@ -190,7 +190,7 @@ export default function StandingsView() {
                           <span>{d.wins} GP Wins</span>
                           <span>{podiumCount(d.driver_id)} Podiums</span>
                         </div>
-                        <span className="font-mono text-base font-black text-slate-950 dark:text-[#00F0FF] tabular-nums">
+                        <span className="font-mono text-base font-black text-slate-950 dark:text-white tabular-nums">
                           {d.points} PTS
                         </span>
                       </div>
@@ -224,7 +224,7 @@ export default function StandingsView() {
                     <tr
                       key={`${d.driver_id}-${d.position}`}
                       className={`transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.03] ${
-                        isFav ? 'bg-[#E10600]/[0.05]' : ''
+                        isFav ? 'pw-following' : ''
                       }`}
                     >
                       <td className="py-3.5 pr-1 sm:pr-4 font-mono font-black text-sm text-slate-900 dark:text-white tabular-nums">
@@ -256,7 +256,7 @@ export default function StandingsView() {
                       <td className="py-3.5 px-1 sm:px-3 text-center font-mono tabular-nums text-slate-800 dark:text-slate-300">
                         {podiumCount(d.driver_id)}
                       </td>
-                      <td className="py-3.5 pl-1 sm:pl-3 text-right font-mono font-black text-sm tabular-nums text-slate-950 dark:text-[#00F0FF]">
+                      <td className="py-3.5 pl-1 sm:pl-3 text-right font-mono font-black text-sm tabular-nums text-slate-950 dark:text-white">
                         {d.points}
                       </td>
                     </tr>
@@ -294,8 +294,8 @@ export default function StandingsView() {
                     return (
                       <div
                         key={`pod-team-${c.constructor_id}-${idx}`}
-                        className={`${orderClass} ${stepHeight} ${stepBg} hover-lift min-w-0 flex flex-col justify-between border-t-[4px] rounded-t-xl border-x border-b border-slate-300 dark:border-white/[0.08] p-2 sm:p-4`}
-                        style={{ borderTopColor: color }}
+                        className={`${orderClass} ${stepHeight} ${stepBg} pw-podium hover-lift min-w-0 flex flex-col justify-between border-t-[4px] rounded-t-xl border-x border-b border-slate-300 dark:border-white/[0.08] p-2 sm:p-4`}
+                        style={{ borderTopColor: color, '--podium': color }}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className={`text-[11px] font-mono font-bold tracking-wider ${PODIUM_BADGE_STYLES[idx]}`}>
@@ -319,7 +319,7 @@ export default function StandingsView() {
                             <span>{c.wins} GP Wins</span>
                             <span>{podiumCount(c.constructor_id)} Podiums</span>
                           </div>
-                          <span className="font-mono text-base font-black text-slate-950 dark:text-[#00F0FF] tabular-nums">
+                          <span className="font-mono text-base font-black text-slate-950 dark:text-white tabular-nums">
                             {c.points} PTS
                           </span>
                         </div>
@@ -349,7 +349,7 @@ export default function StandingsView() {
                     return (
                       <tr
                         key={`${c.constructor_id}-${c.position}`}
-                        className={`hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors ${c.constructor_id === favoriteTeam ? 'bg-[#E10600]/[0.05]' : ''}`}
+                        className={`hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors ${c.constructor_id === favoriteTeam ? 'pw-following' : ''}`}
                       >
                         <td className="py-4 pr-1 sm:pr-4 font-mono font-black text-sm text-slate-900 dark:text-white tabular-nums">
                           {c.position}
@@ -371,7 +371,7 @@ export default function StandingsView() {
                         <td className="py-4 px-1 sm:px-3 text-center font-mono tabular-nums text-slate-800 dark:text-slate-300">
                           {podiumCount(c.constructor_id)}
                         </td>
-                        <td className="py-4 pl-1 sm:pl-3 text-right font-mono font-black text-sm tabular-nums text-slate-950 dark:text-[#00F0FF]">
+                        <td className="py-4 pl-1 sm:pl-3 text-right font-mono font-black text-sm tabular-nums text-slate-950 dark:text-white">
                           {c.points}
                         </td>
                       </tr>
@@ -448,7 +448,7 @@ export default function StandingsView() {
                                 {p.constructor_name}
                               </span>
                             </div>
-                            <span className="font-mono font-bold text-slate-900 dark:text-[#00F0FF] tabular-nums shrink-0 flex items-center gap-1">
+                            <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums shrink-0 flex items-center gap-1">
                               <Clock className="w-3 h-3 text-slate-500 dark:text-slate-400 hidden sm:inline" />
                               {p.time || 'Finished'}
                             </span>

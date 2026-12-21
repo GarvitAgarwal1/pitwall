@@ -2,22 +2,17 @@
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><rect x='1' y='1' width='34' height='34' rx='9' fill='%230B0E14'/><g transform='translate(2.5 11.4) scale(0.11)' fill='%23FF1801'><path d='M15 74H38L29 88H6L15 74Z'/><path d='M51 56H76L64.5 72.5H39.5L51 56Z'/><path d='M64.5 74H89.5L75 93H50L64.5 74Z'/><path d='M91 53L118 22C122 11 129 5 142 5H250C271 5 277 24 273 41C269 59 253 72 230 73H177L151 101C146 107 141 110 133 110H83L124 55C129 45 135 41 146 41H230L220 50H154C147 50 144 54 140 60L118 93C116 98 123 100 128 95L151 64C156 59 165 59 175 59H222C241 59 253 49 253 34C253 23 246 19 235 19H137C132 19 128 21 124 27L102 53H91Z'/></g></svg>" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><rect x='1' y='1' width='34' height='34' rx='9' fill='%230B0E14'/><g transform='translate(2.5 11.4) scale(0.11)' fill='%23B19AFF'><path d='M15 74H38L29 88H6L15 74Z'/><path d='M51 56H76L64.5 72.5H39.5L51 56Z'/><path d='M64.5 74H89.5L75 93H50L64.5 74Z'/><path d='M91 53L118 22C122 11 129 5 142 5H250C271 5 277 24 273 41C269 59 253 72 230 73H177L151 101C146 107 141 110 133 110H83L124 55C129 45 135 41 146 41H230L220 50H154C147 50 144 54 140 60L118 93C116 98 123 100 128 95L151 64C156 59 165 59 175 59H222C241 59 253 49 253 34C253 23 246 19 235 19H137C132 19 128 21 124 27L102 53H91Z'/></g></svg>" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0B0E14" />
     <meta name="description" content="PitWall — Professional Formula 1 Telemetry, Race Strategy & Live Timing" />
     
-    <!-- Google Fonts for Authentic Motorsport Timing & Broadcast Typography -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,700;1,700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;0,800;1,700&family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,700;1,900&display=swap"
-      rel="stylesheet"
-    />
-
+    <script>
+      try { document.documentElement.className = localStorage.getItem('pitwall_theme') === 'light' ? 'light' : 'dark'; } catch {}
+    </script>
     <title>PitWall — F1 Strategy, Telemetry & Timing</title>
   </head>
-  <body class="bg-[#0B0E14] text-[#F8FAFC] antialiased min-h-screen selection:bg-[#E10600] selection:text-white">
+  <body class="antialiased min-h-screen">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

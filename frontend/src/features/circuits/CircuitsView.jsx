@@ -210,7 +210,7 @@ export default function CircuitsView() {
       <SectionHeader
         badge="Circuit Directory"
         title="Formula 1 Circuits"
-        subtitle={`Official ${currentSeason} Grand Prix venues and historical Formula 1 circuits. Select any venue for track specifications and recent race winners.`}
+        subtitle={`Explore the ${currentSeason} calendar and past venues. Select a track for track details, lap records and winners.`}
         rightContent={
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             {activeTab === 'all' && (
@@ -278,7 +278,7 @@ export default function CircuitsView() {
             key={circuit.circuit_id}
             type="button"
             onClick={() => setSelectedCircuit(circuit)}
-            className="group hover-lift text-left rounded-2xl border border-slate-300 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/25 bg-white dark:bg-[#0D111A] p-4 shadow-sm hover:shadow-md dark:shadow-none flex flex-col justify-between gap-4"
+            className="pw-circuit group hover-lift text-left rounded-2xl border border-slate-300 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/25 bg-white dark:bg-[#0D111A] p-4 shadow-sm hover:shadow-md dark:shadow-none flex flex-col justify-between gap-4"
           >
             <div>
               <div className="h-48 rounded-xl bg-slate-100 dark:bg-[#EAEFF5] border border-slate-200 dark:border-white/15 flex items-center justify-center p-4 mb-4 relative overflow-hidden">

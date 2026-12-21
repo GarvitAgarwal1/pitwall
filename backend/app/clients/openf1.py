@@ -246,6 +246,12 @@ class OpenF1Client:
         params = {"session_key": session_key, "driver_number": driver_number}
         return await self._request("pit", params=params, ttl=86400)
 
+    async def get_session_result(self, session_key: int) -> List[Dict[str, Any]]:
+        return await self._request("session_result", params={"session_key": session_key}, ttl=3600)
+
+    async def get_starting_grid(self, meeting_key: int) -> List[Dict[str, Any]]:
+        return await self._request("starting_grid", params={"meeting_key": meeting_key}, ttl=3600)
+
     async def get_positions(
         self,
         session_key: int,

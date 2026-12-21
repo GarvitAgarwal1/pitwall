@@ -3,6 +3,9 @@
  * Authentic dark racing aesthetic, constructor livery colors, Pirelli tyre codes, and telemetry trace palettes.
  */
 
+// Pitwall's independent paint colour is also used when no team is selected.
+export const PITWALL_COLOR = '#8052FF';
+
 export const TEAM_COLORS = {
   // Official 2026 / 2027 Constructor Hex Codes (11 Teams)
   redbull: '#3671C6',
@@ -106,26 +109,28 @@ export function getTeamColor(identifier) {
   return TEAM_ALIASES[key] || TEAM_COLORS[key] || TEAM_ALIASES[key.replaceAll('_', ' ')] || TEAM_COLORS.default;
 }
 
-const LIGHT_MODE_INK_MAP = {
-  '#27F4D2': '#008975', // Mercedes teal darkened for white canvas
-  '#64C4FF': '#0056B3', // Williams blue darkened
-  '#B6BABD': '#475569', // Haas grey darkened
-  '#D4AF37': '#946B00', // Cadillac gold darkened
-  '#6692FF': '#244EC2', // Racing Bulls blue darkened
-  '#FF8000': '#C95400', // McLaren papaya darkened
-  '#229971': '#0E6B4B', // Aston Martin green darkened
-  '#0093CC': '#006896', // Alpine blue darkened
-  '#CEFF00': '#4D6600', // Brawn lime darkened
-  '#FACC15': '#856404', // Renault yellow darkened
-};
+// Keep raw livery colours for car artwork. Derive text colours against the
+// raised surface, which has less contrast than the main page background.
+export function getAccessibleAccentColor(color, isLight = false) {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return isLight ? '#374151' : '#CBD5E1';
+  const original = rgb(color);
+  const surface = rgb(isLight ? '#E3E8EF' : '#303542');
+  const target = isLight ? 0 : 255;
+  for (let i = 0; i <= 40; i++) {
+    const adjusted = original.map(c => Math.round(c + (target - c) * i / 40));
+    if (contrast(adjusted, surface) >= 4.5) {
+      return '#' + adjusted.map(c => c.toString(16).padStart(2, '0')).join('');
+    }
+  }
+  return isLight ? '#000000' : '#ffffff';
+}
 
-/**
- * Returns WCAG-readable accent color for text/icons depending on active theme.
- */
-export function getAccessibleAccentColor(hexColor, isLight = false) {
-  if (!isLight || !hexColor) return hexColor;
-  const norm = String(hexColor).trim().toUpperCase();
-  return LIGHT_MODE_INK_MAP[norm] || hexColor;
+export function supporterPalette(teamId, theme) {
+  const light = theme === 'light';
+  const livery = teamId ? getTeamColor(teamId) : PITWALL_COLOR;
+  const ink = getAccessibleAccentColor(livery, light);
+  const fill = teamId || light ? ink : '#B19AFF';
+  return { livery, ink, fill, onFill: getContrastTextColor(fill) };
 }
 
 function rgb(hexColor) {

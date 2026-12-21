@@ -3,7 +3,7 @@
 import asyncio
 from bisect import bisect_right
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from math import isfinite
 
 from app.clients.openf1 import openf1_client
@@ -38,6 +38,20 @@ def _finished(row):
     return not row.get("is_cancelled") and end is not None and end <= datetime.now(timezone.utc).timestamp()
 
 
+def _venue_date(row):
+    start = _timestamp(row.get("date_start"))
+    offset = row.get("gmt_offset")
+    if start is None or not isinstance(offset, str):
+        return None
+    try:
+        hours, minutes, seconds = map(int, offset.lstrip("+-").split(":"))
+        delta = timedelta(hours=hours, minutes=minutes, seconds=seconds)
+        local = datetime.fromtimestamp(start, timezone.utc) + (-delta if offset.startswith("-") else delta)
+        return local.date().isoformat()
+    except (ValueError, OverflowError):
+        return None
+
+
 async def get_season_sessions(season: int) -> dict:
     if not settings.TELEMETRY_MIN_SEASON <= season <= settings.CURRENT_SEASON:
         return {
@@ -58,6 +72,11 @@ async def get_season_sessions(season: int) -> dict:
         meetings, sessions = await asyncio.gather(
             openf1_client.get_meetings(year=season), openf1_client.get_sessions(year=season)
         )
+        # Retry only the missing half of an incomplete archive response.
+        if meetings and not sessions:
+            sessions = await openf1_client.get_sessions(year=season)
+        elif sessions and not meetings:
+            meetings = await openf1_client.get_meetings(year=season)
         sessions_by_meeting = defaultdict(list)
         for row in sorted(sessions, key=lambda row: _timestamp(row.get("date_start")) or 0):
             if not _finished(row) or not _positive_int(row.get("session_key")):
@@ -66,6 +85,7 @@ async def get_season_sessions(season: int) -> dict:
                 "key": row["session_key"],
                 "name": row.get("session_name") or row.get("session_type") or "Session",
                 "date": row.get("date_start"),
+                "venue_date": _venue_date(row),
             })
 
         result = {
@@ -74,6 +94,7 @@ async def get_season_sessions(season: int) -> dict:
                     "key": row["meeting_key"],
                     "name": row.get("meeting_name") or row.get("circuit_short_name") or "Grand Prix",
                     "circuit": row.get("circuit_short_name"),
+                    "country": row.get("country_name"),
                     "sessions": sessions_by_meeting[row["meeting_key"]],
                 }
                 for row in sorted(meetings, key=lambda row: _timestamp(row.get("date_start")) or 0, reverse=True)
@@ -138,6 +159,7 @@ def _driver_analysis(number, meta, raw_laps, stints, positions, is_race):
         "code": meta.get("name_acronym") or str(number),
         "name": meta.get("full_name") or f"Car {number}",
         "team": meta.get("team_name"),
+        "colour": meta.get("team_colour"),
         "last_position": last_pos,
         "best_lap": best["time"] if best else None,
         "best_lap_number": best["number"] if best else None,
@@ -147,6 +169,46 @@ def _driver_analysis(number, meta, raw_laps, stints, positions, is_race):
         "laps": laps,
         "stints": stints,
     }
+
+
+def _classification(row):
+    """Keep final results separate from running order and raw (possibly deleted) laps."""
+    if not row:
+        return None
+    status = next((key.upper() for key in ("dsq", "dns", "dnf") if row.get(key) is True), None)
+    duration = row.get("duration")
+    gap = row.get("gap_to_leader")
+    laps = row.get("number_of_laps")
+    return {
+        "position": _positive_int(row.get("position")) if status not in ("DSQ", "DNS") else None,
+        "status": status,
+        "laps": laps if type(laps) is int and laps >= 0 else None,
+        "duration": _positive(duration),
+        "phases": [_positive(t) for t in duration[:3]] if isinstance(duration, list) else [],
+        "gap": gap if isinstance(gap, str) or (type(gap) in (float, int) and isfinite(gap)) else None,
+        "points": row.get("points"),
+    }
+
+
+async def _grid_for_race(session):
+    # OpenF1 may attach the grid to qualifying. Never mix the two grids on a sprint weekend.
+    meeting = _positive_int(session.get("meeting_key"))
+    year = _positive_int(session.get("year"))
+    if not meeting or not year:
+        return {}
+    sessions, rows = await asyncio.gather(
+        openf1_client.get_sessions(year=year), openf1_client.get_starting_grid(meeting_key=meeting)
+    )
+    qualifying = {"Sprint Qualifying", "Sprint Shootout"} if session.get("session_name") == "Sprint" else {"Qualifying"}
+    keys = [session["session_key"]] + [
+        s["session_key"] for s in sessions
+        if s.get("meeting_key") == meeting and s.get("session_name") in qualifying and s.get("session_key")
+    ]
+    for key in keys:
+        grid = {r.get("driver_number"): _positive_int(r.get("position")) for r in rows if r.get("session_key") == key}
+        if grid:
+            return grid
+    return {}
 
 
 async def get_session_analysis(session_key: int) -> dict:
@@ -168,21 +230,21 @@ async def get_session_analysis(session_key: int) -> dict:
                 fut.set_result(empty_res)
             return empty_res
 
-        is_race = session.get("session_type") == "Race" or session.get("session_name") == "Sprint"
+        is_race = session.get("session_type") == "Race" or session.get("session_name") in ("Sprint", "Race")
+        requests = [
+            openf1_client.get_drivers(session_key=session_key),
+            openf1_client.get_session_result(session_key=session_key),
+            openf1_client.get_laps(session_key=session_key),
+            openf1_client.get_stints(session_key=session_key),
+        ]
         if is_race:
-            drivers, laps, stints, positions = await asyncio.gather(
-                openf1_client.get_drivers(session_key=session_key),
-                openf1_client.get_laps(session_key=session_key),
-                openf1_client.get_stints(session_key=session_key),
-                openf1_client.get_positions(session_key=session_key),
-            )
-        else:
-            drivers, laps, stints = await asyncio.gather(
-                openf1_client.get_drivers(session_key=session_key),
-                openf1_client.get_laps(session_key=session_key),
-                openf1_client.get_stints(session_key=session_key),
-            )
-            positions = []
+            requests.extend([openf1_client.get_positions(session_key=session_key), _grid_for_race(session)])
+        drivers, results, laps, stints, *race_data = await asyncio.gather(*requests)
+        positions, starting_grid = race_data if is_race else ([], {})
+        classified = {
+            r["driver_number"]: _classification(r) for r in results
+            if _positive_int(r.get("driver_number")) and r.get("session_key", session_key) == session_key
+        }
 
         position_by_driver = _timed_values(positions, "position", _positive_int)
 
@@ -199,25 +261,44 @@ async def get_session_analysis(session_key: int) -> dict:
             if number and start and end and end >= start:
                 stints_by_driver[number].append({"start": start, "end": end, "compound": row.get("compound") or "UNKNOWN"})
 
-        grid = [
-            _driver_analysis(
+        grid = []
+        for number in dict.fromkeys([*classified, *laps_by_driver]):
+            result_row = classified.get(number)
+            completed = result_row["laps"] if result_row and is_race else None
+            driver_laps = laps_by_driver[number]
+            driver_stints = stints_by_driver[number]
+            if completed is not None:
+                # Timing feeds can include a partial lap after retirement or the chequered flag.
+                driver_laps = [lap for lap in driver_laps if 0 < (_positive_int(lap.get("lap_number")) or 0) <= completed]
+                driver_stints = [
+                    {**stint, "end": min(stint["end"], completed)}
+                    for stint in driver_stints if stint["start"] <= completed
+                ]
+            driver = _driver_analysis(
                 number,
                 metadata.get(number, {}),
                 driver_laps,
-                sorted(stints_by_driver[number], key=lambda stint: stint["start"]),
+                sorted(driver_stints, key=lambda stint: stint["start"]),
                 position_by_driver.get(number),
                 is_race,
             )
-            for number, driver_laps in laps_by_driver.items()
-        ]
+            driver["result"] = result_row
+            driver["grid"] = starting_grid.get(number)
+            if driver["result"] or driver["laps"]:
+                grid.append(driver)
         result = {
             "source": "OpenF1",
+            "session_key": session_key,
+            "missing": [label for label, rows in (
+                ("drivers", drivers), ("classification", classified), ("laps", laps), ("tyre stints", stints),
+                ("positions", positions if is_race else True), ("starting grid", starting_grid if is_race else True),
+            ) if not rows],
             "drivers": sorted(
-                (driver for driver in grid if driver["laps"]),
+                grid,
                 key=lambda driver: (
-                    driver["last_position"] if is_race and driver["last_position"] is not None else 999,
-                    driver["best_lap"] or float("inf"),
-                    driver["number"],
+                    (driver["result"] or {}).get("position") or 999,
+                    0 if driver["result"] else 1,
+                    0 if driver["result"] else (driver["best_lap"] or float("inf")),
                 ),
             ),
         }

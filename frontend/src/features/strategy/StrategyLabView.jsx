@@ -79,9 +79,9 @@ export default function StrategyLabView() {
   return (
     <div className="space-y-6">
       <SectionHeader
-        badge="22-Car Strategy Lab"
-        subtitle="Calibrated for 11-Team Grid • Powered by /api/v1/strategy"
-        title="Pit Window & Race Result Simulator"
+        badge="Race simulation"
+        subtitle="Try different pit windows and compare projected race results."
+        title="Strategy lab"
         rightContent={
           <button
             onClick={runSimulation}

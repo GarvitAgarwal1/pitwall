@@ -7,13 +7,32 @@ from app.services.analytics_service import analytics_service
 from app.services.driver_comparison import InvalidDriverComparison
 from app.services.race_service import race_service
 from app.services.session_analysis import get_season_sessions, get_session_analysis
+from app.services import session_history
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 
 
 @router.get("/sessions/{season}")
-async def list_analysis_sessions(season: str):
-    return await get_season_sessions(race_service.validate_season(season))
+async def list_analysis_sessions(season: str, archive: bool = False):
+    year = race_service.validate_season(season)
+    if year < 2023 or (archive and year <= 2026):
+        return session_history.catalog(year)
+    return await get_season_sessions(year)
+
+
+@router.get("/archive/{year}/{rnd}/{code}")
+async def read_archived_session(year: int = Path(ge=1950, le=2026), rnd: int = Path(ge=1, le=30),
+                                code: str = Path(pattern="^(fp[1-4]|q|sq|s|r)$"), timing: bool = False):
+    data = session_history.classification(year, rnd, code)
+    if data is None:
+        raise HTTPException(status_code=404, detail="No recorded session for this round")
+    if timing:
+        if not data["timing"]:
+            raise HTTPException(status_code=404, detail="Individual laps were not recorded for this session")
+        data = await session_history.timing(year, rnd, code)
+        if not data:
+            raise HTTPException(status_code=503, detail="Recorded timing unavailable. Results remain available.")
+    return data
 
 
 @router.get("/session/{session_key}")
