@@ -14,19 +14,19 @@
 .pw-page :is(button,select,input):focus-visible { outline: 2px solid var(--support); outline-offset: 2px; }
 .pw-page { --cover: url('/apex-sm.webp'); }
 [data-page=compare] .pw-page { --cover: url('/garage-sm.webp'); }
-:is([data-page=circuits],[data-page=calendar],[data-page=compare],[data-page=guide]) .pw-section { padding: 0; border: 0; }
+:is([data-page=circuits],[data-page=calendar],[data-page=compare]) .pw-section { padding: 0; border: 0; }
 @media(min-width:701px) {
-  :is([data-page=circuits],[data-page=calendar],[data-page=compare],[data-page=guide]) .pw-heading {
+  :is([data-page=circuits],[data-page=calendar],[data-page=compare]) .pw-heading {
     isolation: isolate; position: relative; overflow: hidden; flex: 1 0 100%; padding: clamp(25px,3.5vw,54px);
     background: var(--surface); border-radius: 12px;
   }
-  :is([data-page=circuits],[data-page=calendar],[data-page=compare],[data-page=guide]) .pw-heading::before {
+  :is([data-page=circuits],[data-page=calendar],[data-page=compare]) .pw-heading::before {
     content: ''; position: absolute; z-index: -1; inset: -2px -2px -2px 20%;
     background: var(--cover) 74% 47% / cover;
     mask-image: linear-gradient(90deg, transparent 18%, #0001 36%, #000 84%);
     animation: pw-cover .85s var(--ease);
   }
-  :is([data-page=circuits],[data-page=calendar],[data-page=compare],[data-page=guide]) .pw-heading p { max-width: 48%; }
+  :is([data-page=circuits],[data-page=calendar],[data-page=compare]) .pw-heading p { max-width: 48%; }
 }
 @keyframes pw-cover { from { opacity: .6; transform: translateX(15px); } }
 .pw-site[data-page=calendar] .pw-tools > div { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 16px; }

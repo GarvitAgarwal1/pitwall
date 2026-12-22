@@ -1019,7 +1019,7 @@ export const CURRENT_DRIVER_SEASONS = {
 };
 
 export function getCurrentCarImage(constructorId) {
-  return CURRENT_CAR_IMAGES[constructorId] || null;
+  return Object.hasOwn(CURRENT_CAR_IMAGES, constructorId) ? '/liveries/' + constructorId + '.webp' : null;
 }
 
 export default DRIVER_PROFILES;

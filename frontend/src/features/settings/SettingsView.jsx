@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { PITWALL_COLOR } from '../../utils/theme';
 import Livery from '../../components/common/Livery';
+import { getCurrentCarImage } from '../../utils/drivers';
 import useCurrentTeams from '../../hooks/useCurrentTeams';
 import { usePreferences } from '../../store/preferences';
 import { SectionHeader } from '../../components/ui/Primitives';
@@ -89,8 +90,9 @@ export default function SettingsView() {
           <p>Choose a team below to personalise your car, controls and standings.</p>
         </div>
         <div className="pw-sample" aria-hidden="true">
-          <Livery team={favoriteTeam} />
-          <img alt="" src={theme === 'light' ? '/daylight-sm.webp' : '/launch-sm.webp'} style={{ filter: 'url(#supporter-paint)' }} />
+          {getCurrentCarImage(favoriteTeam) ?
+            <img alt="" src={getCurrentCarImage(favoriteTeam)} style={{ objectFit: 'contain', padding: '12px 4% 56px' }} /> :
+            <><Livery team="" /><img alt="" src={theme === 'light' ? '/daylight-sm.webp' : '/launch-sm.webp'} style={{ filter: 'url(#supporter-paint)' }} /></>}
           <span>{supported?.constructor_name || 'Pitwall'}</span>
         </div>
       </section>

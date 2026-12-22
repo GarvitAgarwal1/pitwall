@@ -99,7 +99,7 @@ export default function HomeView({ onNavigate }) {
             </div>
             <div className="rounded-xl px-3 py-1.5 bg-slate-100/80 dark:bg-transparent shrink-0">
               <img
-                src={champCarUrl}
+                src={champCarUrl} loading="lazy" fetchpriority="low"
                 alt={`${wccChamp.constructor_name} Car Livery`}
                 className="h-16 sm:h-20 w-auto object-contain drop-shadow-md dark:drop-shadow-xl"
                 onError={() => setCarImgErr(true)}

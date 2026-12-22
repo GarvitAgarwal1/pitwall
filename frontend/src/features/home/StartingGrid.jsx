@@ -4,6 +4,7 @@ import { formatCountdown, formatSessionInTimezone } from '../../utils/formatters
 import CountryFlag from '../../components/common/CountryFlag';
 import { usePreferences } from '../../store/preferences';
 import Livery from '../../components/common/Livery';
+import { CarStage } from './CarStage';
 import { weekendSpan } from '../calendar/sessionTimes';
 import './starting-grid.css';
 
@@ -22,7 +23,7 @@ const features = [
 ];
 
 export function Landing({ onNavigate }) {
-  const { favoriteTeam, theme } = usePreferences();
+  const { favoriteTeam } = usePreferences();
   const [index, setIndex] = useState(0);
   const touch = useRef(null);
   const item = features[index];
@@ -34,7 +35,7 @@ export function Landing({ onNavigate }) {
     dashboard.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   };
   return <section className="pw-launch" aria-label="Pitwall highlights" aria-roledescription="carousel"
-    onTouchStart={e => { touch.current = e.touches[0]; }}
+    onTouchStart={e => { touch.current = e.target.closest('.pw-car-stage, dialog') ? null : e.touches[0]; }}
     onTouchEnd={e => {
       if (!touch.current) return;
       const dx = e.changedTouches[0].clientX - touch.current.clientX;
@@ -43,13 +44,13 @@ export function Landing({ onNavigate }) {
       touch.current = null;
     }}>
     <Livery team={favoriteTeam} />
-    {features.map(({photo}, i) => {
-      const asset = theme === 'light' && photo === 'launch' ? 'daylight' : photo;
-      return <picture key={photo} className={'pw-shot ' + photo} data-active={index === i}>
-        <source media="(max-width: 700px)" srcSet={'/' + asset + '-sm.webp'} />
-        <img src={'/' + asset + '.webp'} alt="" style={photo === 'launch' ? {filter: 'url(#supporter-paint)'} : undefined} fetchpriority={i === 0 ? 'high' : 'low'} />
-      </picture>;
-    })}
+    {index === 0 ? <picture className="pw-studio-light">
+      <source media="(max-width: 760px)" srcSet="/studio-sm.webp" />
+      <img src="/studio.webp" alt="" />
+    </picture> : <picture key={item.photo} className={'pw-shot ' + item.photo} data-active="true">
+      <source media="(max-width: 700px)" srcSet={'/' + item.photo + '-sm.webp'} />
+      <img src={'/' + item.photo + '.webp'} alt="" />
+    </picture>}
     <div className="pw-wrap pw-stage">
       <div aria-live="polite" aria-atomic="true">
         <div key={item.photo} className="pw-story">
@@ -62,6 +63,7 @@ export function Landing({ onNavigate }) {
           </div>
         </div>
       </div>
+      {index === 0 && <CarStage key={favoriteTeam} favoriteTeam={favoriteTeam} />}
       <div className="pw-controls">
         <div className="pw-sequence"><b>0{index + 1}</b>
           {features.map(({ label }, i) => <button key={label} aria-label={'Show ' + label} aria-pressed={index === i} onClick={() => setIndex(i)} />)}
