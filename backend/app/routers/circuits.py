@@ -1,4 +1,4 @@
-"""Circuits Router: Rolling 2005–Present F1 Circuits Directory, specifications, DB sync, and historical winners."""
+"""Circuits Router: Rolling 1950–Present F1 Circuits Directory, specifications, DB sync, and historical winners."""
 
 from datetime import datetime, timezone
 import json
@@ -25,14 +25,14 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/circuits", tags=["circuits"])
 
-ARCHIVE_START_YEAR = 2005
+ARCHIVE_START_YEAR = 1950
 CATALOG_PATH: FilePath = SEED_DATA_DIR / "circuits_catalog.json"
 _catalog_cache: Dict[str, Any] = {"mtime_ns": None, "data": None}
 _synced_seasons: set[int] = set()
 
 
 def _load_circuits_catalog() -> List[Dict[str, Any]]:
-    """Load the verified 2005–present circuit catalog with mtime invalidation."""
+    """Load the verified 1950–present circuit catalog with mtime invalidation."""
     try:
         mtime_ns = CATALOG_PATH.stat().st_mtime_ns
         if _catalog_cache["mtime_ns"] != mtime_ns:
@@ -97,7 +97,7 @@ async def list_circuits(
     limit: int = Query(100, description="Max circuits to return"),
     offset: int = Query(0, description="Pagination offset"),
 ) -> CircuitsListResponse:
-    """Fetch rolling 2005–present Formula 1 circuit archive and current-season grid tracks."""
+    """Fetch rolling 1950–present Formula 1 circuit archive and current-season grid tracks."""
     target_season = _resolve_target_season()
     catalog = _load_circuits_catalog()
     by_id: Dict[str, Dict[str, Any]] = {
@@ -276,7 +276,7 @@ async def get_circuit_history(
         circuit_id=clean_id,
         circuit_name=circuit_name,
         first_held_year=first_held,
-        races_held_count=len(winners),
+        races_held_count=cat.get("races_held_count", len(winners)),
         past_winners=winners,
         past_pole_sitters=poles,
     )

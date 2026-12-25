@@ -1,3 +1,4 @@
+import GridLink from './GridLink';
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
@@ -185,7 +186,7 @@ export default function TeamDetailView({ teamId, onBack, onSelectTeam }) {
     );
   }
 
-  const liveryColor = career.color || getTeamColor(career.constructor_name);
+  const liveryColor = getTeamColor(career.constructor_id);
   const accentInk = getAccessibleAccentColor(liveryColor, isLight);
   const carUrl = getCurrentCarImage(career.constructor_id);
   const stats = career.career_stats || {};
@@ -344,7 +345,7 @@ export default function TeamDetailView({ teamId, onBack, onSelectTeam }) {
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="font-black text-base text-slate-900 dark:text-white break-words">
-                      {fullName}
+                      <GridLink className="hover:underline" id={'drivers/' + drv.driver_id} select={onSelectTeam}>{fullName} ↗</GridLink>
                     </h3>
                     <span className="font-mono text-sm font-black shrink-0" style={{ color: accentInk }}>
                       #{drv.driver_number} {drv.driver_code}

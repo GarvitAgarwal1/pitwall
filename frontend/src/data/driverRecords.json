@@ -1,0 +1,899 @@
+{
+  "ANT": {
+    "recovery": {
+      "year": 2026,
+      "race": "Italian Grand Prix",
+      "team": "Mercedes",
+      "result": "1",
+      "grid": 19
+    },
+    "seasonStarts": 23,
+    "starts": 47,
+    "wins": 10,
+    "poles": 7,
+    "podiums": 21,
+    "fastest": 12,
+    "titles": 1,
+    "milestones": {
+      "First start": {
+        "year": 2025,
+        "race": "Australian Grand Prix",
+        "team": "Mercedes",
+        "result": "4"
+      },
+      "First podium": {
+        "year": 2025,
+        "race": "Canadian Grand Prix",
+        "team": "Mercedes",
+        "result": "3"
+      },
+      "First win": {
+        "year": 2026,
+        "race": "Chinese Grand Prix",
+        "team": "Mercedes",
+        "result": "1"
+      }
+    },
+    "teams": [
+      "Mercedes"
+    ],
+    "position": 1,
+    "points": 442.0,
+    "seasonWins": 10
+  },
+  "VER": {
+    "recovery": {
+      "year": 2026,
+      "race": "São Paulo Grand Prix",
+      "team": "Red Bull",
+      "result": "2",
+      "grid": 21
+    },
+    "seasonStarts": 23,
+    "starts": 256,
+    "wins": 76,
+    "poles": 51,
+    "podiums": 141,
+    "fastest": 39,
+    "titles": 4,
+    "milestones": {
+      "First start": {
+        "year": 2015,
+        "race": "Australian Grand Prix",
+        "team": "Toro Rosso",
+        "result": "DNF"
+      },
+      "First podium & first win": {
+        "year": 2016,
+        "race": "Spanish Grand Prix",
+        "team": "Red Bull",
+        "result": "1"
+      }
+    },
+    "teams": [
+      "Toro Rosso",
+      "Red Bull"
+    ],
+    "position": 2,
+    "points": 341.0,
+    "seasonWins": 5
+  },
+  "RUS": {
+    "recovery": {
+      "year": 2026,
+      "race": "Singapore Grand Prix",
+      "team": "Mercedes",
+      "result": "9",
+      "grid": 19
+    },
+    "seasonStarts": 23,
+    "starts": 175,
+    "wins": 8,
+    "poles": 13,
+    "podiums": 33,
+    "fastest": 13,
+    "titles": 0,
+    "milestones": {
+      "First start": {
+        "year": 2019,
+        "race": "Australian Grand Prix",
+        "team": "Williams",
+        "result": "16"
+      },
+      "First podium": {
+        "year": 2021,
+        "race": "Belgian Grand Prix",
+        "team": "Williams",
+        "result": "2"
+      },
+      "First win": {
+        "year": 2022,
+        "race": "São Paulo Grand Prix",
+        "team": "Mercedes",
+        "result": "1"
+      }
+    },
+    "teams": [
+      "Williams",
+      "Mercedes"
+    ],
+    "position": 3,
+    "points": 294.0,
+    "seasonWins": 3
+  },
+  "NOR": {
+    "recovery": {
+      "year": 2026,
+      "race": "Belgian Grand Prix",
+      "team": "McLaren",
+      "result": "7",
+      "grid": 13
+    },
+    "seasonStarts": 22,
+    "starts": 174,
+    "wins": 14,
+    "poles": 20,
+    "podiums": 51,
+    "fastest": 20,
+    "titles": 1,
+    "milestones": {
+      "First start": {
+        "year": 2019,
+        "race": "Australian Grand Prix",
+        "team": "McLaren",
+        "result": "12"
+      },
+      "First podium": {
+        "year": 2020,
+        "race": "Austrian Grand Prix",
+        "team": "McLaren",
+        "result": "3"
+      },
+      "First win": {
+        "year": 2024,
+        "race": "Miami Grand Prix",
+        "team": "McLaren",
+        "result": "1"
+      }
+    },
+    "teams": [
+      "McLaren"
+    ],
+    "position": 4,
+    "points": 284.0,
+    "seasonWins": 3
+  },
+  "HAM": {
+    "recovery": {
+      "year": 2026,
+      "race": "São Paulo Grand Prix",
+      "team": "Ferrari",
+      "result": "9",
+      "grid": 20
+    },
+    "seasonStarts": 23,
+    "starts": 403,
+    "wins": 106,
+    "poles": 105,
+    "podiums": 209,
+    "fastest": 70,
+    "titles": 7,
+    "milestones": {
+      "First start & first podium": {
+        "year": 2007,
+        "race": "Australian Grand Prix",
+        "team": "McLaren",
+        "result": "3"
+      },
+      "First win": {
+        "year": 2007,
+        "race": "Canadian Grand Prix",
+        "team": "McLaren",
+        "result": "1"
+      }
+    },
+    "teams": [
+      "McLaren",
+      "Mercedes",
+      "Ferrari"
+    ],
+    "position": 5,
+    "points": 283.0,
+    "seasonWins": 1
+  },
+  "LEC": {
+    "recovery": {
+      "year": 2026,
+      "race": "São Paulo Grand Prix",
+      "team": "Ferrari",
+      "result": "8",
+      "grid": 14
+    },
+    "seasonStarts": 23,
+    "starts": 194,
+    "wins": 9,
+    "poles": 27,
+    "podiums": 56,
+    "fastest": 15,
+    "titles": 0,
+    "milestones": {
+      "First start": {
+        "year": 2018,
+        "race": "Australian Grand Prix",
+        "team": "Sauber",
+        "result": "13"
+      },
+      "First podium": {
+        "year": 2019,
+        "race": "Bahrain Grand Prix",
+        "team": "Ferrari",
+        "result": "3"
+      },
+      "First win": {
+        "year": 2019,
+        "race": "Belgian Grand Prix",
+        "team": "Ferrari",
+        "result": "1"
+      }
+    },
+    "teams": [
+      "Sauber",
+      "Ferrari"
+    ],
+    "position": 6,
+    "points": 262.0,
+    "seasonWins": 1
+  },
+  "PIA": {
+    "recovery": {
+      "year": 2026,
+      "race": "Las Vegas Grand Prix",
+      "team": "McLaren",
+      "result": "3",
+      "grid": 17
+    },
+    "seasonStarts": 21,
+    "starts": 91,
+    "wins": 9,
+    "poles": 6,
+    "podiums": 31,
+    "fastest": 9,
+    "titles": 0,
+    "milestones": {
+      "First start": {
+        "year": 2023,
+        "race": "Bahrain Grand Prix",
+        "team": "McLaren",
+        "result": "DNF"
+      },
+      "First podium": {
+        "year": 2023,
+        "race": "Japanese Grand Prix",
+        "team": "McLaren",
+        "result": "3"
+      },
+      "First win": {
+        "year": 2024,
+        "race": "Hungarian Grand Prix",
+        "team": "McLaren",
+        "result": "1"
+      }
+    },
+    "teams": [
+      "McLaren"
+    ],
+    "position": 7,
+    "points": 200.0,
+    "seasonWins": 0
+  },
+  "HAD": {
+    "recovery": {
+      "year": 2026,
+      "race": "Belgian Grand Prix",
+      "team": "Red Bull",
+      "result": "6",
+      "grid": 21
+    },
+    "seasonStarts": 20,
+    "starts": 44,
+    "wins": 0,
+    "poles": 1,
+    "podiums": 4,
+    "fastest": 0,
+    "titles": 0,
+    "milestones": {
+      "First start": {
+        "year": 2025,
+        "race": "Australian Grand Prix",
+        "team": "Racing Bulls",
+        "result": "DNF"
+      },
+      "First podium": {
+        "year": 2025,
+        "race": "Dutch Grand Prix",
+        "team": "Racing Bulls",
+        "result": "3"
+      }
+    },
+    "teams": [
+      "Racing Bulls",
+      "Red Bull"
+    ],
+    "position": 8,
+    "points": 130.0,
+    "seasonWins": 0
+  },
+  "LAW": {
+    "recovery": {
+      "year": 2026,
+      "race": "Chinese Grand Prix",
+      "team": "Racing Bulls",
+      "result": "7",
+      "grid": 14
+    },
+    "seasonStarts": 23,
+    "starts": 58,
+    "wins": 0,
+    "poles": 0,
+    "podiums": 0,
+    "fastest": 1,
+    "titles": 0,
+    "milestones": {
+      "First start": {
+        "year": 2023,
+        "race": "Dutch Grand Prix",
+        "team": "AlphaTauri",
+        "result": "13"
+      },
+      "Best finish": {
+        "year": 2025,
+        "race": "Azerbaijan Grand Prix",
+        "team": "Racing Bulls",
+        "result": "5"
+      }
+    },
+    "teams": [
+      "AlphaTauri",
+      "RB",
+      "Red Bull",
+      "Racing Bulls"
+    ],
+    "position": 9,
+    "points": 91.0,
+    "seasonWins": 0
+  },
+  "GAS": {
+    "recovery": {
+      "year": 2026,
+      "race": "Barcelona-Catalunya Grand Prix",
+      "team": "Alpine",
+      "result": "7",
+      "grid": 14
+    },
+    "seasonStarts": 23,
+    "starts": 200,
+    "wins": 1,
+    "poles": 1,
+    "podiums": 5,
+    "fastest": 3,
+    "titles": 0,
+    "milestones": {
+      "First start": {
+        "year": 2017,
+        "race": "Malaysian Grand Prix",
+        "team": "Toro Rosso",
+        "result": "14"
+      },
+      "First podium": {
+        "year": 2019,
+        "race": "Brazilian Grand Prix",
+        "team": "Toro Rosso",
+        "result": "2"
+      },
+      "First win": {
+        "year": 2020,
+        "race": "Italian Grand Prix",
+        "team": "AlphaTauri",
+        "result": "1"
+      }
+    },
+    "teams": [
+      "Toro Rosso",
+      "Red Bull",
+      "AlphaTauri",
+      "Alpine"
+    ],
+    "position": 10,
+    "points": 54.0,
+    "seasonWins": 0
+  },
+  "LIN": {
+    "recovery": {
+      "year": 2026,
+      "race": "Bahrain Grand Prix",
+      "team": "Racing Bulls",
+      "result": "10",
+      "grid": 22
+    },
+    "seasonStarts": 22,
+    "starts": 22,
+    "wins": 0,
+    "poles": 0,
+    "podiums": 0,
+    "fastest": 0,
+    "titles": 0,
+    "milestones": {
+      "First start": {
+        "year": 2026,
+        "race": "Australian Grand Prix",
+        "team": "Racing Bulls",
+        "result": "8"
+      },
+      "Best finish": {
+        "year": 2026,
+        "race": "Monaco Grand Prix",
+        "team": "Racing Bulls",
+        "result": "6"
+      }
+    },
+    "teams": [
+      "Racing Bulls"
+    ],
+    "position": 11,
+    "points": 38.0,
+    "seasonWins": 0
+  },
+  "COL": {
+    "recovery": {
+      "year": 2026,
+      "race": "British Grand Prix",
+      "team": "Alpine",
+      "result": "9",
+      "grid": 19
+    },
+    "seasonStarts": 23,
+    "starts": 49,
+    "wins": 0,
+    "poles": 0,
+    "podiums": 0,
+    "fastest": 0,
+    "titles": 0,
+    "milestones": {
+      "First start": {
+        "year": 2024,
+        "race": "Italian Grand Prix",
+        "team": "Williams",
+        "result": "12"
+      },
+      "Best finish": {
+        "year": 2026,
+        "race": "Canadian Grand Prix",
+        "team": "Alpine",
+        "result": "6"
+      }
+    },
+    "teams": [
+      "Williams",
+      "Alpine"
+    ],
+    "position": 12,
+    "points": 35.0,
+    "seasonWins": 0
+  },
+  "BEA": {
+    "recovery": {
+      "year": 2026,
+      "race": "Las Vegas Grand Prix",
+      "team": "Haas",
+      "result": "13",
+      "grid": 22
+    },
+    "seasonStarts": 23,
+    "starts": 50,
+    "wins": 0,
+    "poles": 0,
+    "podiums": 0,
+    "fastest": 0,
+    "titles": 0,
+    "milestones": {
+      "First start": {
+        "year": 2024,
+        "race": "Saudi Arabian Grand Prix",
+        "team": "Ferrari",
+        "result": "7"
+      },
+      "Best finish": {
+        "year": 2025,
+        "race": "Mexican Grand Prix",
+        "team": "Haas",
+        "result": "4"
+      }
+    },
+    "teams": [
+      "Ferrari",
+      "Haas"
+    ],
+    "position": 13,
+    "points": 24.0,
+    "seasonWins": 0
+  },
+  "BOR": {
+    "recovery": {
+      "year": 2026,
+      "race": "Miami Grand Prix",
+      "team": "Audi",
+      "result": "12",
+      "grid": 21
+    },
+    "seasonStarts": 22,
+    "starts": 46,
+    "wins": 0,
+    "poles": 0,
+    "podiums": 0,
+    "fastest": 0,
+    "titles": 0,
+    "milestones": {
+      "First start": {
+        "year": 2025,
+        "race": "Australian Grand Prix",
+        "team": "Kick Sauber",
+        "result": "DNF"
+      },
+      "Best finish": {
+        "year": 2025,
+        "race": "Hungarian Grand Prix",
+        "team": "Kick Sauber",
+        "result": "6"
+      }
+    },
+    "teams": [
+      "Kick Sauber",
+      "Audi"
+    ],
+    "position": 14,
+    "points": 15.0,
+    "seasonWins": 0
+  },
+  "HUL": {
+    "recovery": {
+      "year": 2026,
+      "race": "Azerbaijan Grand Prix",
+      "team": "Audi",
+      "result": "11",
+      "grid": 18
+    },
+    "seasonStarts": 22,
+    "starts": 272,
+    "wins": 0,
+    "poles": 1,
+    "podiums": 1,
+    "fastest": 2,
+    "titles": 0,
+    "milestones": {
+      "First start": {
+        "year": 2010,
+        "race": "Bahrain Grand Prix",
+        "team": "Williams",
+        "result": "14"
+      },
+      "First podium": {
+        "year": 2025,
+        "race": "British Grand Prix",
+        "team": "Kick Sauber",
+        "result": "3"
+      }
+    },
+    "teams": [
+      "Williams",
+      "Force India",
+      "Sauber",
+      "Renault",
+      "Racing Point",
+      "Aston Martin",
+      "Haas",
+      "Kick Sauber",
+      "Audi"
+    ],
+    "position": 15,
+    "points": 14.0,
+    "seasonWins": 0
+  },
+  "SAI": {
+    "recovery": {
+      "year": 2026,
+      "race": "Las Vegas Grand Prix",
+      "team": "Williams",
+      "result": "8",
+      "grid": 20
+    },
+    "seasonStarts": 23,
+    "starts": 252,
+    "wins": 4,
+    "poles": 6,
+    "podiums": 29,
+    "fastest": 4,
+    "titles": 0,
+    "milestones": {
+      "First start": {
+        "year": 2015,
+        "race": "Australian Grand Prix",
+        "team": "Toro Rosso",
+        "result": "9"
+      },
+      "First podium": {
+        "year": 2019,
+        "race": "Brazilian Grand Prix",
+        "team": "McLaren",
+        "result": "3"
+      },
+      "First win": {
+        "year": 2022,
+        "race": "British Grand Prix",
+        "team": "Ferrari",
+        "result": "1"
+      }
+    },
+    "teams": [
+      "Toro Rosso",
+      "Renault",
+      "McLaren",
+      "Ferrari",
+      "Williams"
+    ],
+    "position": 16,
+    "points": 11.0,
+    "seasonWins": 0
+  },
+  "ALO": {
+    "recovery": {
+      "year": 2026,
+      "race": "Monaco Grand Prix",
+      "team": "Aston Martin",
+      "result": "10",
+      "grid": 21
+    },
+    "seasonStarts": 23,
+    "starts": 449,
+    "wins": 32,
+    "poles": 22,
+    "podiums": 106,
+    "fastest": 26,
+    "titles": 2,
+    "milestones": {
+      "First start": {
+        "year": 2001,
+        "race": "Australian Grand Prix",
+        "team": "Minardi",
+        "result": "12"
+      },
+      "First podium": {
+        "year": 2003,
+        "race": "Malaysian Grand Prix",
+        "team": "Renault",
+        "result": "3"
+      },
+      "First win": {
+        "year": 2003,
+        "race": "Hungarian Grand Prix",
+        "team": "Renault",
+        "result": "1"
+      }
+    },
+    "teams": [
+      "Minardi",
+      "Renault",
+      "McLaren",
+      "Ferrari",
+      "Alpine",
+      "Aston Martin"
+    ],
+    "position": 18,
+    "points": 7.0,
+    "seasonWins": 0
+  },
+  "ALB": {
+    "recovery": {
+      "year": 2026,
+      "race": "Miami Grand Prix",
+      "team": "Williams",
+      "result": "10",
+      "grid": 15
+    },
+    "seasonStarts": 21,
+    "starts": 149,
+    "wins": 0,
+    "poles": 0,
+    "podiums": 2,
+    "fastest": 1,
+    "titles": 0,
+    "milestones": {
+      "First start": {
+        "year": 2019,
+        "race": "Australian Grand Prix",
+        "team": "Toro Rosso",
+        "result": "14"
+      },
+      "First podium": {
+        "year": 2020,
+        "race": "Tuscan Grand Prix",
+        "team": "Red Bull",
+        "result": "3"
+      }
+    },
+    "teams": [
+      "Toro Rosso",
+      "Red Bull",
+      "Williams"
+    ],
+    "position": 19,
+    "points": 5.0,
+    "seasonWins": 0
+  },
+  "STR": {
+    "recovery": {
+      "year": 2026,
+      "race": "Hungarian Grand Prix",
+      "team": "Aston Martin",
+      "result": "13",
+      "grid": 20
+    },
+    "seasonStarts": 23,
+    "starts": 212,
+    "wins": 0,
+    "poles": 1,
+    "podiums": 3,
+    "fastest": 0,
+    "titles": 0,
+    "milestones": {
+      "First start": {
+        "year": 2017,
+        "race": "Australian Grand Prix",
+        "team": "Williams",
+        "result": "DNF"
+      },
+      "First podium": {
+        "year": 2017,
+        "race": "Azerbaijan Grand Prix",
+        "team": "Williams",
+        "result": "3"
+      }
+    },
+    "teams": [
+      "Williams",
+      "Racing Point",
+      "Aston Martin"
+    ],
+    "position": 22,
+    "points": 0.0,
+    "seasonWins": 0
+  },
+  "BOT": {
+    "recovery": {
+      "year": 2026,
+      "race": "Chinese Grand Prix",
+      "team": "Cadillac",
+      "result": "13",
+      "grid": 19
+    },
+    "seasonStarts": 22,
+    "starts": 268,
+    "wins": 10,
+    "poles": 20,
+    "podiums": 67,
+    "fastest": 19,
+    "titles": 0,
+    "milestones": {
+      "First start": {
+        "year": 2013,
+        "race": "Australian Grand Prix",
+        "team": "Williams",
+        "result": "14"
+      },
+      "First podium": {
+        "year": 2014,
+        "race": "Austrian Grand Prix",
+        "team": "Williams",
+        "result": "3"
+      },
+      "First win": {
+        "year": 2017,
+        "race": "Russian Grand Prix",
+        "team": "Mercedes",
+        "result": "1"
+      }
+    },
+    "teams": [
+      "Williams",
+      "Mercedes",
+      "Alfa Romeo",
+      "Kick Sauber",
+      "Cadillac"
+    ],
+    "position": 23,
+    "points": 0.0,
+    "seasonWins": 0
+  },
+  "PER": {
+    "recovery": {
+      "year": 2026,
+      "race": "Chinese Grand Prix",
+      "team": "Cadillac",
+      "result": "15",
+      "grid": 21
+    },
+    "seasonStarts": 23,
+    "starts": 304,
+    "wins": 6,
+    "poles": 3,
+    "podiums": 39,
+    "fastest": 12,
+    "titles": 0,
+    "milestones": {
+      "First start": {
+        "year": 2011,
+        "race": "Australian Grand Prix",
+        "team": "Sauber",
+        "result": "DSQ"
+      },
+      "First podium": {
+        "year": 2012,
+        "race": "Malaysian Grand Prix",
+        "team": "Sauber",
+        "result": "2"
+      },
+      "First win": {
+        "year": 2020,
+        "race": "Sakhir Grand Prix",
+        "team": "Racing Point",
+        "result": "1"
+      }
+    },
+    "teams": [
+      "Sauber",
+      "McLaren",
+      "Force India",
+      "Racing Point",
+      "Red Bull",
+      "Cadillac"
+    ],
+    "position": 24,
+    "points": 0.0,
+    "seasonWins": 0
+  },
+  "CAM": {
+    "recovery": {
+      "year": 2026,
+      "race": "Abu Dhabi Grand Prix",
+      "team": "Haas",
+      "result": "15",
+      "grid": 18
+    },
+    "seasonStarts": 4,
+    "starts": 4,
+    "wins": 0,
+    "poles": 0,
+    "podiums": 0,
+    "fastest": 0,
+    "titles": 0,
+    "milestones": {
+      "First start": {
+        "year": 2026,
+        "race": "São Paulo Grand Prix",
+        "team": "Haas",
+        "result": "20"
+      },
+      "Best finish": {
+        "year": 2026,
+        "race": "Abu Dhabi Grand Prix",
+        "team": "Haas",
+        "result": "15"
+      }
+    },
+    "teams": [
+      "Haas"
+    ],
+    "position": 25,
+    "points": 0.0,
+    "seasonWins": 0
+  }
+}

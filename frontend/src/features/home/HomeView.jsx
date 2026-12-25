@@ -247,11 +247,11 @@ export default function HomeView({ onNavigate }) {
 
       <section className="pw-destinations" aria-label="Explore Pitwall">
         {[
-          ['analytics', 'Race analysis', 'launch'],
-          ['circuits', 'Circuit directory', 'apex'],
-          ['compare', 'Driver comparison', 'garage'],
+          ['analytics', 'Race analysis', 'replay'],
+          ['circuits', 'Circuit directory', 'hairpin'],
+          ['compare', 'Driver comparison', 'visors'],
         ].map(([id, title, shot]) => <button key={id} className="pw-feature" onClick={() => onNavigate(id)}>
-          <img src={'/' + shot + '-sm.webp'} style={shot === 'launch' ? { filter: 'url(#supporter-paint)' } : undefined} loading="lazy" alt="" />
+          <img src={'/' + shot + '.webp'} loading="lazy" alt="" />
           <span>{title}<ArrowUpRight size={22}/></span>
         </button>)}
       </section>

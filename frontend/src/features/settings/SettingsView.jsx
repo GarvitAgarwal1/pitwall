@@ -11,7 +11,7 @@ import {
   Check,
   UserCheck,
 } from 'lucide-react';
-import { PITWALL_COLOR } from '../../utils/theme';
+import { PITWALL_COLOR, teamSwatch } from '../../utils/theme';
 import Livery from '../../components/common/Livery';
 import { getCurrentCarImage } from '../../utils/drivers';
 import useCurrentTeams from '../../hooks/useCurrentTeams';
@@ -137,7 +137,7 @@ export default function SettingsView() {
                 onClick={() => { setFavoriteTeam(id); flashSaved(); }}
                 className="pw-option"
               >
-                <i style={{ backgroundColor: team.color }} />
+                <i style={{ background: teamSwatch(team.constructor_id), boxShadow: "0 0 0 1px #8886" }} />
                 <strong>{team.constructor_name}</strong>
                 <small>{team.power_unit}</small>
                 {isSelected && <Check size={17} />}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getTeamColor } from '../utils/theme';
 import { teamsApi } from '../api/domainApis';
 import { CONSTRUCTORS_LIST } from '../data/constructorsCareerFallback';
 
@@ -8,7 +9,9 @@ export default function useCurrentTeams() {
   useEffect(() => {
     let active = true;
     teamsApi.get2027Teams().then(response => {
-      if (active && response?.teams?.length) setTeams(response.teams);
+      if (active && response?.teams?.length) setTeams(response.teams.map(team => ({
+        ...team, color: getTeamColor(team.constructor_id),
+      })));
     }).catch(() => { /* Keep the bundled roster when offline. */ });
     return () => { active = false; };
   }, []);

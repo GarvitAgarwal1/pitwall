@@ -17,6 +17,18 @@ from app.repositories.season_data_repo import load_season_2026, load_season_2027
 logger = logging.getLogger(__name__)
 
 
+def _rank(item):
+    # Some historical results have no numeric rank, including exclusions.
+    value = str(item.get("positionText") or item.get("position") or "")
+    return int(value) if value.isdecimal() and int(value) > 0 else None
+
+
+def _snapshot_rows(snapshot):
+    # Older snapshots assigned missing positions to the champion.
+    return [{**row, "position": None} if index and row.get("position") == 1 and not row.get("points") else row
+            for index, row in enumerate(snapshot["items"])]
+
+
 class StandingsRepository:
     """Fetches and caches driver/constructor standings across 1950–2027."""
 
@@ -137,7 +149,7 @@ class StandingsRepository:
         # Check DB snapshot for completed seasons
         snap = await self._get_db_snapshot(year, "drivers")
         if snap and snap.get("items"):
-            return snap.get("round"), snap["items"], None
+            return snap.get("round"), _snapshot_rows(snap), None
 
         # Fallback to 2026 Final Championship Snapshot
         if year == 2026:
@@ -198,7 +210,7 @@ class StandingsRepository:
 
         snap = await self._get_db_snapshot(year, "constructors")
         if snap and snap.get("items"):
-            return snap.get("round"), snap["items"], None
+            return snap.get("round"), _snapshot_rows(snap), None
 
         if year == 2026:
             s26 = load_season_2026()
@@ -218,7 +230,7 @@ class StandingsRepository:
             driver_num = int(perm_num) if perm_num and str(perm_num).isdigit() else None
             items.append(
                 {
-                    "position": int(item.get("position", 1)),
+                    "position": _rank(item),
                     "points": float(item.get("points", 0.0)),
                     "wins": int(item.get("wins", 0)),
                     "driver_id": driver.get("driverId", "unknown"),
@@ -242,7 +254,7 @@ class StandingsRepository:
             c = item.get("Constructor", {})
             items.append(
                 {
-                    "position": int(item.get("position", 1)),
+                    "position": _rank(item),
                     "points": float(item.get("points", 0.0)),
                     "wins": int(item.get("wins", 0)),
                     "constructor_id": c.get("constructorId", "unknown"),

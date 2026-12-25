@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react';
 import { CONSTRUCTORS_LIST as teams } from '../../data/constructorsCareerFallback';
 import { getCurrentCarImage } from '../../utils/drivers';
+import { teamSwatch } from '../../utils/theme';
 import LiveryStudio from './LiveryStudio';
 import './car-stage.css';
 
@@ -24,7 +25,7 @@ export function CarStage({ favoriteTeam }) {
   const move = step => setIndex(i => (i + step + teams.length) % teams.length);
   const inspect = () => setOpen(true);
 
-  return <div className="pw-car-stage" style={{ '--car-paint': team.color }}>
+  return <div className="pw-car-stage" style={{ '--car-paint': team.color, '--car-stripe': teamSwatch(team.constructor_id) }}>
     <button className="pw-car-profile" onClick={e => {
       if (e.detail === 0 || start.current !== 'drag') inspect();
     }} aria-label={'Inspect ' + team.constructor_name + ' livery'}

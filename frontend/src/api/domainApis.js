@@ -8,6 +8,7 @@ export const calendarApi = {
 const hasStandings = (response) => Boolean(response?.standings?.length);
 
 export const standingsApi = {
+  getArchive: season => http.get(`/standings/archive/${season}`, { cacheResponse: data => !!data?.drivers?.length }),
   getDriverStandings: (season = 2026) =>
     http.get(`/standings/drivers/${season}`, { cacheResponse: hasStandings }),
   getConstructorStandings: (season = 2026) =>

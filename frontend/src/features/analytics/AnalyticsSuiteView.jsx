@@ -37,14 +37,14 @@ const DRIVER_OPTIONS_22 = [
   { num: 63, code: 'RUS', name: 'George Russell', id: 'russell', color: '#27F4D2' },
   { num: 16, code: 'LEC', name: 'Charles Leclerc', id: 'leclerc', color: '#E8002D' },
   { num: 44, code: 'HAM', name: 'Lewis Hamilton', id: 'hamilton', color: '#E8002D' },
-  { num: 3, code: 'VER', name: 'Max Verstappen', id: 'max_verstappen', color: '#3671C6' },
-  { num: 6, code: 'HAD', name: 'Isack Hadjar', id: 'hadjar', color: '#3671C6' },
+  { num: 3, code: 'VER', name: 'Max Verstappen', id: 'max_verstappen', color: '#2446AC' },
+  { num: 6, code: 'HAD', name: 'Isack Hadjar', id: 'hadjar', color: '#2446AC' },
   { num: 1, code: 'NOR', name: 'Lando Norris', id: 'norris', color: '#FF8000' },
   { num: 81, code: 'PIA', name: 'Oscar Piastri', id: 'piastri', color: '#FF8000' },
-  { num: 14, code: 'ALO', name: 'Fernando Alonso', id: 'alonso', color: '#229971' },
-  { num: 55, code: 'SAI', name: 'Carlos Sainz', id: 'sainz', color: '#64C4FF' },
-  { num: 27, code: 'HUL', name: 'Nico Hülkenberg', id: 'hulkenberg', color: '#F50537' },
-  { num: 11, code: 'PER', name: 'Sergio Pérez', id: 'perez', color: '#D4AF37' },
+  { num: 14, code: 'ALO', name: 'Fernando Alonso', id: 'alonso', color: '#009575' },
+  { num: 55, code: 'SAI', name: 'Carlos Sainz', id: 'sainz', color: '#279DFA' },
+  { num: 27, code: 'HUL', name: 'Nico Hülkenberg', id: 'hulkenberg', color: '#F54122' },
+  { num: 11, code: 'PER', name: 'Sergio Pérez', id: 'perez', color: '#F2F2F2' },
 ];
 
 function PaceTooltip({ active, payload, label, paceChartMode, isLight }) {

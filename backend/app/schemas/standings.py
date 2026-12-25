@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 # ==========================================
 
 class DriverStandingItem(BaseModel):
-    position: int
+    position: Optional[int]
     points: float
     wins: int
     driver_id: str
@@ -30,7 +30,7 @@ class DriverStandingsResponse(BaseModel):
 
 
 class ConstructorStandingItem(BaseModel):
-    position: int
+    position: Optional[int]
     points: float
     wins: int
     constructor_id: str

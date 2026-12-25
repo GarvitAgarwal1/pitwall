@@ -4,4 +4,4 @@ These are third-party Formula 1 media images. The source URLs are listed in `CUR
 
 The homepage loads one profile at a time. The component positions depend on the car facing right and filling the frame. Verify those landmarks before replacing images for another season. Confirm permission to distribute the artwork before public release.
 
-The interactive view embeds separate community replicas through the Sketchfab Viewer API. Each model and artist is linked in the studio. These images are used as loading previews only in that view. No model files are bundled.
+The power unit and brake cutaways are illustrative AI-generated detail images. They are shared across teams and loaded locally only when the corresponding component is selected. They do not depict a particular constructor’s internal hardware.

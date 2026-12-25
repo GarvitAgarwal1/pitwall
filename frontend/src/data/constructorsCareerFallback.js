@@ -73,7 +73,7 @@ export const CONSTRUCTORS_LIST = [
     "base": "Milton Keynes, United Kingdom",
     "chassis": "RB23",
     "power_unit": "Red Bull Ford",
-    "color": "#3671C6",
+    "color": "#2446AC",
     "team_principal": "Laurent Mekies",
     "championships": 6,
     "drivers": [
@@ -137,7 +137,7 @@ export const CONSTRUCTORS_LIST = [
     "base": "Silverstone, United Kingdom",
     "chassis": "AMR27",
     "power_unit": "Honda",
-    "color": "#229971",
+    "color": "#009575",
     "team_principal": "Jonathan Wheatley",
     "championships": 0,
     "drivers": [
@@ -169,7 +169,7 @@ export const CONSTRUCTORS_LIST = [
     "base": "Enstone, United Kingdom",
     "chassis": "A527",
     "power_unit": "Mercedes",
-    "color": "#0093CC",
+    "color": "#FF82C5",
     "team_principal": "Flavio Briatore / Steve Nielsen",
     "championships": 2,
     "drivers": [
@@ -201,7 +201,7 @@ export const CONSTRUCTORS_LIST = [
     "base": "Grove, United Kingdom",
     "chassis": "FW49",
     "power_unit": "Mercedes",
-    "color": "#64C4FF",
+    "color": "#279DFA",
     "team_principal": "James Vowles",
     "championships": 9,
     "drivers": [
@@ -233,7 +233,7 @@ export const CONSTRUCTORS_LIST = [
     "base": "Faenza, Italy",
     "chassis": "VCARB 04",
     "power_unit": "Red Bull Ford",
-    "color": "#6692FF",
+    "color": "#657FFF",
     "team_principal": "Alan Permane",
     "championships": 0,
     "drivers": [
@@ -265,7 +265,7 @@ export const CONSTRUCTORS_LIST = [
     "base": "Kannapolis, United States",
     "chassis": "VF-27",
     "power_unit": "Ferrari",
-    "color": "#B6BABD",
+    "color": "#C6CED6",
     "team_principal": "Ayao Komatsu",
     "championships": 0,
     "drivers": [
@@ -297,7 +297,7 @@ export const CONSTRUCTORS_LIST = [
     "base": "Hinwil, Switzerland",
     "chassis": "R27",
     "power_unit": "Audi",
-    "color": "#F50537",
+    "color": "#F54122",
     "team_principal": null,
     "head_of_f1": "Mattia Binotto",
     "racing_director": "Allan McNish",
@@ -331,7 +331,7 @@ export const CONSTRUCTORS_LIST = [
     "base": "Silverstone, United Kingdom",
     "chassis": "MAC-27",
     "power_unit": "Ferrari",
-    "color": "#D4AF37",
+    "color": "#F2F2F2",
     "team_principal": "Marcin Budkowski",
     "championships": 0,
     "drivers": [
@@ -787,7 +787,7 @@ export const CONSTRUCTORS_CAREER_ARCHIVE = {
     "base": "Milton Keynes, United Kingdom",
     "chassis": "RB23",
     "power_unit": "Red Bull Ford",
-    "color": "#3671C6",
+    "color": "#2446AC",
     "team_principal": "Laurent Mekies",
     "championships": 6,
     "drivers": [
@@ -1163,7 +1163,7 @@ export const CONSTRUCTORS_CAREER_ARCHIVE = {
     "base": "Silverstone, United Kingdom",
     "chassis": "AMR27",
     "power_unit": "Honda",
-    "color": "#229971",
+    "color": "#009575",
     "team_principal": "Jonathan Wheatley",
     "championships": 0,
     "drivers": [
@@ -1281,7 +1281,7 @@ export const CONSTRUCTORS_CAREER_ARCHIVE = {
     "base": "Enstone, United Kingdom",
     "chassis": "A527",
     "power_unit": "Mercedes",
-    "color": "#0093CC",
+    "color": "#FF82C5",
     "team_principal": "Flavio Briatore / Steve Nielsen",
     "championships": 2,
     "drivers": [
@@ -1424,7 +1424,7 @@ export const CONSTRUCTORS_CAREER_ARCHIVE = {
     "base": "Grove, United Kingdom",
     "chassis": "FW49",
     "power_unit": "Mercedes",
-    "color": "#64C4FF",
+    "color": "#279DFA",
     "team_principal": "James Vowles",
     "championships": 9,
     "drivers": [
@@ -1598,7 +1598,7 @@ export const CONSTRUCTORS_CAREER_ARCHIVE = {
     "base": "Faenza, Italy",
     "chassis": "VCARB 04",
     "power_unit": "Red Bull Ford",
-    "color": "#6692FF",
+    "color": "#657FFF",
     "team_principal": "Alan Permane",
     "championships": 0,
     "drivers": [
@@ -1711,7 +1711,7 @@ export const CONSTRUCTORS_CAREER_ARCHIVE = {
     "base": "Kannapolis, United States",
     "chassis": "VF-27",
     "power_unit": "Ferrari",
-    "color": "#B6BABD",
+    "color": "#C6CED6",
     "team_principal": "Ayao Komatsu",
     "championships": 0,
     "drivers": [
@@ -1819,7 +1819,7 @@ export const CONSTRUCTORS_CAREER_ARCHIVE = {
     "base": "Hinwil, Switzerland",
     "chassis": "R27",
     "power_unit": "Audi",
-    "color": "#F50537",
+    "color": "#F54122",
     "team_principal": null,
     "head_of_f1": "Mattia Binotto",
     "racing_director": "Allan McNish",
@@ -1934,7 +1934,7 @@ export const CONSTRUCTORS_CAREER_ARCHIVE = {
     "base": "Silverstone, United Kingdom",
     "chassis": "MAC-27",
     "power_unit": "Ferrari",
-    "color": "#D4AF37",
+    "color": "#F2F2F2",
     "team_principal": "Marcin Budkowski",
     "championships": 0,
     "drivers": [

@@ -12,21 +12,25 @@
 .pw-tools > div { max-width: 100%; }
 .pw-page select, .pw-page input[type=search] { font-family: var(--body); font-size: 14px; min-height: 39px; border-radius: 6px; }
 .pw-page :is(button,select,input):focus-visible { outline: 2px solid var(--support); outline-offset: 2px; }
-.pw-page { --cover: url('/apex-sm.webp'); }
-[data-page=compare] .pw-page { --cover: url('/garage-sm.webp'); }
-:is([data-page=circuits],[data-page=calendar],[data-page=compare]) .pw-section { padding: 0; border: 0; }
+[data-page=circuits] .pw-page { --cover: url('/hairpin.webp'); }
+[data-page=calendar] .pw-page { --cover: url('/flyaway.webp'); }
+[data-page=compare] .pw-page { --cover: url('/visors.webp'); }
+[data-page=live] .pw-page { --cover: url('/timing.webp'); }
+[data-page=replay] .pw-page { --cover: url('/replay.webp'); }
+[data-page=strategy] .pw-page { --cover: url('/stops.webp'); }
+:is([data-page=circuits],[data-page=calendar],[data-page=compare],[data-page=live],[data-page=replay],[data-page=strategy]) .pw-section { padding: 0; border: 0; }
 @media(min-width:701px) {
-  :is([data-page=circuits],[data-page=calendar],[data-page=compare]) .pw-heading {
+  :is([data-page=circuits],[data-page=calendar],[data-page=compare],[data-page=live],[data-page=replay],[data-page=strategy]) .pw-heading {
     isolation: isolate; position: relative; overflow: hidden; flex: 1 0 100%; padding: clamp(25px,3.5vw,54px);
     background: var(--surface); border-radius: 12px;
   }
-  :is([data-page=circuits],[data-page=calendar],[data-page=compare]) .pw-heading::before {
+  :is([data-page=circuits],[data-page=calendar],[data-page=compare],[data-page=live],[data-page=replay],[data-page=strategy]) .pw-heading::before {
     content: ''; position: absolute; z-index: -1; inset: -2px -2px -2px 20%;
     background: var(--cover) 74% 47% / cover;
     mask-image: linear-gradient(90deg, transparent 18%, #0001 36%, #000 84%);
     animation: pw-cover .85s var(--ease);
   }
-  :is([data-page=circuits],[data-page=calendar],[data-page=compare]) .pw-heading p { max-width: 48%; }
+  :is([data-page=circuits],[data-page=calendar],[data-page=compare],[data-page=live],[data-page=replay],[data-page=strategy]) .pw-heading p { max-width: 48%; }
 }
 @keyframes pw-cover { from { opacity: .6; transform: translateX(15px); } }
 .pw-site[data-page=calendar] .pw-tools > div { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 16px; }
@@ -40,6 +44,13 @@
 .pw-page .pw-podium { background: linear-gradient(120deg,color-mix(in srgb,var(--podium) 10%, var(--surface)), var(--surface) 75%); box-shadow: none; }
 .pw-page .pw-podium > div:nth-child(2) > div:first-child { font: 700 clamp(20px,2.3vw,34px)/1 var(--condensed); text-transform: uppercase; letter-spacing: -.01em; }
 .pw-page .pw-podium > div:last-child > span { font-weight: 700; }
+@media(max-width:640px) {
+  .pw-standings .pw-standing-table :is(th,td) { padding-inline:3px;overflow-wrap:anywhere; }
+  .pw-standings .pw-standing-table thead th { font-size:9px; }
+  .pw-standings .pw-standing-table tbody td:nth-child(2) { width:32%; }
+  .pw-standings .pw-standing-table tbody td:nth-child(4) { max-width:78px; }
+  .pw-standings .pw-podium { overflow-wrap:anywhere; }
+}
 .pw-page .pw-round, .pw-page .pw-circuit { border-radius: 10px; }
 .pw-page .pw-round h3, .pw-page .pw-circuit h3 { font: 700 25px/1.1 var(--condensed); text-transform: uppercase; }
 .pw-round > div:first-child > div:first-child > div > span:first-child { color: var(--support); }

@@ -32,7 +32,7 @@
 .dark .pw-car-tools .pw-inspect { background:#0b0e1477; }
 .dark .pw-car-tools .pw-inspect:hover { background:#0b0e14b8; }
 .pw-car-select span { font-weight:650; font-size:15px; min-width:148px; gap:10px; }
-.pw-car-select i { background:var(--car-paint); width:5px; height:15px; transform:skew(-16deg); box-shadow:0 0 0 1px #8883; }
+.pw-car-select i { background:var(--car-stripe); width:10px; height:15px; transform:skew(-16deg); box-shadow:0 0 0 1px #8883; }
 .pw-car-select button, .pw-inspect { min-height:40px; min-width:40px; border-radius:100px; transition:background .2s; }
 .pw-inspect { padding:0 18px; gap:10px; font-size:14px; font-weight:650; border:1px solid color-mix(in srgb,currentColor 40%,transparent); }
 .pw-car-select button:hover, .pw-inspect:hover { background:color-mix(in srgb,currentColor 14%,transparent); }

@@ -3,6 +3,18 @@
  * to normalized Country Display Name and ISO 3166-1 alpha-2 code.
  */
 const NATIONALITY_AND_COUNTRY_MAP = {
+  'united states of america': { name: 'United States', code: 'US' },
+  chile: { name: 'Chile', code: 'CL' },
+  colombia: { name: 'Colombia', code: 'CO' },
+  czechia: { name: 'Czechia', code: 'CZ' },
+  'hong kong': { name: 'Hong Kong', code: 'HK' },
+  indonesia: { name: 'Indonesia', code: 'ID' },
+  ireland: { name: 'Ireland', code: 'IE' },
+  liechtenstein: { name: 'Liechtenstein', code: 'LI' },
+  poland: { name: 'Poland', code: 'PL' },
+  uruguay: { name: 'Uruguay', code: 'UY' },
+  venezuela: { name: 'Venezuela', code: 'VE' },
+  zimbabwe: { name: 'Zimbabwe', code: 'ZW' },
   // Nationalities
   italian: { name: 'Italy', code: 'IT' },
   british: { name: 'United Kingdom', code: 'GB' },

@@ -3,7 +3,7 @@ import { ArrowUpRight, Check, ChevronDown, Menu, Moon, Settings, Star, Sun, X } 
 import { PitwallMark } from '../common/PitwallLogo';
 import { usePreferences } from '../../store/preferences';
 import { CONSTRUCTORS_LIST } from '../../data/constructorsCareerFallback';
-import { PITWALL_COLOR } from '../../utils/theme';
+import { teamSwatch } from '../../utils/theme';
 
 const names = {
   home: 'Home', calendar: 'Calendar', standings: 'Standings', teams: 'Teams & drivers',
@@ -12,8 +12,8 @@ const names = {
   settings: 'Settings',
 };
 const groups = {
-  Racing: { ids: ['calendar', 'standings', 'circuits', 'live'], photo: 'apex', feature: 'calendar', title: '2027 race calendar' },
-  Analytics: { ids: ['analytics', 'compare', 'replay', 'strategy'], photo: 'garage', feature: 'compare', title: 'Driver head-to-head' },
+  Racing: { ids: ['calendar', 'standings', 'circuits', 'live'], photo: 'flyaway', feature: 'calendar', title: '2027 race calendar' },
+  Analytics: { ids: ['analytics', 'compare', 'replay', 'strategy'], photo: 'visors', feature: 'compare', title: 'Driver head-to-head' },
 };
 const mainLinks = ['home', 'Racing', 'Analytics', 'teams', 'news', 'guide'];
 
@@ -37,10 +37,10 @@ function TeamPicker({ choose, favoriteTeam }) {
     <h2>Who do you support?</h2>
     <p>Your team colours follow you across Pitwall.</p>
     <div>
-      {[{constructor_id: '', constructor_name: 'Pitwall', color: PITWALL_COLOR}, ...CONSTRUCTORS_LIST].map(team =>
+      {[{constructor_id: '', constructor_name: 'Pitwall'}, ...CONSTRUCTORS_LIST].map(team =>
         <button key={team.constructor_id} aria-pressed={favoriteTeam === team.constructor_id}
           onClick={() => choose(team.constructor_id)}>
-          <i style={{backgroundColor: team.color}} />{team.constructor_name}
+          <i style={{background: teamSwatch(team.constructor_id), boxShadow: "0 0 0 1px #8886"}} />{team.constructor_name}
           {favoriteTeam === team.constructor_id && <Check size={15} />}
         </button>)}
     </div>
@@ -94,7 +94,7 @@ export default function TopHeader({ activeTab, theme, onToggleTheme, onNavigate 
               {names[key]} <ArrowUpRight size={16}/>
             </PageLink>)}</div>
             <PageLink id={group.feature} className="pw-feature" onNavigate={navigate}>
-              <img alt="" src={'/' + group.photo + '-sm.webp'} />
+              <img alt="" src={'/' + group.photo + '.webp'} />
               <span>{group.title}<ArrowUpRight size={18}/></span>
             </PageLink>
           </div>}
@@ -104,7 +104,7 @@ export default function TopHeader({ activeTab, theme, onToggleTheme, onNavigate 
         <div className="pw-team-picker">
           <button className="pw-support" aria-controls={open === 'team' ? 'supporter-menu' : undefined} aria-expanded={open === 'team'} aria-label={'Support a team' + (team ? ', ' + team.constructor_name : '')}
             onClick={e => toggle('team',e)}>
-            {team ? <i /> : <Star size={15}/>}<span>{team?.constructor_name || 'My team'}</span><ChevronDown size={13} />
+            {team ? <i style={{background: teamSwatch(team.constructor_id)}} /> : <Star size={15}/>}<span>{team?.constructor_name || 'My team'}</span><ChevronDown size={13} />
           </button>
           {open === 'team' && <TeamPicker favoriteTeam={favoriteTeam} choose={id => {
             setFavoriteTeam(id); setOpen(null); trigger.current?.focus();

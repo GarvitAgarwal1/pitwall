@@ -1,3 +1,4 @@
+import CarCutaway from './CarCutaway';
 import React, { useState } from 'react';
 import { getCurrentCarImage } from '../../utils/drivers';
 import { usePreferences } from '../../store/preferences';
@@ -44,11 +45,8 @@ export default function CarExplorer() {
       <div className="fg-studio">
         <div className="fg-elevation" style={{ '--pin-x': active.x / 10 + '%', '--pin-y': active.y / 2.2 + '%' }}>
           {failed === src ? <CarOutline/> :
-            <img key={src} alt="2026 Formula 1 car in profile" src={src} onError={() => setFailed(src)}/>}
-          <svg className="fg-trace" key={revision} viewBox="0 0 1000 220" aria-hidden="true">
-            <path d={active.path} pathLength="1" className="fg-trace-shape"/>
-            {active.internal && <path d={active.path} className="fg-hidden-part" />}
-          </svg>
+            <img key={src} className={active.internal ? '' : 'pw-muted-car'} alt="2026 Formula 1 car in profile" src={src} onError={() => setFailed(src)}/>}
+          <CarCutaway key={revision} part={active} src={failed === src ? null : src}/>
           <div aria-hidden="true" className="fg-callout" data-part={active.id}><span>{active.name}</span></div>
           {carParts.map(part => <button type="button" key={part.id}
             className="fg-pin" aria-label={'Locate ' + part.name} title={part.name}
@@ -57,8 +55,11 @@ export default function CarExplorer() {
         </div>
       </div>
       <div className="fg-component-copy" aria-live="polite" aria-atomic="true">
+        {failed !== src && <div className="fg-closeup">
+          <CarCutaway key={revision} part={active} src={src} closeup/>
+        </div>}
         {carParts.map(part => <div key={part.id} aria-hidden={active.id !== part.id}>
-          <small>{part.internal ? 'Internal component' : 'Car anatomy'}</small>
+          <small>{part.internal ? 'Illustrative cutaway' : 'Car anatomy'}</small>
           <h3>{part.name}</h3>
           <p>{part.text}</p>
           <p>{part.watch}</p>

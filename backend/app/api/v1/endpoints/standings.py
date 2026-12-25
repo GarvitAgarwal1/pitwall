@@ -1,8 +1,12 @@
 """Standings v1 endpoints supporting 1950–2027 (with pre-1958 WCC handling & 2027 grid)."""
 
 import asyncio
+from functools import lru_cache
+from zipfile import ZipFile
 
-from fastapi import APIRouter, Path
+from app.core.config import SEED_DATA_DIR
+
+from fastapi import APIRouter, Path, Response
 
 from app.repositories.standings_repo import standings_repo
 from app.schemas.standings import (
@@ -14,6 +18,23 @@ from app.schemas.standings import (
 from app.services.race_service import race_service
 
 router = APIRouter(prefix="/standings", tags=["standings"])
+
+
+@lru_cache(maxsize=12)
+def _season_board(season: int) -> bytes:
+    with ZipFile(SEED_DATA_DIR / "season-boards.zip") as archive:
+        return archive.read(f"{season}.json")
+
+
+@router.get("/archive/{season}")
+def get_archive_board(season: int = Path(..., ge=1950, le=2026)) -> Response:
+    """Completed F1DB standings and Grand Prix podiums in one local read.
+
+    Archive identifiers are scoped to F1DB. NR denotes a participant without
+    a published championship rank. A classified tie keeps its shared position.
+    """
+    return Response(_season_board(season), media_type="application/json",
+                    headers={"Cache-Control": "public, max-age=3600"})
 
 
 @router.get("/drivers/{season}", response_model=DriverStandingsResponse)

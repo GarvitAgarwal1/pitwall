@@ -14,7 +14,17 @@ class CircuitWinnerItem(BaseModel):
     fastest_lap_driver: Optional[str] = None
 
 
+class CircuitRecord(BaseModel):
+    names: List[str]
+    wins: int
+
+
 class CircuitInfo(BaseModel):
+    races_held_count: Optional[int] = None
+    layout_count: Optional[int] = None
+    direction: Optional[str] = None
+    driver_record: Optional[CircuitRecord] = None
+    team_record: Optional[CircuitRecord] = None
     circuit_id: str
     circuit_name: str
     locality: str
@@ -38,7 +48,7 @@ class CircuitInfo(BaseModel):
 
 
 class CircuitsListResponse(BaseModel):
-    archive_start_year: int = 2005
+    archive_start_year: int = 1950
     archive_end_year: int = 2027
     current_season: int = 2027
     circuits: List[CircuitInfo]

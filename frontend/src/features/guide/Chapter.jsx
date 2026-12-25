@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ArrowRight, ChevronDown, Headphones, Timer } from 'lucide-react';
 import CarExplorer from './CarExplorer';
 import {
-  points, weekends, sessions, codes, sectors, tyres, corners, phases, flags, radio, notes, scenarios,
+  points, weekends, sessions, codes, sectors, tyres, corners, phases, flags, radio, notes,
 } from './handbook';
 
 function FlagSwatch({ type }) {
@@ -70,9 +70,9 @@ function FlagSwatch({ type }) {
 function Reference({ heading, items }) {
   return <section className="fg-reference">
     <h3>{heading}</h3>
-    <div>{items.map(([title, text]) => <details key={title}>
+    <div>{items.map(([title, ...paragraphs]) => <details key={title}>
       <summary>{title}<ChevronDown size={18}/></summary>
-      <p>{text}</p>
+      {paragraphs.map(text => <p key={text}>{text}</p>)}
     </details>)}</div>
   </section>;
 }
@@ -171,23 +171,6 @@ function Track() {
   </>;
 }
 
-function RaceScenario({ scenario }) {
-  const [choice, setChoice] = useState(null);
-  const { question, choices, answer, why } = scenario;
-  return <section className="fg-scenario">
-    <div className="pw-kicker">You make the call</div>
-    <h3 id="fg-question">{question}</h3>
-    <div role="group" aria-labelledby="fg-question">
-      {choices.map((option, i) =>
-        <button key={option} aria-pressed={choice === i} onClick={() => setChoice(i)}>{option}</button>
-      )}
-    </div>
-    <div role="status">
-      {choice !== null && <p><strong>{choice === answer ? 'Correct.' : 'Answer — ' + choices[answer] + '.'}</strong> {why}</p>}
-    </div>
-  </section>;
-}
-
 const more = {
   weekend: 'Race day essentials', points: 'How scoring works', tyres: 'Pit wall decisions',
   circuits: 'Trackside terms', cars: 'Power and aerodynamics', flags: 'Race control and penalties',
@@ -200,7 +183,7 @@ export default function Chapter({ id, title }) {
     points: 'Points for each finishing position in a full-distance Grand Prix and Sprint.',
     tyres: 'Select a sidewall colour to see when a team might use that tyre.',
     circuits: 'Follow a car through a right-hander. Select a phase to trace its path.',
-    cars: 'Select a part or tap a dot on the car. Dashed outlines mark the approximate location of hidden parts.',
+    cars: 'Select a part or tap a dot on the car. Choose Power unit or Brakes to reveal an illustrated cutaway.',
     flags: 'What each signal means and what the driver must do next.',
     radio: 'Choose a call from the pit wall to see what the engineer means.',
   };
@@ -221,7 +204,6 @@ export default function Chapter({ id, title }) {
     {id === 'flags' && <div className="fg-flag-list">{flags.map(([title,text,type]) =>
       <section key={type}><FlagSwatch type={type}/><div><h3>{title}</h3><p>{text}</p></div></section>)}</div>}
     {id === 'radio' && <Selectable entries={radio} visual="radio" label="Radio calls"/>}
-    <RaceScenario scenario={scenarios[id]}/>
     {notes[id] && <Reference heading={more[id]} items={notes[id]}/>}
   </>;
 }

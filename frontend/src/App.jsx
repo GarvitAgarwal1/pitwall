@@ -1,3 +1,4 @@
+import { gridPath } from './features/teams/GridLink';
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import AppShell from './components/layout/AppShell';
 import ErrorBoundary from './components/common/ErrorBoundary';
@@ -47,6 +48,10 @@ const PATH_TO_TAB = Object.entries(TAB_TO_PATH).reduce((acc, [tab, path]) => {
 function resolveRouteFromUrl() {
   if (typeof window === 'undefined') return { tab: 'home', subId: null };
   const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (cleanPath.startsWith('/teams/drivers/')) {
+    const driver = cleanPath.split('/')[3];
+    if (driver) return { tab: 'teams', subId: 'drivers/' + decodeURIComponent(driver) };
+  }
   if (cleanPath.startsWith('/teams/')) {
     const teamSlug = cleanPath.slice('/teams/'.length).split('/')[0];
     if (teamSlug) return { tab: 'teams', subId: decodeURIComponent(teamSlug) };
@@ -80,7 +85,7 @@ function PitwallShellRouter() {
     const basePath = TAB_TO_PATH[targetTab] || '/';
     let targetPath = basePath;
     if (targetTab === 'teams' && typeof nextSubId === 'string' && nextSubId) {
-      targetPath = `/teams/${encodeURIComponent(nextSubId)}`;
+      targetPath = gridPath(nextSubId);
     } else if (targetTab === 'compare' && nextSubId && typeof nextSubId === 'object') {
       const qs = new URLSearchParams();
       if (nextSubId.d1) qs.set('d1', nextSubId.d1);

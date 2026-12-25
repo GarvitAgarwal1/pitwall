@@ -14,24 +14,22 @@
 .fg-elevation::after { content: ''; position: absolute; z-index: -1; inset: 97% 0 auto; height: 4%; background: #0003; filter: blur(5px); border-radius: 50%; }
 .fg-elevation > :is(img,svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
 .fg-elevation > img { object-fit: contain; }
-.fg-trace { pointer-events: none; overflow: visible; }
-.fg-trace-shape { stroke: var(--support); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; fill: color-mix(in srgb,var(--support) 24%,transparent); stroke-dasharray: 1; filter: drop-shadow(0 0 4px var(--support)); animation: fg-draw .6s var(--ease) both; }
-.fg-hidden-part { stroke: white; stroke-dasharray: 4 4; stroke-width: 1.5; vector-effect: non-scaling-stroke; fill: none; }
-@keyframes fg-draw {
-  from { stroke-dashoffset: 1; fill-opacity: 0; }
-  65% { fill-opacity: 1; }
-  to { stroke-dashoffset: 0; fill-opacity: .75; }
-}
 .fg-callout { position: absolute; top: calc(-1 * var(--clearance)); left: var(--pin-x); height: calc(var(--clearance) + var(--pin-y)); width: 1px; transition: left .38s var(--ease), height .38s var(--ease); background: var(--support); box-shadow: 0 0 0 1px #ffffff52; pointer-events: none; }
 .fg-callout span { position: absolute; left: 50%; top: 0; transform: translate(-50%,-50%); background: var(--surface); border: 1px solid var(--support); color: var(--support); font: 650 12px/1.25 var(--numbers); white-space: nowrap; border-radius: 5px; padding: 6px 10px; }
 .fg-pin { position: absolute; translate: -50% -50%; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; }
 .fg-pin::before { content: ''; width: 11px; height: 11px; background: #151920; border: 2px solid white; border-radius: 50%; box-shadow: 0 0 0 2px #10162799; transition: scale .2s; }
 .fg-pin:is(:hover,:focus-visible,[aria-pressed=true])::before { scale: 1.35; background: var(--action); border-color: var(--on-action); }
-.fg-pin[aria-pressed=true]::after { content: ''; position: absolute; width: 22px; height: 22px; border: 2px solid var(--support); border-radius: 50%; animation: fg-locate 1s ease-out 2 both; }
-@keyframes fg-locate { from { scale: .65; opacity: 1; } to { scale: 1.9; opacity: 0; } }
+.fg-pin[aria-pressed=true]:not(:focus-visible)::before { opacity:0; }
+.fg-callout[data-part=power] { height:calc(var(--clearance) + 24%); }
+.fg-callout[data-part=brakes] { height:calc(var(--clearance) + 48%); }
+.fg-callout[data-part=front] { height:calc(var(--clearance) + 67%); }
+.fg-closeup {
+  grid-area:1/1; height:clamp(145px,12vw,220px); margin-bottom:20px; overflow:hidden;
+  border-radius:7px; background:radial-gradient(ellipse,#363a41,#0a0d11 92%);
+}
 /* Reserve enough space for the longest explanation so the car stays still. */
 .fg-component-copy { display: grid; padding: var(--pad); border-left: 1px solid var(--rule); }
-.fg-component-copy > div { grid-area: 1 / 1; }
+.fg-component-copy > [aria-hidden] { grid-area: 2 / 1; }
 .fg-component-copy > [aria-hidden=true] { visibility: hidden; }
 .fg-component-copy > [aria-hidden=false] { animation: fg-copy .32s var(--ease); }
 @keyframes fg-copy { from { opacity: .4; transform: translateY(4px); } }
@@ -43,6 +41,7 @@
   .fg-component-copy { border: 0; border-top: 1px solid var(--rule); }
   .fg-part-tabs button { font-size: 14px; }
   .fg-studio { padding: 85px 7% 26px; }
+  .fg-closeup { height:clamp(140px,35vw,210px); }
 }
 @media(max-width: 760px) {
   .fg-part-tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; padding: 8px; }
@@ -50,8 +49,8 @@
   .fg-pin { width: 26px; height: 26px; }
   .fg-pin::before { width: 9px; height: 9px; }
   .fg-callout span { padding: 5px; font-size: 10px; }
-  .fg-studio { padding: 74px 6.5% 26px; }
-  .fg-trace-shape { stroke-width: 1.6; }
+  .fg-studio { padding: 64px 6.5% 20px; }
+
 }
 @media(max-width: 440px) {
   .fg-callout[data-part=front] span { left: -14px; }

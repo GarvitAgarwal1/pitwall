@@ -1,6 +1,6 @@
 .fg { --pad: clamp(20px, 2.3vw, 36px); --road: #cdd3de; }
 .dark .fg { --road: #333944; }
-.fg p, .fg dd { font-size: 15px; line-height: 1.58; color: var(--quiet); text-wrap: pretty; }
+.fg p, .fg dd { font-size: 16px; line-height: 1.62; color: var(--quiet); text-wrap: pretty; }
 .fg h2, .fg h3 { font-weight: 750; letter-spacing: -.035em; line-height: 1.16; }
 .fg h2 { font-size: clamp(28px, 2.55vw, 40px); }
 .fg h3 { font-size: clamp(21px, 1.8vw, 28px); }
@@ -49,7 +49,7 @@
 .fg-explain { display: grid; grid-template-columns: minmax(144px, 18%) 1fr; gap: 18px; padding: 21px 30px; border-top: 1px solid var(--rule); align-items: baseline; background: color-mix(in srgb,var(--surface) 62%,var(--raised)); }
 .fg-explain strong { color: var(--support); font-weight: 680; }
 .fg-explain p { max-width: 92ch; }
-.fg-timing, .fg-codes, .fg-reference, .fg-tracks, .fg-scenario { margin-top: clamp(32px,3.4vw,56px); }
+.fg-timing, .fg-codes, .fg-reference, .fg-tracks { margin-top: clamp(32px,3.4vw,56px); }
 .fg-strip { display: grid; grid-template-columns: 1fr repeat(3, 1.2fr); gap: 24px; padding: var(--pad); margin-top: 20px; }
 .fg-strip b { font: 650 14px/1 var(--numbers); display: block; margin-bottom: 12px; }
 .fg-strip p { font-size: 14px; margin-top: 3px; }
@@ -59,23 +59,16 @@
 .fg-strip [data-sector] { border-top: 4px solid #a55aff; padding-top: 18px; }
 .fg-strip [data-sector=Green] { border-color: #23be85; }
 .fg-strip [data-sector=Yellow] { border-color: #eaae24; }
-.fg-scenario { padding: var(--pad); border-left: 3px solid var(--support); background: color-mix(in srgb,var(--support) 5%,var(--surface)); border-radius: 0 9px 9px 0; }
-.fg-scenario h3 { max-width: 70ch; font-size: clamp(18px,1.6vw,23px); line-height: 1.35; letter-spacing: -.02em; text-wrap: pretty; }
-.fg-scenario [role=group] { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
-.fg-scenario button { padding: 10px 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; font-weight: 630; font-size: 14px; }
-.fg-scenario button:hover { border-color: var(--support); }
-.fg-scenario button[aria-pressed=true] { color: var(--on-action); background: var(--action); border-color: var(--action); }
-.fg-scenario p { margin-top: 15px; max-width: 85ch; }
-.fg-scenario strong { color: var(--ink); }
 .fg-reference { display: grid; grid-template-columns: 30% minmax(0,1fr); gap: 22px; border-top: 1px solid var(--rule); }
 .fg-reference h3 { padding-top: 22px; }
 .fg-reference details { border-bottom: 1px solid var(--rule); }
-.fg-reference summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer; padding-block: 20px; font-size: 17px; font-weight: 620; }
+.fg-reference summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer; padding-block: 21px; font-size: clamp(18px,1.45vw,21px); font-weight: 620; }
 .fg-reference summary::-webkit-details-marker { display: none; }
 .fg-reference summary svg { flex: none; transition: transform .2s; }
 .fg-reference summary:hover, .fg-reference details[open] summary { color: var(--support); }
 .fg-reference details[open] svg { transform: rotate(180deg); }
-.fg-reference details p { max-width: 76ch; padding: 0 18px 20px 0; }
+.fg-reference details p:last-child { margin-bottom: 24px; }
+.fg-reference details p { font-size: clamp(16px,1.22vw,18px); line-height: 1.7; max-width: 70ch; margin-bottom: 12px; color: color-mix(in srgb,var(--ink) 38%,var(--quiet)); }
 .fg-pager, .fg-sources { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin-top: 36px; }
 .fg-pager button { min-height: 42px; color: var(--support); }
 .fg-pager button:last-child:not(:first-child) { margin-left: auto; }

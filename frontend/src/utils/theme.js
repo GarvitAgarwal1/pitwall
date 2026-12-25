@@ -7,19 +7,19 @@
 export const PITWALL_COLOR = '#8052FF';
 
 export const TEAM_COLORS = {
-  // Official 2026 / 2027 Constructor Hex Codes (11 Teams)
-  redbull: '#3671C6',
+  // Livery-inspired accents for the current grid
+  redbull: '#2446AC',
   ferrari: '#E8002D',
   mercedes: '#27F4D2',
   mclaren: '#FF8000',
-  astonmartin: '#229971',
-  alpine: '#0093CC',
-  williams: '#64C4FF',
-  rb: '#6692FF',
-  sauber: '#F50537',
-  audi: '#F50537',
-  cadillac: '#D4AF37',
-  haas: '#B6BABD',
+  astonmartin: '#009575',
+  alpine: '#FF82C5',
+  williams: '#279DFA',
+  rb: '#657FFF',
+  sauber: '#F54122',
+  audi: '#F54122',
+  cadillac: '#F2F2F2',
+  haas: '#C6CED6',
 
   // Historical Constructors
   lotus: '#1B4D3E',
@@ -109,6 +109,21 @@ export function getTeamColor(identifier) {
   return TEAM_ALIASES[key] || TEAM_COLORS[key] || TEAM_ALIASES[key.replaceAll('_', ' ')] || TEAM_COLORS.default;
 }
 
+// Pair each primary paint with the contrasting trim seen on the car.
+const trim = {
+  redbull: '#FFCC00', ferrari: '#FFFFFF', mercedes: '#AAB5BF', mclaren: '#151619',
+  astonmartin: '#CEFF00', alpine: '#0153CD', williams: '#082556', rb: '#F8FBFF',
+  audi: '#BFC3C6', cadillac: '#101114', haas: '#DC1535',
+};
+export function teamSwatch(id) {
+  if (!id) return PITWALL_COLOR;
+  const paint = getTeamColor(id);
+  const key = Object.keys(trim).find(name => TEAM_COLORS[name] === paint);
+  if (!key) return paint;
+  const split = key === 'cadillac' ? '50%' : '65%';
+  return 'linear-gradient(115deg,' + paint + ' ' + split + ',' + trim[key] + ' ' + split + ')';
+}
+
 // Keep raw livery colours for car artwork. Derive text colours against the
 // raised surface, which has less contrast than the main page background.
 export function getAccessibleAccentColor(color, isLight = false) {
@@ -128,7 +143,7 @@ export function getAccessibleAccentColor(color, isLight = false) {
 export function supporterPalette(teamId, theme) {
   const light = theme === 'light';
   const livery = teamId ? getTeamColor(teamId) : PITWALL_COLOR;
-  const ink = getAccessibleAccentColor(livery, light);
+  const ink = light && livery === TEAM_COLORS.cadillac ? trim.cadillac : getAccessibleAccentColor(livery, light);
   const fill = teamId || light ? ink : '#B19AFF';
   return { livery, ink, fill, onFill: getContrastTextColor(fill) };
 }

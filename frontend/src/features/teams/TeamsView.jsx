@@ -1,8 +1,9 @@
+import GridLink from './GridLink';
 import React, { useState } from 'react';
 import { ArrowUpRight, CarFront, Star, Trophy, Users } from 'lucide-react';
 import useCurrentTeams from '../../hooks/useCurrentTeams';
 import { usePreferences } from '../../store/preferences';
-import { getAccessibleAccentColor, getTeamColor } from '../../utils/theme';
+import { getAccessibleAccentColor, getTeamColor, teamSwatch } from '../../utils/theme';
 import { CURRENT_DRIVER_SEASONS, getCurrentCarImage, getDriverProfile } from '../../utils/drivers';
 import CountryFlag from '../../components/common/CountryFlag';
 import { SectionHeader } from '../../components/ui/Primitives';
@@ -52,10 +53,9 @@ function Driver({ driver, solo = false }) {
   </div>;
 }
 
-export default function TeamsView({ onSelectTeam }) {
+export default function TeamsView({ onSelectTeam, showDrivers }) {
   const { theme, favoriteTeam } = usePreferences();
   const teams = useCurrentTeams();
-  const [showDrivers, setShowDrivers] = useState(false);
   const seats = teams.reduce((total, team) => total + (team.drivers?.length || 0), 0);
 
   return <div className="pw-grid">
@@ -63,10 +63,10 @@ export default function TeamsView({ onSelectTeam }) {
       badge={showDrivers ? '2027 grid · Driver line-up' : '2027 grid · 2026 liveries'}
       title="Teams & drivers"
       rightContent={<div className="grid-switch" role="group" aria-label="Browse the grid">
-        <button aria-pressed={!showDrivers} onClick={() => setShowDrivers(false)}>
+        <button aria-pressed={!showDrivers} onClick={() => onSelectTeam(null)}>
           <CarFront size={18} />Teams <span>{teams.length}</span>
         </button>
-        <button aria-pressed={showDrivers} onClick={() => setShowDrivers(true)}>
+        <button aria-pressed={showDrivers} onClick={() => onSelectTeam('drivers')}>
           <Users size={17} />Drivers <span>{seats}</span>
         </button>
       </div>}
@@ -76,26 +76,19 @@ export default function TeamsView({ onSelectTeam }) {
         const id = team.constructor_id;
         const paint = team.color || getTeamColor(id);
         const supported = favoriteTeam === id;
-        const link = {
-          href: '/teams/' + encodeURIComponent(id),
-          style: { '--team': paint, '--team-ink': getAccessibleAccentColor(paint, theme === 'light') },
-          onClick: event => {
-            if (!onSelectTeam || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-            event.preventDefault();
-            onSelectTeam(id);
-          },
-        };
+        const style = { '--team': paint, '--stripe': teamSwatch(id),
+          '--team-ink': getAccessibleAccentColor(paint, theme === 'light') };
 
         if (showDrivers) return team.drivers?.map(driver =>
-          <a {...link} key={driver.driver_id} className="grid-entry grid-individual"
-            aria-label={driver.given_name + ' ' + driver.family_name + ' · View ' + team.constructor_name + ' profile'}>
+          <GridLink id={'drivers/' + driver.driver_id} select={onSelectTeam} style={style} key={driver.driver_id} className="grid-entry grid-individual"
+            aria-label={driver.given_name + ' ' + driver.family_name + ' · Driver profile'}>
             <Driver driver={driver} solo />
             <div className="grid-driver-team">{team.constructor_name}<ArrowUpRight size={18} /></div>
-          </a>
+          </GridLink>
         );
 
-        return <a {...link} key={id} className="grid-entry" aria-label={'View ' + team.constructor_name + ' profile'} aria-describedby={'seats-' + id}>
-          <div className="grid-studio">
+        return <article key={id} className="grid-entry" style={style}>
+          <GridLink id={id} select={onSelectTeam} className="grid-studio" aria-label={'View ' + team.constructor_name + ' profile'} aria-describedby={'seats-' + id}>
             <div className="grid-team-heading">
               <h2>{team.constructor_name}</h2>
               {supported && <span className="grid-support"><Star size={14} fill="currentColor" /> My team</span>}
@@ -106,11 +99,13 @@ export default function TeamsView({ onSelectTeam }) {
               {team.championships > 0 && <span><Trophy size={14} />{team.championships} titles</span>}
             </div>
             <Car team={team} />
-          </div>
+          </GridLink>
           <div className="grid-pair" id={'seats-' + id}>
-            {team.drivers?.map(driver => <Driver key={driver.driver_id} driver={driver} />)}
+            {team.drivers?.map(driver => <GridLink key={driver.driver_id} id={'drivers/' + driver.driver_id} select={onSelectTeam}>
+              <Driver driver={driver} />
+            </GridLink>)}
           </div>
-        </a>;
+        </article>;
       })}
     </div>
   </div>;

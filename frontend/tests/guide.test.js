@@ -1,7 +1,7 @@
-import { carParts } from '../src/features/guide/carParts.js';
+import { carParts, componentZoom } from '../src/features/guide/carParts.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chapters, points, scenarios, sectors, sessions, weekends } from '../src/features/guide/handbook.js';
+import { chapters, points, notes, sectors, sessions, weekends } from '../src/features/guide/handbook.js';
 
 test('the two weekend formats keep their own session order and qualifying lengths', () => {
   assert.deepEqual(weekends.standard, [['FP1','FP2'], ['FP3','Q'], ['GP']]);
@@ -20,14 +20,14 @@ test('worked examples agree with the scoring and timing displays', () => {
   assert.equal(sectors.reduce((sum, [, , time]) => sum + Math.round(Number(time) * 1000), 0), 88412);
 });
 
-test('each guide chapter has a complete scenario with one valid answer', () => {
-  for (const [id] of chapters) {
-    const { choices, question, answer, why } = scenarios[id];
-    assert.ok(question && why && choices[answer], id);
-    assert.ok(choices.length >= 2);
-    assert.equal(new Set(choices).size, choices.length);
+test('guide dropdowns include a definition and a worked example or viewing tip', () => {
+  for (const [chapter] of chapters) {
+    if (chapter === 'radio') continue;
+    assert.ok(notes[chapter]?.length);
+    for (const [title, ...paragraphs] of notes[chapter]) {
+      assert.ok(title && paragraphs.length >= 2 && paragraphs.every(Boolean), title);
+    }
   }
-  assert.equal(scenarios.points.choices[scenarios.points.answer], (points.race[1] + points.race[4]) + ' points');
 });
 
 test('each car control targets a distinct point inside the side view', () => {
@@ -38,4 +38,19 @@ test('each car control targets a distinct point inside the side view', () => {
     assert.ok(text && watch);
   }
   assert.equal(new Set(carParts.map(part => [part.x, part.y].join(','))).size, carParts.length);
+});
+
+test('component framing keeps each detail centred and enlarges it on phones', () => {
+  assert.equal(componentZoom(null, 1100, 295), 1);
+  for (const part of carParts) {
+    const [x,y,w,h] = part.detail.split(' ').map(Number);
+    assert.ok(x <= part.x && part.x <= x+w && y <= part.y && part.y <= y+h);
+    const desktop = componentZoom(part, 1100, 295);
+    const phone = componentZoom(part, 340, 195);
+    assert.ok(desktop > 1 && phone > desktop && phone*w <= 1000.01, part.id);
+    if (part.internal) {
+      const {x:left,y:top,width,height} = part.internal;
+      assert.ok(left >= x && top >= y && left+width <= x+w && top+height <= y+h);
+    }
+  }
 });
